@@ -10,7 +10,7 @@ This is part of a disassembly series of games I've been grinding for years on AE
 - [disassembly of NGH-040 Sengoku 2](https://github.com/Raphael-Boichot/Neo-Geo-Sengoku-2-disassembly) (my prefered game of the series, grinded on all existing supports)
 - [disassembly of NGH-089 Pulstar](https://github.com/Raphael-Boichot/Neo-Geo-Pulstar-disassembly) (my second NGCG game, finished in hard mode)
 
-That's it. As you can see, most are early releases prior to the VS fighting mania and some have not aged very well from a 2026 gameplay point of view. I still consider these game as very representative of the golden era of video games / 2D pixel art.
+That's it. As you can see, most are early releases prior to the VS fighting mania and some have not aged very well from a 2026 gameplay point of view. But I still consider these games as very representative of the golden era of video games / 2D pixel art.
 
 ## Concerning Last Resort specifically
 I've never owned this game but it always fascinated me. It was always expensive and impossible to find whatever the support, even at the time it was on market. On the other hand, I've grinded it on different supports: MVS ([161-in-1 bootleg](https://github.com/Raphael-Boichot/Teardown-of-Neo-Geo-MVS-repros-and-converts)), genuine arcade, and NGCD ([original NeoCD SD Loader](https://www.furrtek.org/sdloader/)). Staring at the bootscreen animation in attract mode is still an activity I consider as valuable in 2026. I'm very bad at this game. As far as I remind, I never passed level 2 without cheating. I like playing it with the Unibios invicibility cheat. I know, I don't deserve your mercy.
