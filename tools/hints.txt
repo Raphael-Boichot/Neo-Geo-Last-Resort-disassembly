@@ -1,0 +1,10 @@
+; tracer hints, one per line: KIND ADDR ; reason
+; entry, data (never code), number / address (what an immediate is), longtable ADDR [count], longtable2, longtable24, records ADDR COUNT STEP (a routine address at the start of each record), resolved, spawner, noreturn, a4
+records 32B22 576 10 ; enemy spawn lists: routine, id, x, y, $8000 ..., a first long of $FFFFFFFF ends a list
+records 378C6 37 E ; spawn list read at $CC18: routine, $8000, x, y (16.16)
+entry BFB2 ; stage routine kept in the stage records ($37EF6, $37F1A, $37F3E), run through $4C(a4)
+entry 4C64 ; complete object with no reference anywhere in the ROM, seems unused (?)
+data 2802C ; picture record, not code (loaded at $1546)
+data 2A886 ; text tiles, not code (loaded at $2DCE)
+data 376C6 ; text record, not code (loaded at $C3AC)
+data 41C48 ; picture record, not code (loaded at $19E9E)
