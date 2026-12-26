@@ -47,6 +47,8 @@ PTR_FIELDS = set(config.C['pointer_fields'])
 PTR_OR_NUMBER = set(config.C['pointer_or_number_fields'])
 SPEEDS = {config.number(v) for v in config.C['speeds']}
 DATA_REG_POINTERS = {config.number(v) for v in config.C['data_register_pointers']}
+BASE_REG = config.C['base_register'][1]      # number of the register that holds the RAM base
+STATE_FIELD = re.compile(r'^#\$[0-9a-f]+, (' + config.C['state_field'] + r')$')     # move.l #routine to this place: a state routine
 BY_FIELD = config.C['immediates'] == 'fields'
 
 
@@ -65,11 +67,11 @@ def imm_is_pointer(ins, v):
     if re.match(r'^d[0-7]$', dest):
         return v & 0xFFF != 0 and v in DATA_REG_POINTERS
     k = re.match(r'^(-?\$[0-9a-f]+)?\(a([0-7])\)$', dest)
-    if k and k.group(2) != '5':
+    if k and k.group(2) != BASE_REG:
         f = k.group(1) or ''
         return f in PTR_FIELDS or (f in PTR_OR_NUMBER and v not in SPEEDS)
     if k:
-        return v & 0xFFF != 0 and v != 0xFFFE and v not in SPEEDS   # a5: work RAM variables
+        return v & 0xFFF != 0 and v != 0xFFFE and v not in SPEEDS   # work RAM variables
     return not dest.endswith('+')
 
 
@@ -77,7 +79,7 @@ def slot_key(op):
     """Name of a memory place: `$100090`, or the offset of a field whatever its register ($40(a6) and $40(a0) are one field)."""
     k = re.match(r'^(-?\$[0-9a-f]+)?\(a([0-7])\)$', op)
     if k:
-        return (k.group(1) or '$0') + ('(a5)' if k.group(2) == '5' else '(aN)')
+        return (k.group(1) or '$0') + ('(a5)' if k.group(2) == BASE_REG else '(aN)')
     return op.split('.')[0]
 
 
@@ -196,7 +198,7 @@ class Tracer:
                     if in_rom(v) and v % 2 == 0 and mn.endswith('.l') and addr not in self.hints.get('number', ()) \
                             and imm_is_pointer(ins, v):
                         self.add_ref(v, addr, 'imm')
-                        if mn == 'move.l' and re.match(r'^#\$[0-9a-f]+, (\$[0-9a-f]+)?\(a6\)$', ins.op_str) \
+                        if mn == 'move.l' and STATE_FIELD.match(ins.op_str) \
                                 and v >= 0x200:
                             self.state_ptrs.add(v)
                         if mn == 'move.l' and re.match(r'^#\$[0-9a-f]+, \$f2\(a[0-6]\)$', ins.op_str):
@@ -235,8 +237,28 @@ class Tracer:
                     break
                 if addr in self.hints.get('noreturn', ()):
                     break
+                if mn == 'jsr' or mn.startswith('bsr'):
+                    nxt = self.after_inline(nxt, self.branch_target(ins) if mn.startswith('bsr') else self.ea_target(ins)[0])
                 prev = (prev + [ins])[-16:]
                 addr = nxt
+
+    def after_inline(self, addr, target):
+        """Where the program goes on after a call to a routine that reads its arguments behind the call (hints inline, inlinetext)"""
+        o = addr - BASE
+        if target in self.hints.get('inline', ()):
+            size, routines = self.hints['inline'][target]
+            for k in routines:
+                v = struct.unpack('>I', self.rom[o + k:o + k + 4])[0]
+                if in_rom(v) and v % 2 == 0 and v >= 0x200:
+                    self.push(v, addr + k, 'code')
+            return addr + size
+        if target in self.hints.get('inlinetext', ()):
+            skip, end, codes = self.hints['inlinetext'][target]
+            o += skip
+            while o < SIZE and self.rom[o] != end:
+                o += 1 + codes.get(self.rom[o], 0)
+            return BASE + (o + 2 & ~1)
+        return addr
 
     # ---------------------------------------------------------------
     def indirect_jump(self, ins, prev):
@@ -536,21 +558,45 @@ class Tracer:
             self.long_table(v, None)
         self.ptr_tables[tbl] = len(subs)
 
+    def null_run(self, a, end, left):
+        """Number of zero longs at a when they are unused slots of a routine table: the next long must be the address of something that
+        reads as code. Pulstar starts its twelve object tables with such a slot. 0 when the zeros are something else."""
+        k = 0
+        while a + 4 * k < end and (a - BASE) + 4 * k + 8 <= SIZE and (left is None or k < left):
+            o = a - BASE + 4 * k
+            if self.owner[o] is not None:
+                return 0
+            v = struct.unpack('>I', self.rom[o:o + 4])[0]
+            if v:
+                ok = in_rom(v) and v % 2 == 0 and v >= 0x200 and (v in self.insn or speculative_ok(self, v))
+                return k if ok else 0
+            k += 1
+        return 0
+
     def long_table(self, tbl, src, limit=None):
         n = 0
         a = tbl
+        end = BASE + SIZE
         while in_rom(a) and (a - BASE) + 4 <= SIZE:
             if n and a in self.refs and any(k != 'table' for _, k in self.refs[a]):
                 break
             if self.owner[a - BASE] is not None or n == limit:
                 break
             v = struct.unpack('>I', self.rom[a - BASE:a - BASE + 4])[0]
+            if v == 0 and (k := self.null_run(a, end, None if limit is None else limit - n)):
+                n += k                          # unused slots inside the table
+                a += 4 * k
+                continue
             if not in_bios(v):
                 if not in_rom(v) or v % 2 or v < 0x200:
                     break
                 self.push(v, a, 'code')
+                if v > tbl:
+                    end = min(end, v)
             n += 1
             a += 4
+            if a >= end:                        # the first routine of the table starts here
+                break
         if n:
             self.tables[tbl] = (4, n, 'code_ptr')
             self.add_ref(tbl, src, 'table')
@@ -572,7 +618,7 @@ def free_mask(rom, minrun=config.C['free_run']):
 
 
 def load_hints(path):
-    hints = {'entry': [], 'noreturn': set(), 'longtable': [], 'longtable24': [], 'longtable2': [], 'records': [], 'resolved': set(), 'number': set(), 'address': set(), 'a4': set(), 'spawner': set(), 'data': set()}
+    hints = {'entry': [], 'noreturn': set(), 'longtable': [], 'longtable24': [], 'longtable2': [], 'records': [], 'resolved': set(), 'number': set(), 'address': set(), 'a4': set(), 'spawner': set(), 'data': set(), 'inline': {}, 'inlinetext': {}}
     if not path:
         return hints
     for line in open(path):
@@ -605,6 +651,11 @@ def load_hints(path):
             hints['data'].add(val)
         elif key == 'spawner':
             hints['spawner'].add(val)
+        elif key == 'inline':           # inline ADDR BYTES [OFFSET ...]: this routine reads BYTES bytes after its call and returns past them;
+            hints['inline'][val] = (int(parts[2]), [int(p) for p in parts[3:]])      # at each OFFSET (decimal) is the address of a routine
+        elif key == 'inlinetext':       # inlinetext ADDR SKIP END [CODE=EXTRA ...]: SKIP bytes, then a text closed by the byte END, then even;
+            hints['inlinetext'][val] = (int(parts[2]), int(parts[3], 16),            # a CODE byte is followed by EXTRA bytes
+                                        {int(p.split('=')[0], 16): int(p.split('=')[1]) for p in parts[4:]})
         else:
             raise SystemExit(f'{path}: unknown hint {key}')
     return hints
