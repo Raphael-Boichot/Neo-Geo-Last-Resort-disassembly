@@ -25,10 +25,10 @@ addr,name,tag,note
 001658,Player_UpdateTilt,C,tilt of the ship when it goes up or down
 0016EA,Player_Shoot,C,button A: normal shot and the special weapon that the ship has
 001954,PlayerShot,C,object: normal shot
-001A2A,PlayerMissile,I,"object: weapon of the item $9146, turns towards a target"
+001A2A,PlayerHMissile,I,"object: weapon of the item H, missiles that turn towards a target"
 001BA6,Missile_ReleaseTarget,C,frees the target of a homing missile
-001BC0,PlayerLaser,I,"object: weapon of the item $90EA, a long beam in segments"
-002138,PlayerBomb,I,"object: weapon of the item $91A2, falls up or down and runs along the ground"
+001BC0,PlayerLaser,I,"object: weapon of the item L, a long beam in segments"
+002138,PlayerGMissile,C,"object: weapon of the item G, one missile above and one below; explosions run along the ground"
 002564,Main_Loop,C,"one turn per frame: waits for the vertical blank, sound, pads, players, scroll, sprites, then the objects"
 0025D4,Main_RunState,C,"runs the routine of the game state ($104104) again until the objects are set up, then both players and the list of objects"
 00265C,Pause_Update,C,"shows PAUSE in fix text and plays command $67, or clears the text"
@@ -74,7 +74,7 @@ addr,name,tag,note
 003D8E,Gauge_Draw,C,power gauges of the unit for both players
 004C64,UnusedObject_4C64,I,complete object that nothing creates
 0057C6,UnusedObject_57C6,I,complete object that nothing creates: makes the object $1526E at regular intervals
-005926,Stage1Boss_Start,C,"object: boss of stage 1, 7200 frames at most"
+005926,Stage1Boss_Start,C,"object: boss of stage 1 (damaged metal skeleton robot, docs/game_terms.md), 7200 frames at most"
 00837A,Game_CoinSound,W,COIN_SOUND entry of the header: a coin was inserted
 008384,Game_DemoEnd,W,DEMO_END entry of the header: the system ROM is about to end the demo
 008386,Game_PlayerStart,W,PLAYER_START entry of the header: a start button was accepted
@@ -95,13 +95,13 @@ addr,name,tag,note
 008D72,State_TitleSetup,C,game state: title picture and copyright
 008E0E,State_TitleWait,C,game state: title with the start timer of the system ROM
 008E44,ItemCarrier,C,"object: walks on the ground, leaves an item when it is destroyed"
-0090EA,Item_Laser,I,"object: item, sets bit 5 of the ship flags"
-009146,Item_Missile,I,"object: item, sets bit 4 of the ship flags"
-0091A2,Item_Bomb,I,"object: item, sets bit 6 of the ship flags"
-0091FE,Item_SpeedUp,C,"object: item, one more speed level, 5 at most"
-009292,Item_SpeedDown,C,"object: item, one less speed level"
+0090EA,Item_Laser,C,"object: item L, sets bit 5 of the ship flags"
+009146,Item_HMissile,C,"object: item H, sets bit 4 of the ship flags"
+0091A2,Item_GMissile,C,"object: item G, sets bit 6 of the ship flags"
+0091FE,Item_SpeedUp,C,"object: item S, one more speed level, 5 at most"
+009292,Item_SpeedDown,C,"object: item Z, one less speed level"
 009326,Item_TakeWeapon,C,"creates the unit if there is none, sets its way of turning, one more weapon level"
-009398,Item_SwapColor,C,"item changes between two colours, which choose the way the unit turns"
+009398,Item_SwapColor,C,"weapon item changes between red and blue: a red unit rolls along the walls when launched, a blue one rebounds"
 0093C0,Collision_ItemWithPlayers,C,the same for an item: the invulnerability is not tested
 00942C,Unit_Start,C,"object: unit of a player, created by the first weapon item"
 009490,Unit_ResetTrail,C,fills the trail with the place of the ship
@@ -190,11 +190,11 @@ addr,name,tag,note
 00C488,DevBoard_CopyProgram,I,unused: copies the program to RAM at $280000 for a development board
 00C4FC,State_AttractLogoEnd,C,"game state: end of the logo, goes to State_DemoPlaySetup"
 00C51C,Copyright_Draw,C,"SNK line of the country, on AES or MVS"
-00F226,Stage4Boss_Start,C,"object: boss of stage 4, 7200 frames at most"
+00F226,Stage4Boss_Start,C,"object: boss of stage 4 (machine that extends, docs/game_terms.md), 7200 frames at most"
 00F5EA,Stage4Boss_CheckTimeout,I,ends the stage after 7200 frames or when the parts are destroyed
-010F4A,Stage2Boss_Start,C,"object: boss of stage 2, 7200 frames at most"
-013FE6,Stage5Boss_Start,C,"object: boss of stage 5, 7200 frames at most"
-0177F4,Stage3Boss_Start,C,"object: boss of stage 3, 7200 frames at most"
+010F4A,Stage2Boss_Start,C,"object: boss of stage 2 (floating heap of scrap, docs/game_terms.md), 7200 frames at most"
+013FE6,Stage5Boss_Start,C,"object: boss of stage 5 (large alien, docs/game_terms.md), 7200 frames at most"
+0177F4,Stage3Boss_Start,C,"object: boss of stage 3 (large yellow robot, docs/game_terms.md), 7200 frames at most"
 019496,Object_FollowParent,C,place of the parent plus $50 and $54
 0194AE,Anim_DrawFlashAndStep,C,Anim_DrawAndStep with Sprite_QueueFlash
 019D22,State_Continue,C,game state: continue countdown

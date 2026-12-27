@@ -1347,7 +1347,7 @@ loc_0017DE:
 	subq.w	#0x1,d6	| 0017F4
 	moveq	#0x0,d7	| 0017F6
 loc_0017F8:
-	movea.l	#PlayerMissile,a0	| 0017F8
+	movea.l	#PlayerHMissile,a0	| 0017F8
 	move.w	#0x4,d0	| 0017FE
 	jsr	(Object_CreateAtSelf).l	| 001802
 	bcs.w	loc_001908	| 001808
@@ -1373,7 +1373,7 @@ loc_00185E:
 	bcs.w	loc_001908	| 001864
 	tst.w	0x58(a4)	| 001868
 	bne.w	loc_001908	| 00186C
-	movea.l	#PlayerBomb,a0	| 001870
+	movea.l	#PlayerGMissile,a0	| 001870
 	move.w	#0x2,d0	| 001876
 	jsr	(Object_CreateAtSelf).l	| 00187A
 	bcs.w	loc_001908	| 001880
@@ -1381,7 +1381,7 @@ loc_00185E:
 	move.l	#0x1800,0x50(a1)	| 00188A
 	move.l	#0x28CB0,0x54(a1)	| 001892
 	move.l	#0x28CD8,0x58(a1)	| 00189A
-	movea.l	#PlayerBomb,a0	| 0018A2
+	movea.l	#PlayerGMissile,a0	| 0018A2
 	move.w	#0x2,d0	| 0018A8
 	jsr	(Object_CreateAtSelf).l	| 0018AC
 	bcs.w	loc_001908	| 0018B2
@@ -1471,8 +1471,8 @@ loc_0019F6:
 	rts	| 001A0A
 	dc.b	0x00,0x00,0x1A,0x18,0x00,0x00,0x1A,0x1E,0x00,0x00,0x1A,0x24,0x00,0xCC,0x00,0xCD
 	dc.b	0x00,0xCE,0x00,0xCF,0x00,0xD0,0x00,0xD1,0x00,0xD2,0x00,0xD3,0x00,0xD4
-| PlayerMissile [I] object: weapon of the item $9146, turns towards a target
-PlayerMissile:
+| PlayerHMissile [I] object: weapon of the item H, missiles that turn towards a target
+PlayerHMissile:
 	movea.l	#0x288B0,a0	| 001A2A
 	jsr	(Anim_Start).l	| 001A30
 	move.l	#0x1A3C,(a4)	| 001A36
@@ -1576,7 +1576,7 @@ Missile_ReleaseTarget:
 	move.w	#0x0,0x36(a4)	| 001BB0
 	move.l	#0x0,0x66(a4)	| 001BB6
 	rts	| 001BBE
-| PlayerLaser [I] object: weapon of the item $90EA, a long beam in segments
+| PlayerLaser [I] object: weapon of the item L, a long beam in segments
 PlayerLaser:
 	move.w	#0x1400,0x1A(a4)	| 001BC0
 	move.w	#0xFFFF,0x18(a4)	| 001BC6
@@ -1878,8 +1878,8 @@ loc_002104:
 	jsr	(Object_Delete).l	| 002130
 loc_002136:
 	rts	| 002136
-| PlayerBomb [I] object: weapon of the item $91A2, falls up or down and runs along the ground
-PlayerBomb:
+| PlayerGMissile [C] object: weapon of the item G, one missile above and one below; explosions run along the ground
+PlayerGMissile:
 	movea.l	0x28(a4),a0	| 002138
 	move.w	0x1A(a0),0x1A(a4)	| 00213C
 	move.w	#0xFFFF,0x18(a4)	| 002142
@@ -5165,7 +5165,7 @@ loc_005820:
 	dc.b	0xFF,0xFB,0x55,0x56,0xFF,0xFB,0x00,0x01,0xFF,0xFB,0x00,0x01,0xFF,0xFB,0x00,0x01
 	dc.b	0xFF,0xFB,0x00,0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x02,0x02,0x02,0x03,0x03,0x03
 	dc.b	0x03,0x03,0x03,0x03
-| Stage1Boss_Start [C] object: boss of stage 1, 7200 frames at most
+| Stage1Boss_Start [C] object: boss of stage 1 (damaged metal skeleton robot, docs/game_terms.md), 7200 frames at most
 Stage1Boss_Start:
 	move.w	#0x1C20,(Boss_Timer-A5_BASE,a5)	| 005926
 	move.w	#0xA0,0x10(a4)	| 00592C
@@ -8265,7 +8265,7 @@ loc_0090B8:
 	jsr	(Object_CreateAtSelf).l	| 0090DC
 	move.l	#Explosion_Start,(a4)	| 0090E2
 	rts	| 0090E8
-| Item_Laser [I] object: item, sets bit 5 of the ship flags
+| Item_Laser [C] object: item L, sets bit 5 of the ship flags
 Item_Laser:
 	move.l	#0x32A22,0xC(a4)	| 0090EA
 	move.l	#0x329AA,0x1C(a4)	| 0090F2
@@ -8286,8 +8286,8 @@ Item_Laser:
 	bra.w	Item_TakeWeapon	| 009140
 loc_009144:
 	rts	| 009144
-| Item_Missile [I] object: item, sets bit 4 of the ship flags
-Item_Missile:
+| Item_HMissile [C] object: item H, sets bit 4 of the ship flags
+Item_HMissile:
 	move.l	#0x32A32,0xC(a4)	| 009146
 	move.l	#0x329AA,0x1C(a4)	| 00914E
 	move.w	#0xFE78,0xA(a4)	| 009156
@@ -8307,8 +8307,8 @@ Item_Missile:
 	bra.w	Item_TakeWeapon	| 00919C
 loc_0091A0:
 	rts	| 0091A0
-| Item_Bomb [I] object: item, sets bit 6 of the ship flags
-Item_Bomb:
+| Item_GMissile [C] object: item G, sets bit 6 of the ship flags
+Item_GMissile:
 	move.l	#0x32A42,0xC(a4)	| 0091A2
 	move.l	#0x329AA,0x1C(a4)	| 0091AA
 	move.w	#0xFE78,0xA(a4)	| 0091B2
@@ -8328,7 +8328,7 @@ Item_Bomb:
 	bra.w	Item_TakeWeapon	| 0091F8
 loc_0091FC:
 	rts	| 0091FC
-| Item_SpeedUp [C] object: item, one more speed level, 5 at most
+| Item_SpeedUp [C] object: item S, one more speed level, 5 at most
 Item_SpeedUp:
 	move.l	#0x32A52,0xC(a4)	| 0091FE
 	move.l	#0x329AA,0x1C(a4)	| 009206
@@ -8361,7 +8361,7 @@ loc_00928A:
 	jsr	(Object_Delete).l	| 00928A
 loc_009290:
 	rts	| 009290
-| Item_SpeedDown [C] object: item, one less speed level
+| Item_SpeedDown [C] object: item Z, one less speed level
 Item_SpeedDown:
 	move.l	#0x32A62,0xC(a4)	| 009292
 	move.l	#0x329AA,0x1C(a4)	| 00929A
@@ -8425,7 +8425,7 @@ loc_009382:
 loc_009390:
 	jsr	(Object_Delete).l	| 009390
 	rts	| 009396
-| Item_SwapColor [C] item changes between two colours, which choose the way the unit turns
+| Item_SwapColor [C] weapon item changes between red and blue: a red unit rolls along the walls when launched, a blue one rebounds
 Item_SwapColor:
 	addq.w	#0x1,0x40(a4)	| 009398
 	move.w	0x40(a4),-(a7)	| 00939C
@@ -14440,7 +14440,7 @@ loc_00F0C2:
 	dc.b	0x04,0x04,0x04,0x04,0x04,0x04,0x04,0x04,0x04,0x06,0x06,0x06,0x06,0x06,0x06,0x06
 	dc.b	0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x96,0x00,0x96
 	dc.b	0x00,0xD2,0x00,0xD2,0x00,0xD2,0x00,0xD2,0x01,0x0E,0x01,0x0E,0x01,0x0E,0x01,0x0E
-| Stage4Boss_Start [C] object: boss of stage 4, 7200 frames at most
+| Stage4Boss_Start [C] object: boss of stage 4 (machine that extends, docs/game_terms.md), 7200 frames at most
 Stage4Boss_Start:
 	move.w	#0x1C20,(Boss_Timer-A5_BASE,a5)	| 00F226
 	move.w	#0xC000,0xA(a4)	| 00F22C
@@ -16084,7 +16084,7 @@ loc_010E06:
 loc_010F40:
 	move.w	#0x25,d0	| 010F40
 	jsr	(Sound_Queue).l	| 010F44
-| Stage2Boss_Start [C] object: boss of stage 2, 7200 frames at most
+| Stage2Boss_Start [C] object: boss of stage 2 (floating heap of scrap, docs/game_terms.md), 7200 frames at most
 Stage2Boss_Start:
 	move.w	#0x1C20,(Boss_Timer-A5_BASE,a5)	| 010F4A
 	movea.l	#loc_01100A,a0	| 010F50
@@ -18645,7 +18645,7 @@ loc_013FA4:
 	dc.b	0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x48,0x00,0x48,0x00,0x48
 	dc.b	0x20,0x20,0x20,0x20,0x20,0x20,0x28,0x28,0x28,0x2C,0x2C,0x2C,0x2C,0x2C,0x2C,0x2C
 	dc.b	0x18,0x18,0x18,0x18,0x18,0x18,0x20,0x20,0x20,0x24,0x24,0x24,0x24,0x24,0x24,0x24
-| Stage5Boss_Start [C] object: boss of stage 5, 7200 frames at most
+| Stage5Boss_Start [C] object: boss of stage 5 (large alien, docs/game_terms.md), 7200 frames at most
 Stage5Boss_Start:
 	move.w	#0x1C20,(Boss_Timer-A5_BASE,a5)	| 013FE6
 	addi.w	#0x60,0x10(a4)	| 013FEC
@@ -21691,7 +21691,7 @@ loc_017562:
 	dc.b	0x08,0x08,0x08,0x08,0x08,0x08,0x10,0x10,0x10,0x10,0x10,0x10,0x14,0x14,0x14,0x14
 	dc.b	0x28,0x28,0x28,0x28,0x28,0x28,0x30,0x30,0x30,0x30,0x30,0x30,0x38,0x38,0x38,0x38
 	dc.b	0x14,0x14,0x14,0x14,0x14,0x14,0x1C,0x1C,0x1C,0x1C,0x1C,0x1C,0x24,0x24,0x24,0x24
-| Stage3Boss_Start [C] object: boss of stage 3, 7200 frames at most
+| Stage3Boss_Start [C] object: boss of stage 3 (large yellow robot, docs/game_terms.md), 7200 frames at most
 Stage3Boss_Start:
 	move.w	#0x1C20,(Boss_Timer-A5_BASE,a5)	| 0177F4
 	move.w	#0x8000,0xA(a4)	| 0177FA
@@ -32182,8 +32182,8 @@ loc_01D8F2:
 	dc.b	0x80,0x00,0x00,0x03,0x20,0x00,0x00,0x03,0x20,0x00,0x00,0x03,0x20,0x00,0x00,0x03
 	dc.b	0x1D,0x00,0x1C,0x00
 	dc.l	Item_Laser
-	dc.l	Item_Missile
-	dc.l	Item_Bomb
+	dc.l	Item_HMissile
+	dc.l	Item_GMissile
 	dc.l	Item_SpeedUp
 	dc.l	Item_SpeedDown
 	dc.b	0x00,0x03,0x2A,0xE2,0x00,0x03,0x2A,0xF2,0x00,0x03,0x2B,0x02,0x00,0x03,0x2B,0x12

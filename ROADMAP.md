@@ -24,6 +24,6 @@ Closed subjects and what remains in each, one line each (stop rule of SKILL.md).
 - The coverage runs `card` and `forced_aes_card` save on their card image: delete `build/cover_card*.neo` before running them again, or the first save is not seen.
 - Hidden features: the Select button of the pause was read, not seen.
 - Names: 224 routines, 95 RAM addresses with a use in the source. Eight data names (demo recordings, stage table, option tables) are in `symbols/rom_names.csv` but show in
-  the source only when the data is typed (step 8). The three special weapons are named by what the code does (I): the GameFAQs guide could not be read,
-  so enemies and bosses have no proper names yet (`Stage1Boss_Start` ...). The five boss fights end by themselves after 7200 frames (`Boss_Timer`).
+  the source only when the data is typed (step 8). Items, weapons, stages and bosses follow
+  the GameFAQs guide (docs/game_terms.md). It gives no names to the bosses, so they keep the number of their stage. The other enemies are not named. The five boss fights end by themselves after 7200 frames (`Boss_Timer`).
 - The LEVEL choice of the option screen seems to have no effect (docs/menus.md): read in the code, not tried in MAME.
