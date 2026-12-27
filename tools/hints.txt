@@ -1,5 +1,5 @@
 ; tracer hints, one per line: KIND ADDR ; reason
-; entry, data ADDR [END] (never code), number / address (what an immediate is), longtable ADDR [count], longtable2, longtable24, records ADDR COUNT STEP (a routine address at the start of each record), resolved, spawner, noreturn, a4
+; entry, data ADDR [END] (never code), number / address (what an immediate is), longtable ADDR [count], longtable2, longtable24, records ADDR COUNT STEP (a routine address at the start of each record), resolved, spawner ADDR [REGISTER, default a0], noreturn, a4
 ; inline ADDR BYTES [OFFSET ...] and inlinetext ADDR SKIP END [CODE=EXTRA ...]: routines that read their arguments behind the call (tools/trace.py, load_hints)
 records 32B22 576 10 ; enemy spawn lists: routine, id, x, y, $8000 ..., a first long of $FFFFFFFF ends a list
 records 378C6 37 E ; spawn list read at $CC18: routine, $8000, x, y (16.16)
@@ -28,3 +28,4 @@ data 15488 154B8 ; number table loaded at $158BA, not code
 data 15E6A 15E8A ; number table loaded at $16AFC, not code
 data 177D4 177F4 ; number table loaded at $19256, not code
 data 188BC 188C8 ; number table loaded at $18938, not code
+entry 57C6 ; complete object after its number table $57A6, no reference anywhere in the ROM, seems unused (?)

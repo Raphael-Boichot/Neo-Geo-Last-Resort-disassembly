@@ -1,5 +1,7 @@
 # Menus and screens that can be reached
 
+Genuine by the owner's rule: each one is reached normally in at least one mode, AES or MVS.
+
 | Screen | How to reach it | Code | Tag |
 |---|---|---|---|
 | Option: LEVEL, CONTINUE, SOUND TEST (12 tunes and SOUND STOP) | AES only: Start on the title. `$8746` sends the MVS to `$1BDB0` instead. Up/Down line, Left/Right value, A to start | `$2900`, `$298C`, `$2A2A` | C, forced (AES flag written on the MVS driver) |

@@ -115,7 +115,7 @@ local ramdump, ramdump_every = os.getenv("RAMDUMP"), tonumber(os.getenv("RAMDUMP
 local ramdump_f = ramdump and io.open(ramdump, "wb")
 -- POKES="addr=value,addr=value" (hex, bytes) written every frame from POKES_AT (default 0) until
 -- POKES_UNTIL (default: the end): forced runs (e.g. POKES=1001AF=3, P1 lives);
--- "addr=value@905-2300" writes it from frame 905 until 2300 only;
+-- "addr=value@from-until" gives this poke its own frames;
 -- "addr|value" sets these bits and keeps the others (a flag byte that the game uses)
 local pokes, pokes_at = {}, tonumber(os.getenv("POKES_AT") or "0")
 local pokes_until = tonumber(os.getenv("POKES_UNTIL") or "1e12")
