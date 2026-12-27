@@ -1,97 +1,97 @@
 addr,name,tag,note
-100000,Object_List,C,"128 objects of $80 bytes, linked and sorted by priority"
-104000,Object_FreeRing,C,ring with the addresses of the free objects
-104100,Object_FreeRingRead,C,next free object in the ring
-104101,Object_FreeRingWrite,C,where the next deleted object goes in the ring
-104102,Frame_WaitFlag,C,"set at the end of a turn, cleared by the vertical blank"
-104104,GameState,C,"game state object: routine of the state, then its variables"
-104204,Player1_Object,C,"$24 invulnerable, $26 weapon and unit flags, $46 gauge, $60 weapon level, $62 speed, $6A player number"
-104284,Player2_Object,C,the same for player 2
-104314,Pause_Object,C,variables of the PAUSE text
-104394,Scroll1_Map,C,tiles and colours of the first scroll layer; also used by the collision with the ground
-105394,Scroll1_X,C,"position of the first layer, 16.16; the stage objects and areas follow it"
-105398,Scroll1_DeltaX,C,movement of the first layer in this frame
-10539A,Scroll1_OldX,C,position in the last frame
-10539C,Scroll1_Y,C,vertical position of the first layer
-1053A0,Scroll1_DeltaY,C,vertical movement in this frame
-1053A2,Scroll1_OldY,C,vertical position in the last frame
-1053A4,Scroll2_Map,C,tiles and colours of the second scroll layer
-1063A4,Scroll2_X,C,position of the second layer
-1063A8,Scroll2_DeltaX,C,movement of the second layer
-1063AA,Scroll2_OldX,C,position in the last frame
-1063AC,Scroll2_Y,C,vertical position of the second layer
-1063B0,Scroll2_DeltaY,C,vertical movement
-1063B2,Scroll2_OldY,C,vertical position in the last frame
-1063B4,Scroll3_Map,C,tiles and colours of the third scroll layer
-1073B4,Scroll3_X,C,position of the third layer
-1073B8,Scroll3_DeltaX,C,movement of the third layer
-1073BA,Scroll3_OldX,C,position in the last frame
-1073BC,Scroll3_Y,C,vertical position of the third layer
-1073C0,Scroll3_DeltaY,C,vertical movement
-1073C2,Scroll3_OldY,C,vertical position in the last frame
-1073C4,Scroll_FillRows,C,rows left when a column is filled
-1073C6,Scroll_FillColumns,C,columns left when a layer is filled
-1073C8,Sprite_List,C,"draw list, linked by priority, $14 bytes per picture"
-107DC8,Sprite_ListEnd,C,"size of the draw list, $A00 at most"
-107DD4,Frame_Counter,C,"frames, stopped by the pause"
-107DD6,Score_Owner,C,player object that gets the points of the last hit
-107DDA,Random_Index,C,place in the random table
-107DDC,Stage_ObjectIndex,C,next line of the spawn list of the stage
-107DE2,Card_Buffer,C,"save for the memory card: name of the game, then stage, area and loop"
-107DF6,Stage_Number,C,"stage, from 0"
-107DF8,Area_Number,C,"area of the stage, 0 to 2"
-107DFA,Loop_Number,C,1 in the second loop; RAP in the removed option menu
-107DFC,Difficulty_Rank,C,soft DIP difficulty plus the weapon level; index of most enemy tables
-107DFE,Unit1_Trail,C,64 old places of the unit of player 1
-107EFE,Unit2_Trail,C,the same for player 2
-10800A,Palette_Source,C,"palettes to copy at the vertical blank, 0 when nothing"
-10800E,Palette_Source2,C,second half of the copy
-108012,Boss_FlashFlag,C,flash of Sprite_QueueFlash
-108016,Boss_Timer,C,"frames left before the boss leaves, 7200 at the start"
-108018,Player1_Score,C,BCD
-10801C,Player2_Score,C,BCD
-108020,Scroll_ShowFlags,C,"bits 7, 6 and 5: layers 1, 2 and 3 shown"
-108021,Scroll_ShowFlagsNext,C,value given back when the stage starts
-108022,Scroll_StopFlags,C,"bits 7, 6 and 5: no new column for layers 1, 2 and 3"
-108023,Object_RunCount,C,objects run in this turn
-108024,Object_FreeCount,C,free objects
-108025,Players_JoinFlags,C,bits 0 and 1: player accepted by start
-108027,Game_Flags,C,"bit 2 objects ready, bit 3 last stage beaten, bit 5 demo running, bit 6 stage end, bit 7 game started"
-108028,Play_Flags,C,"bits 0 and 1 player out, bit 2 play running, bit 3 objects run, bit 4 boss beaten, bit 6 deletes the objects, bit 7 stage loaded"
-108029,Players_Flags,C,"bits 0 and 1 player in the game, bit 5 pause"
-10802A,Players_RankFlags,C,"bits 0 and 1: score in the ranking, a name is asked"
-10802C,Players_StageEndFlags,C,"bit 0 in place, bit 1 bonus counted, bits 2 and 3 ship destroyed"
-10802E,Player1_Continues,C,"continues left, from the option screen; $FF when none"
-10802F,Player2_Continues,C,the same for player 2
-108030,Player1_Lives,C,
-108031,Player2_Lives,C,
-108032,Unit1_TrailIndex,C,place in Unit1_Trail
-108033,Unit2_TrailIndex,C,place in Unit2_Trail
-108034,Pad1_Current,C,"buttons held by player 1, or the demo recording"
-108035,Pad2_Current,C,the same for player 2
-108036,Pad1_Pressed,C,buttons just pressed by player 1
-108037,Pad2_Pressed,C,the same for player 2
-108038,Player1_RankPlace,C,"place of the score in the ranking, times 4"
-108039,Player2_RankPlace,C,the same for player 2
-10803A,Player1_StartState,C,"1 start accepted, 2 in the game, 0 free to start"
-10803B,Player2_StartState,C,the same for player 2
-108042,HiScore_Scores,C,ten BCD scores
-10806A,HiScore_Names,C,ten names of four characters
-108092,HiScore_Best,C,"best score, BCD"
-108096,Demo_Number,C,"recording to play, modulo 4"
-1081A4,Palette_SlotColors,C,colours of the 32 slots
-1085A4,Palette_Slots,C,"32 slots of 8 bytes: palette of the set, hardware palette, flags, speed, counter, colours"
-1086A8,Sound_Ring,C,commands waiting for the Z80
-1086E8,Sound_FrameQueue,C,"commands of this frame, each one once"
-108708,Sound_FrameCount,C,bytes in Sound_FrameQueue
-10870A,Sound_RingRead,C,
-10870C,Sound_RingWrite,C,
-10870E,Sound_Flags,C,"bit 0 sound masked in the demo, bit 6 queue full"
-10FD88,SoftDip_Lives,C,soft DIP of the game: player
-10FD8A,SoftDip_Bonus,C,soft DIP: bonus
-10FD8B,SoftDip_BonusRate,C,soft DIP: bonus rate
-10FD8C,SoftDip_Difficulty,C,soft DIP: difficulty
-10FD8D,SoftDip_Continue,C,soft DIP: continue
-10FD8E,SoftDip_CreditDisplay,C,soft DIP: credit display
-10FD8F,SoftDip_HowToPlay,C,soft DIP: how to play
-10FD90,SoftDip_DemoSound,C,soft DIP: demo sound
+100000,tObjList,C,"128 objects of $80 bytes, linked and sorted by priority"
+104000,tObjFreeRing,C,ring with the addresses of the free objects
+104100,bObjFreeRingRead,C,next free object in the ring
+104101,bObjFreeRingWrite,C,where the next deleted object goes in the ring
+104102,wFrameWaitFlag,C,"set at the end of a turn, cleared by the vertical blank"
+104104,tGameState,C,"game state object: routine of the state, then its variables"
+104204,tPlayer1Obj,C,"$24 invulnerable, $26 weapon and unit flags, $46 gauge, $60 weapon level, $62 speed, $6A player number"
+104284,tPlayer2Obj,C,the same for player 2
+104314,tPauseObj,C,variables of the PAUSE text
+104394,tScroll1Map,C,tiles and colours of the first scroll layer; also used by the collision with the ground
+105394,lScroll1X,C,"position of the first layer, 16.16; the stage objects and areas follow it"
+105398,wScroll1DeltaX,C,movement of the first layer in this frame
+10539A,wScroll1OldX,C,position in the last frame
+10539C,lScroll1Y,C,vertical position of the first layer
+1053A0,wScroll1DeltaY,C,vertical movement in this frame
+1053A2,wScroll1OldY,C,vertical position in the last frame
+1053A4,tScroll2Map,C,tiles and colours of the second scroll layer
+1063A4,lScroll2X,C,position of the second layer
+1063A8,wScroll2DeltaX,C,movement of the second layer
+1063AA,wScroll2OldX,C,position in the last frame
+1063AC,lScroll2Y,C,vertical position of the second layer
+1063B0,wScroll2DeltaY,C,vertical movement
+1063B2,wScroll2OldY,C,vertical position in the last frame
+1063B4,tScroll3Map,C,tiles and colours of the third scroll layer
+1073B4,lScroll3X,C,position of the third layer
+1073B8,wScroll3DeltaX,C,movement of the third layer
+1073BA,wScroll3OldX,C,position in the last frame
+1073BC,lScroll3Y,C,vertical position of the third layer
+1073C0,wScroll3DeltaY,C,vertical movement
+1073C2,wScroll3OldY,C,vertical position in the last frame
+1073C4,wScrollFillRows,C,rows left when a column is filled
+1073C6,wScrollFillColumns,C,columns left when a layer is filled
+1073C8,tSpriteList,C,"draw list, linked by priority, $14 bytes per picture"
+107DC8,wSpriteListEnd,C,"size of the draw list, $A00 at most"
+107DD4,wFrameCounter,C,"frames, stopped by the pause"
+107DD6,lScoreOwner,C,player object that gets the points of the last hit
+107DDA,wRandomIndex,C,place in the random table
+107DDC,wStageObjIndex,C,next line of the spawn list of the stage
+107DE2,tCardBuffer,C,"save for the memory card: name of the game, then stage, area and loop"
+107DF6,wStageNumber,C,"stage, from 0"
+107DF8,wAreaNumber,C,"area of the stage, 0 to 2"
+107DFA,wLoopNumber,C,1 in the second loop; RAP in the removed option menu
+107DFC,wDifficultyRank,C,soft DIP difficulty plus the weapon level; index of most enemy tables
+107DFE,tUnit1Trail,C,64 old places of the unit of player 1
+107EFE,tUnit2Trail,C,the same for player 2
+10800A,lPaletteSource,C,"palettes to copy at the vertical blank, 0 when nothing"
+10800E,lPaletteSource2,C,second half of the copy
+108012,wBossFlashFlag,C,flash of Sprite_QueueFlash
+108016,wBossTimer,C,"frames left before the boss leaves, 7200 at the start"
+108018,lScoreP1,C,BCD
+10801C,lScoreP2,C,BCD
+108020,bScrollShowFlags,C,"bits 7, 6 and 5: layers 1, 2 and 3 shown"
+108021,bScrollShowFlagsNext,C,value given back when the stage starts
+108022,bScrollStopFlags,C,"bits 7, 6 and 5: no new column for layers 1, 2 and 3"
+108023,bObjRunCount,C,objects run in this turn
+108024,bObjFreeCount,C,free objects
+108025,bPlayerJoinFlags,C,bits 0 and 1: player accepted by start
+108027,bGameFlags,C,"bit 2 objects ready, bit 3 last stage beaten, bit 5 demo running, bit 6 stage end, bit 7 game started"
+108028,bPlayFlags,C,"bits 0 and 1 player out, bit 2 play running, bit 3 objects run, bit 4 boss beaten, bit 6 deletes the objects, bit 7 stage loaded"
+108029,bPlayerFlags,C,"bits 0 and 1 player in the game, bit 5 pause"
+10802A,bPlayerRankFlags,C,"bits 0 and 1: score in the ranking, a name is asked"
+10802C,bPlayerStageEndFlags,C,"bit 0 in place, bit 1 bonus counted, bits 2 and 3 ship destroyed"
+10802E,bContinuesP1,C,"continues left, from the option screen; $FF when none"
+10802F,bContinuesP2,C,the same for player 2
+108030,bLivesP1,C,
+108031,bLivesP2,C,
+108032,bUnit1TrailIndex,C,place in tUnit1Trail
+108033,bUnit2TrailIndex,C,place in tUnit2Trail
+108034,bPad1Current,C,"buttons held by player 1, or the demo recording"
+108035,bPad2Current,C,the same for player 2
+108036,bPad1Pressed,C,buttons just pressed by player 1
+108037,bPad2Pressed,C,the same for player 2
+108038,bPlayer1RankPlace,C,"place of the score in the ranking, times 4"
+108039,bPlayer2RankPlace,C,the same for player 2
+10803A,bPlayer1StartState,C,"1 start accepted, 2 in the game, 0 free to start"
+10803B,bPlayer2StartState,C,the same for player 2
+108042,tHiScoreScores,C,ten BCD scores
+10806A,tHiScoreNames,C,ten names of four characters
+108092,lHiScoreBest,C,"best score, BCD"
+108096,bDemoNumber,C,"recording to play, modulo 4"
+1081A4,tPaletteSlotColours,C,colours of the 32 slots
+1085A4,tPaletteSlots,C,"32 slots of 8 bytes: palette of the set, hardware palette, flags, speed, counter, colours"
+1086A8,tSoundRing,C,commands waiting for the Z80
+1086E8,tSoundFrameQueue,C,"commands of this frame, each one once"
+108708,wSoundFrameCount,C,bytes in tSoundFrameQueue
+10870A,wSoundRingRead,C,
+10870C,wSoundRingWrite,C,
+10870E,bSoundFlags,C,"bit 0 sound masked in the demo, bit 6 queue full"
+10FD88,bSoftDipLives,C,soft DIP of the game: player
+10FD8A,bSoftDipBonus,C,soft DIP: bonus
+10FD8B,bSoftDipBonusRate,C,soft DIP: bonus rate
+10FD8C,bSoftDipDifficulty,C,soft DIP: difficulty
+10FD8D,bSoftDipContinue,C,soft DIP: continue
+10FD8E,bSoftDipCreditDisplay,C,soft DIP: credit display
+10FD8F,bSoftDipHowToPlay,C,soft DIP: how to play
+10FD90,bSoftDipDemoSound,C,soft DIP: demo sound

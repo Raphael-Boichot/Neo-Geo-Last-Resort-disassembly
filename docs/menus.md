@@ -12,5 +12,5 @@ Genuine by the owner's rule: each one is reached normally in at least one mode, 
 | Soft DIP settings: player, bonus, bonus rate, difficulty, continue, credit display, how to play, demo sound | Menu of the MVS system ROM | list at `$000188` | W |
 
 The LEVEL choice of the option screen seems to do nothing (I): the code keeps only CONTINUE (`$2B3E`) when A leaves the screen. LEVEL stays in `$104146`, a
-variable of the game state that is overwritten later and never read as a level. The difficulty (`Difficulty_Update`, `$3820`) comes from the
+variable of the game state that is overwritten later and never read as a level. The difficulty (`Game_UpdateDifficulty`, `$3820`) comes from the
 soft DIP `$10FD8C`, and nothing in the program writes there. Not tried in MAME.

@@ -24,11 +24,11 @@ addr,name,tag,note
 00158A,Player_Explode,C,"player object: explosion, one life less, ranking and end of the game"
 001658,Player_UpdateTilt,C,tilt of the ship when it goes up or down
 0016EA,Player_Shoot,C,button A: normal shot and the special weapon that the ship has
-001954,PlayerShot,C,object: normal shot
-001A2A,PlayerHMissile,I,"object: weapon of the item H, missiles that turn towards a target"
+001954,Player_Shot,C,object: normal shot
+001A2A,Player_HMissile,I,"object: weapon of the item H, missiles that turn towards a target"
 001BA6,Missile_ReleaseTarget,C,frees the target of a homing missile
-001BC0,PlayerLaser,I,"object: weapon of the item L, a long beam in segments"
-002138,PlayerGMissile,C,"object: weapon of the item G, one missile above and one below; explosions run along the ground"
+001BC0,Player_Laser,I,"object: weapon of the item L, a long beam in segments"
+002138,Player_GMissile,C,"object: weapon of the item G, one missile above and one below; explosions run along the ground"
 002564,Main_Loop,C,"one turn per frame: waits for the vertical blank, sound, pads, players, scroll, sprites, then the objects"
 0025D4,Main_RunState,C,"runs the routine of the game state ($104104) again until the objects are set up, then both players and the list of objects"
 00265C,Pause_Update,C,"shows PAUSE in fix text and plays command $67, or clears the text"
@@ -40,68 +40,68 @@ addr,name,tag,note
 002730,SoundTest_SendCode,I,button B: sends the four digits to Sound_Queue
 00275E,SoundTest_LoadPreset,I,button D: loads one of four codes from $282C
 002782,SoundTest_Draw,I,SOUND TEST and its digits
-002834,Object_ListHead,C,empty routine of the first object of the list
-002836,Object_SpawnFromStage,C,second object of the list: creates the objects of the stage when the scroll reaches their place
-0028C4,State_DemoOpen,C,"game state: palettes, then State_AttractLogo"
-0028E2,State_TitleOpen,C,"game state: palettes, then State_TitleSetup"
-002900,State_OptionSetup,C,"game state: option screen (AES), clears the seven choices of which three are shown"
-00298C,State_OptionRun,C,game state: option screen; the next frames enter at $29E0
+002834,Obj_ListHead,C,empty routine of the first object of the list
+002836,Obj_SpawnFromStage,C,second object of the list: creates the objects of the stage when the scroll reaches their place
+0028C4,Intro_Open,C,"game state: palettes, then Intro_Logo"
+0028E2,Title_Open,C,"game state: palettes, then Title_Setup"
+002900,Option_Setup,C,"game state: option screen (AES), clears the seven choices of which three are shown"
+00298C,Option_Run,C,game state: option screen; the next frames enter at $29E0
 002A2A,Option_ReadPads,C,cursor and values of the option screen; A keeps CONTINUE and leaves
 002B7E,Option_DrawLine,C,"one line of the option screen: d0 line, a0 label, a1 values"
-002BBA,State_StageLoad,C,"game state: reads the record of the stage and of the area, fills the scroll maps"
-002D2E,State_StageStart,C,"game state: waits three frames, starts the music of the stage and the play"
-002D86,State_DemoPlaySetup,C,"game state: chooses one of the four recorded demos, its stage and its players"
-002E56,State_Play,C,"game state: play, one turn per frame (scroll, demo, score panel, end of the stage)"
+002BBA,Stage_Load,C,"game state: reads the record of the stage and of the area, fills the scroll maps"
+002D2E,Stage_Start,C,"game state: waits three frames, starts the music of the stage and the play"
+002D86,Demo_Setup,C,"game state: chooses one of the four recorded demos, its stage and its players"
+002E56,Stage_Play,C,"game state: play, one turn per frame (scroll, demo, score panel, end of the stage)"
 002FFE,Demo_CheckEnd,C,"counts 1200 frames of demo, then goes to the ranking"
 003046,Demo_Record,I,"unused: writes the pads in the demo recordings, for a program in RAM; also writes MCT at $2A0000"
 00309E,Demo_Replay,C,replaces the pads by the demo recording
 0030EC,Demo_DrawStartText,C,PUSH START BUTTON or INSERT COIN during the demo
-00313E,State_StageClear,C,"game state: boss beaten, colours go to white"
-003212,State_StageClearText,C,game state: end of stage music and text
-003284,State_StageClearBonus,C,game state: waits while the bonus is counted
-0032FC,State_StageClearFade,C,"game state: bonus counted, colours fade out"
-003378,State_NextStage,C,"game state: next stage, or the ending after the fifth"
-003420,StageClear_DrawText,C,"large letters of the end of stage, with the number of the stage"
-0034BA,State_GameOverSetup,C,"game state: clears the screen, goes to State_GameOver"
-003542,State_ReadySetup,C,"game state: clears the screen, goes to State_LaunchOrReady"
-00358E,State_ContinueSetup,C,"game state: clears the screen, goes to State_Continue"
-0035E0,State_EndingSetup,C,"game state: clears the screen, goes to State_Ending"
+00313E,Stage_Clear,C,"game state: boss beaten, colours go to white"
+003212,Stage_ClearText,C,game state: end of stage music and text
+003284,Stage_ClearBonus,C,game state: waits while the bonus is counted
+0032FC,Stage_ClearFade,C,"game state: bonus counted, colours fade out"
+003378,Stage_Next,C,"game state: next stage, or the ending after the fifth"
+003420,Stage_DrawClearText,C,"large letters of the end of stage, with the number of the stage"
+0034BA,Game_OverSetup,C,"game state: clears the screen, goes to Game_Over"
+003542,Stage_ReadySetup,C,"game state: clears the screen, goes to Stage_LaunchOrReady"
+00358E,Game_ContinueSetup,C,"game state: clears the screen, goes to Game_Continue"
+0035E0,Ending_Setup,C,"game state: clears the screen, goes to Ending_Main"
 003626,Stage_CheckArea,C,next area of the stage when the scroll reaches its end
 00366E,Palette_RequestCopy,C,a0 = palettes to copy at the next vertical blank
 00367C,Stage_CheckEnd,C,"leaves the play: boss beaten, or no player left (table $3774 by BIOS_PLAYER_MOD)"
-003820,Difficulty_Update,C,"difficulty rank: soft DIP or 3 in the demo or 7 in the second loop, plus the weapon level of the best equipped player"
-003896,Panel_Draw,C,"score, lives, high score and messages of both players"
-003D8E,Gauge_Draw,C,power gauges of the unit for both players
-004C64,UnusedObject_4C64,I,complete object that nothing creates
-0057C6,UnusedObject_57C6,I,complete object that nothing creates: makes the object $1526E at regular intervals
-005926,Stage1Boss_Start,C,"object: boss of stage 1 (damaged metal skeleton robot, docs/game_terms.md), 7200 frames at most"
+003820,Game_UpdateDifficulty,C,"difficulty rank: soft DIP or 3 in the demo or 7 in the second loop, plus the weapon level of the best equipped player"
+003896,Player_DrawPanel,C,"score, lives, high score and messages of both players"
+003D8E,Player_DrawGauges,C,power gauges of the unit for both players
+004C64,Obj_Unused4C64,I,complete object that nothing creates
+0057C6,Obj_Unused57C6,I,complete object that nothing creates: makes the object $1526E at regular intervals
+005926,Boss1_Start,C,"object: boss of stage 1 (damaged metal skeleton robot, docs/game_terms.md), 7200 frames at most"
 00837A,Game_CoinSound,W,COIN_SOUND entry of the header: a coin was inserted
 008384,Game_DemoEnd,W,DEMO_END entry of the header: the system ROM is about to end the demo
 008386,Game_PlayerStart,W,PLAYER_START entry of the header: a start button was accepted
-0083B6,Start_AcceptPlayer,C,accepts one player of BIOS_START_FLAG when the player is not in the game
+0083B6,Player_AcceptStart,C,accepts one player of BIOS_START_FLAG when the player is not in the game
 0083DE,Game_User,W,"USER entry of the header: the system ROM asks for init, demo or title in BIOS_USER_REQUEST"
-00840E,User_Init,C,USER request 0
-00841C,User_Demo,C,USER request 2: goes to the logo of the attract mode
-00842A,User_Title,C,USER request 3: goes to the title with the credits
+00840E,Game_UserInit,C,USER request 0
+00841C,Game_UserDemo,C,USER request 2: goes to the logo of the attract mode
+00842A,Game_UserTitle,C,USER request 3: goes to the title with the credits
 008440,VBlank_Handler,W,level 1 interrupt: vertical blank
 0084C6,Timer_Handler,W,level 2 interrupt: timer
 0084D8,Palette_CopyBanks,C,"copies the 8 KB of palettes asked by Palette_RequestCopy, 4 KB per vertical blank"
 008640,Game_ResetForUser,C,"clears the work RAM, the objects, the text, the sprites, the sound queue and the palettes for USER requests 2 and 3"
-0086A2,Ram_ClearWork,C,clears $100000-$108041
-0086B6,Players_CheckStart,C,starts the players accepted by Game_PlayerStart
+0086A2,Game_ClearRam,C,clears $100000-$108041
+0086B6,Player_CheckStart,C,starts the players accepted by Game_PlayerStart
 0086D8,Player1_Start,C,"a new game or player 1 joining: option screen on AES, pilot manual on MVS"
 00876E,Player2_Start,C,the same for player 2
 00881A,HiScore_Init,C,"default ranking, best score and names, at USER request 0"
-008D72,State_TitleSetup,C,game state: title picture and copyright
-008E0E,State_TitleWait,C,game state: title with the start timer of the system ROM
-008E44,ItemCarrier,C,"object: walks on the ground, leaves an item when it is destroyed"
+008D72,Title_Setup,C,game state: title picture and copyright
+008E0E,Title_Wait,C,game state: title with the start timer of the system ROM
+008E44,Item_Carrier,C,"object: walks on the ground, leaves an item when it is destroyed"
 0090EA,Item_Laser,C,"object: item L, sets bit 5 of the ship flags"
 009146,Item_HMissile,C,"object: item H, sets bit 4 of the ship flags"
 0091A2,Item_GMissile,C,"object: item G, sets bit 6 of the ship flags"
 0091FE,Item_SpeedUp,C,"object: item S, one more speed level, 5 at most"
 009292,Item_SpeedDown,C,"object: item Z, one less speed level"
 009326,Item_TakeWeapon,C,"creates the unit if there is none, sets its way of turning, one more weapon level"
-009398,Item_SwapColor,C,"weapon item changes between red and blue: a red unit rolls along the walls when launched, a blue one rebounds"
+009398,Item_SwapColour,C,"weapon item changes between red and blue: a red unit rolls along the walls when launched, a blue one rebounds"
 0093C0,Collision_ItemWithPlayers,C,the same for an item: the invulnerability is not tested
 00942C,Unit_Start,C,"object: unit of a player, created by the first weapon item"
 009490,Unit_ResetTrail,C,fills the trail with the place of the ship
@@ -112,52 +112,52 @@ addr,name,tag,note
 009FF4,Unit_SetVelocity,C,speed of the launched unit from its direction
 00A00E,Unit_CheckReturn,I,launched unit out of the screen: starts its return
 00A060,Unit_CheckLaunch,C,launch of the unit when the gauge was charged
-00A150,Direction32_To,C,"direction of a0 from a4, 32 steps"
-00A196,Direction256_To,C,"direction of a0 from a4, 256 steps"
-00A232,Distance_To,C,distance from a4 to a0
-00A2EC,Bcd_Add,C,adds d0 to the BCD long a1
-00A30E,Bcd_Subtract,C,subtracts d0 from the BCD long a1
+00A150,Math_Direction32To,C,"direction of a0 from a4, 32 steps"
+00A196,Math_Direction256To,C,"direction of a0 from a4, 256 steps"
+00A232,Math_DistanceTo,C,distance from a4 to a0
+00A2EC,Math_BcdAdd,C,adds d0 to the BCD long a1
+00A30E,Math_BcdSubtract,C,subtracts d0 from the BCD long a1
 00A330,Player_FindNearest,C,a0 = nearest player in play
-00A3A0,Direction32_ToPlayer,C,"direction of the nearest player, 32 steps"
+00A3A0,Math_Direction32ToPlayer,C,"direction of the nearest player, 32 steps"
 00A3AA,Text_DrawAt,C,"text a0 at column d0, line d1, palette d5, end $FF"
 00A3D4,Math_SinCos,C,d1 times the sine and the cosine of the angle d0
-00A44E,Object_CheckOffscreen,C,carry when the box of the object is out of the screen
-00A492,Object_ScrollLayer1,C,moves the object with the first scroll layer
-00A4B6,Object_ScrollLayer3,C,moves the object with the third scroll layer
+00A44E,Obj_CheckOffscreen,C,carry when the box of the object is out of the screen
+00A492,Obj_ScrollLayer1,C,moves the object with the first scroll layer
+00A4B6,Obj_ScrollLayer3,C,moves the object with the third scroll layer
 00A4C8,Collision_WithUnits,C,the same against the units only (priority 1)
 00A4EA,Collision_WithShots,C,box of the object against the objects of the players at the head of the list; carry when hit
 00A57C,Collision_Hit,C,"takes the damage of each side from the strength of the other, keeps the owner for the score"
 00A5CA,Collision_WithPlayers,C,box of the object against the players in play; carry when hit
 00A646,Collision_BoxOverlap,C,carry when the boxes of a4 and a0 overlap
 00A6A8,Collision_WithGround,C,"carry when the tile of the first layer at the object plus d6, d7 is solid"
-00A71C,Random_Next,C,next byte of the random table
+00A71C,Math_Random,C,next byte of the random table
 00A738,Score_Add,C,d0 = BCD points for the last player who hit; high score and extra lives
-00A93E,Object_CopyParentPos,C,takes the place of the parent object ($28)
-00A950,Object_MoveX,C,adds the speed $38 to x
-00A95A,Object_MoveY,C,adds the speed $3C to y
-00A96E,Object_MoveByPath,C,"follows a path script ($78, $7C)"
+00A93E,Obj_CopyParentPos,C,takes the place of the parent object ($28)
+00A950,Obj_MoveX,C,adds the speed $38 to x
+00A95A,Obj_MoveY,C,adds the speed $3C to y
+00A96E,Obj_MoveByPath,C,"follows a path script ($78, $7C)"
 00AA10,Anim_Start,C,a0 = speed and number of frames of the animation
 00AA22,Anim_StepSigned,C,the same with a signed speed
 00AA5E,Anim_Step,C,next step of the animation; carry when it starts again
 00AAA8,Anim_DrawAndStep,C,"draws the frame $70 of the table a0, then Anim_Step"
 00AAD8,Anim_DrawUntilEnd,C,"the same, stops at the last frame with the carry set"
-00AB82,Object_TurnToward,C,turns the direction $40 by one step towards d0; carry when it is reached
+00AB82,Obj_TurnToward,C,turns the direction $40 by one step towards d0; carry when it is reached
 00ABCA,Text_DrawNumber,C,"BCD number d2 with d3 digits, no zeros in front"
 00AC2A,Text_DrawChars,C,d2 characters from a0
 00AC8E,Target_Release,C,frees the target that the object had locked
-00ACB0,Object_DeleteAndReturn,C,Object_Delete as the next state of an object
+00ACB0,Obj_DeleteAndReturn,C,Obj_Delete as the next state of an object
 00AD10,Explosion_Start,C,"object: explosion with its sound, replaces the destroyed object"
 00AE18,Explosion_Series,C,object: several explosions inside the box of the object
 00AEA4,Explosion_Boss,C,object: long series of explosions of a boss
-00B090,Object_SetVelocity,C,speed $38 and $3C from the table a0 and the direction $40 (32 directions)
-00B0C0,EnemyShot,C,"object: enemy shot, starts in the direction $40"
-00B202,EnemyShot_Create,C,"aimed enemy shot: a6 = speeds, d0 = offset"
-00B236,ScoreItem_Popup,I,"object: picture that jumps up when an enemy is destroyed, then falls"
-00B296,Objects_InitAll,C,"both players, then Objects_Init"
-00B2BA,Objects_Init,C,empty list of 128 objects at $100000
-00B342,Object_CreateAtSelf,C,Object_Create at the place of the object a4; the two are linked by $28 and $2C
-00B362,Object_Create,C,"a0 = routine, d0 = priority in the list; new object in a1, cleared; carry when the list is full"
-00B3EE,Object_Delete,C,takes the object a4 out of the list
+00B090,Obj_SetVelocity,C,speed $38 and $3C from the table a0 and the direction $40 (32 directions)
+00B0C0,Enemy_Shot,C,"object: enemy shot, starts in the direction $40"
+00B202,Enemy_CreateShot,C,"aimed enemy shot: a6 = speeds, d0 = offset"
+00B236,Item_ScorePopup,I,"object: picture that jumps up when an enemy is destroyed, then falls"
+00B296,Obj_InitAll,C,"both players, then Obj_Init"
+00B2BA,Obj_Init,C,empty list of 128 objects at $100000
+00B342,Obj_CreateAtSelf,C,Obj_Create at the place of the object a4; the two are linked by $28 and $2C
+00B362,Obj_Create,C,"a0 = routine, d0 = priority in the list; new object in a1, cleared; carry when the list is full"
+00B3EE,Obj_Delete,C,takes the object a4 out of the list
 00B43E,Sprite_Queue,C,puts the picture $0C of the object in the draw list sorted by $0A; flashes while $24 is not 0
 00B4D2,Sprite_QueueFlash,C,the same; flashes while $108012 is not 0
 00B562,Sprite_ClearList,C,empty draw list
@@ -167,7 +167,7 @@ addr,name,tag,note
 00B67E,Sprite_DrawPicture,C,one picture of the list: strips with or without shrinking
 00B6BC,Sprite_DrawStrip,C,"one strip of tiles, full size"
 00B73E,Sprite_DrawStripShrunk,C,"one strip of tiles, shrunk"
-00B828,Fix_Fill,C,fills d1 columns and d2 lines of the fix layer from the address a0 with d0
+00B828,Text_FillFix,C,fills d1 columns and d2 lines of the fix layer from the address a0 with d0
 00B85A,Scroll_ClearBuffers,C,clears the buffers of the three layers
 00BA76,Palette_UpdateSlots,C,"next step of the fades and rotations, once per frame"
 00BAD0,Palette_StepFade,C,next step of one fade
@@ -184,50 +184,75 @@ addr,name,tag,note
 00BECA,Sound_Queue,C,"d0 = sound command, kept once per frame; nothing when the sound is masked"
 00BF1E,Sound_Update,C,moves the commands of the frame to the ring and sends them to the Z80
 00BFA6,Sound_FrameEnd,C,empties the queue of the frame
-00C0AC,Credits_Draw,C,"CREDITS line, MVS only, when the soft DIP credit display allows it"
-00C142,State_AttractLogo,C,"game state: animated logo of the attract mode, with the sound masked by the soft DIP demo sound"
-00C41A,PushStart_Draw,C,"PUSH START BUTTON or INSERT COIN, by the credits"
-00C488,DevBoard_CopyProgram,I,unused: copies the program to RAM at $280000 for a development board
-00C4FC,State_AttractLogoEnd,C,"game state: end of the logo, goes to State_DemoPlaySetup"
-00C51C,Copyright_Draw,C,"SNK line of the country, on AES or MVS"
-00F226,Stage4Boss_Start,C,"object: boss of stage 4 (machine that extends, docs/game_terms.md), 7200 frames at most"
-00F5EA,Stage4Boss_CheckTimeout,I,ends the stage after 7200 frames or when the parts are destroyed
-010F4A,Stage2Boss_Start,C,"object: boss of stage 2 (floating heap of scrap, docs/game_terms.md), 7200 frames at most"
-013FE6,Stage5Boss_Start,C,"object: boss of stage 5 (large alien, docs/game_terms.md), 7200 frames at most"
-0177F4,Stage3Boss_Start,C,"object: boss of stage 3 (large yellow robot, docs/game_terms.md), 7200 frames at most"
-019496,Object_FollowParent,C,place of the parent plus $50 and $54
+00C0AC,Text_DrawCredits,C,"CREDITS line, MVS only, when the soft DIP credit display allows it"
+00C142,Intro_Logo,C,"game state: animated logo of the attract mode, with the sound masked by the soft DIP demo sound"
+00C41A,Text_DrawPushStart,C,"PUSH START BUTTON or INSERT COIN, by the credits"
+00C488,Game_CopyToDevBoard,I,unused: copies the program to RAM at $280000 for a development board
+00C4FC,Intro_LogoEnd,C,"game state: end of the logo, goes to Demo_Setup"
+00C51C,Text_DrawCopyright,C,"SNK line of the country, on AES or MVS"
+00F226,Boss4_Start,C,"object: boss of stage 4 (machine that extends, docs/game_terms.md), 7200 frames at most"
+00F5EA,Boss4_CheckTimeout,I,ends the stage after 7200 frames or when the parts are destroyed
+010F4A,Boss2_Start,C,"object: boss of stage 2 (floating heap of scrap, docs/game_terms.md), 7200 frames at most"
+013FE6,Boss5_Start,C,"object: boss of stage 5 (large alien, docs/game_terms.md), 7200 frames at most"
+0177F4,Boss3_Start,C,"object: boss of stage 3 (large yellow robot, docs/game_terms.md), 7200 frames at most"
+019496,Obj_FollowParent,C,place of the parent plus $50 and $54
 0194AE,Anim_DrawFlashAndStep,C,Anim_DrawAndStep with Sprite_QueueFlash
-019D22,State_Continue,C,game state: continue countdown
-01A126,State_GameOver,C,game state: end of the game for both players
-01A552,State_LaunchOrReady,C,"game state: launch scene before the first stage, READY before the others"
-01A5B2,State_LaunchEnd,C,game state: end or skip of the launch scene
-01ABAA,State_Ready,C,game state: READY
-01AC1A,State_RankingSetup,C,"game state: ranking (RANK, SCORE, NAME)"
-01AC44,State_Ranking,C,game state: ranking picture and texts
-01AEA2,State_Ending,C,"game state: after stage 5; the first loop goes on, the second loop goes to State_EndingTrue"
-01B032,State_EndingTrue,I,"game state: story texts and staff of the ending, sets stage 5 and loop 2"
-01B298,State_EndingPage,I,game state: one page of the ending
-01BDB0,State_ManualCheck,C,"game state: pilot manual, skipped by the soft DIP how to play or when the game goes on"
-01BE64,State_ManualSetup,C,game state: picture of the pilot manual
-01BEE6,State_ManualObjects,C,"game state: ship, unit and texts of the pilot manual"
-01BFE0,State_ManualEnd,C,game state: end of the pilot manual
-01C022,State_ManualLeave,C,game state: goes to the memory card screen
-01C078,State_ManualRun,C,"game state: pilot manual, A B C D skip it"
-01C778,State_CardLoad,C,game state: LOAD OK? with the round and the stage of the memory card
-01C9F8,State_CardSave,C,game state: SAVE OK? after the game over
+019D22,Game_Continue,C,game state: continue countdown
+01A126,Game_Over,C,game state: end of the game for both players
+01A552,Stage_LaunchOrReady,C,"game state: launch scene before the first stage, READY before the others"
+01A5B2,Stage_LaunchEnd,C,game state: end or skip of the launch scene
+01ABAA,Stage_Ready,C,game state: READY
+01AC1A,HiScore_RankingSetup,C,"game state: ranking (RANK, SCORE, NAME)"
+01AC44,HiScore_Ranking,C,game state: ranking picture and texts
+01AEA2,Ending_Main,C,"game state: after stage 5; the first loop goes on, the second loop goes to Ending_True"
+01B032,Ending_True,I,"game state: story texts and staff of the ending, sets stage 5 and loop 2"
+01B298,Ending_Page,I,game state: one page of the ending
+01BDB0,HowToPlay_Check,C,"game state: pilot manual, skipped by the soft DIP how to play or when the game goes on"
+01BE64,HowToPlay_Setup,C,game state: picture of the pilot manual
+01BEE6,HowToPlay_Objects,C,"game state: ship, unit and texts of the pilot manual"
+01BFE0,HowToPlay_End,C,game state: end of the pilot manual
+01C022,HowToPlay_Leave,C,game state: goes to the memory card screen
+01C078,HowToPlay_Run,C,"game state: pilot manual, A B C D skip it"
+01C778,Card_Load,C,game state: LOAD OK? with the round and the stage of the memory card
+01C9F8,Card_Save,C,game state: SAVE OK? after the game over
 01CC88,Card_ReadSave,C,reads the save of the memory card (system ROM CARD); carry when there is none
 01CD98,Text_DrawLarge,C,"large letters, four fix tiles each"
+020000,Scroll_TileColours,C,colour of each tile of the scroll layers
+024000,Scroll_ScreenTileColours,C,"the same for the tiles of the screens (title, ranking, ending)"
+028000,Player_StickSigns,C,sign of the x and y movement for the 16 states of the stick
+0280D4,Player_Speeds,I,"speed of the ship by the number of S items, 16.16"
+02A2D4,SoundTest_Digits,I,digits of the hidden sound test
+02A514,Player_Panel1,C,messages and places of the panel of player 1
+02A554,Player_Panel2,C,the same for player 2
 02A8C8,Demo_Recording1,C,"first bytes: stage, area, players; then four pad bytes per frame"
 02BB88,Demo_Recording2,C,the same
 02CE48,Demo_Recording3,C,the same
 02E108,Demo_Recording4,C,the same
 02F654,Option_SoundTable,C,sound commands of the 13 lines of the sound test
+02F66E,Option_Values,C,texts of the values of the seven option lines
 02F6F2,Option_Limits,C,"number of values of the seven option lines, four of them removed from the screen"
+0329CE,Item_Table,C,"routines of the five items: L, H, G, speed up, speed down"
+032B22,Stage_SpawnLists,C,"enemies and items of the five stages, 16 bytes each"
 0363A2,Sound_QueueByX,C,"d0 left, d1 middle or d2 right command, by the place of the object on the screen"
 036432,Text_Draw,C,"the same, the column and the line come first in the text"
 03644E,HiScore_Insert,C,puts the score d7 in the ranking; carry when it enters
 0364FC,NameEntry_Start,C,object: name entry of the ranking
-0366A8,Pads_ReadActive,C,pads of the players in play (d2 = Players_Flags)
-0366D0,Bcd_ToBinary,I,four BCD digits d2 to the number d1
+036688,NameEntry_Characters,C,characters of the name entry
+0366A8,Pad_ReadActive,C,pads of the players in play (d2 = bPlayerFlags)
+0366D0,Math_BcdToBinary,I,four BCD digits d2 to the number d1
 037C3E,Stage_Table,C,records of the five stages
-037DFA,UnusedStage_Record,C,sixth stage record that nothing points to
+037C52,Stage_Record1,C,"record of stage 1: maps, palettes, areas, music"
+037D26,Stage_Record2,C,record of stage 2
+037DFA,Stage_UnusedRecord,C,sixth stage record that nothing points to
+037EAE,Stage_Record3,C,record of stage 3
+037F82,Stage_Record4,C,record of stage 4
+038056,Stage_Record5,C,record of stage 5
+044080,Ending_Pages,I,records of the five pictures of the ending
+049678,HowToPlay_Script,I,movements of the pilot manual
+049706,HowToPlay_Texts,C,"texts of the pilot manual, English then Japanese"
+04B000,Math_SpeedTables,C,"16 tables of speeds for 32 directions, from slow to fast"
+04C040,Math_Speed256,C,speed of 7 pixels a frame for 256 directions
+04C840,Math_TurnTable,C,"-1, 0 or 1 to turn from one of 32 directions to another"
+04DCDC,Palette_Set1,C,256 palettes of the game
+04FCDC,Palette_Set2,C,256 palettes of the other pictures
+051CDC,Collision_TileHardness,C,"0 = free tile, else the ground stops the objects"

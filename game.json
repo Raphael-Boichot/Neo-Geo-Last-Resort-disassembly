@@ -38,6 +38,9 @@
   ]
  ],
  "ngh": "0024",
+ "immediates": "fields",
+ "pointer_fields": ["", "$c", "$10", "$1c", "$40", "$44", "$48", "$4c", "$50", "$54", "$58", "$5c", "$60", "$64", "$78", "$7c"],
+ "data_register_pointers": ["4BF40"],
  "cover_runs": {
   "forced_stage1": {
    "BOT": "1",

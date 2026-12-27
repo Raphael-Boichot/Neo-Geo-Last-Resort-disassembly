@@ -29,3 +29,49 @@ data 15E6A 15E8A ; number table loaded at $16AFC, not code
 data 177D4 177F4 ; number table loaded at $19256, not code
 data 188BC 188C8 ; number table loaded at $18938, not code
 entry 57C6 ; complete object after its number table $57A6, no reference anywhere in the ROM, seems unused (?)
+number 7BE ; size of the maps
+number 7EA ; video RAM address of a scroll layer
+number 812 ; video RAM address of a scroll layer
+number 83A ; video RAM address of a scroll layer
+number 862 ; video RAM address of a scroll layer
+number 87A ; video RAM address of a scroll layer
+number 105E ; number kept in an object
+number 1672 ; speed (16.16)
+number 169E ; speed (16.16)
+number 16B6 ; speed (16.16)
+number 16D4 ; speed (16.16)
+number 188A ; number kept in an object
+number 1ABE ; speed (16.16)
+number 5536 ; number kept in an object
+number 558A ; number kept in an object
+number 55B8 ; speed (16.16)
+number C628 ; number kept in an object
+number C8AC ; speed (16.16)
+number C902 ; speed (16.16)
+number 11B02 ; number kept in an object
+number 11C2A ; speed (16.16)
+number 122BA ; number kept in an object
+number 16C12 ; number kept in an object
+number 1B8BE ; speed (16.16)
+number 1B8EE ; speed (16.16)
+number 1B906 ; speed (16.16)
+number 1B926 ; speed (16.16)
+number 1CEEE ; speed (16.16)
+number 1CF22 ; speed (16.16)
+number 1D3F2 ; speed (16.16)
+number 1D426 ; speed (16.16)
+address C3E ; table added to an index: colours of the scroll tiles
+address CA4 ; table added to an index: colours of the screen tiles
+address 1418 ; table added to an index: points around the ship
+address 1444 ; table added to an index: points around the ship
+address 1458 ; table added to an index: points around the ship
+address 9464 ; table added to an index: places of the unit
+address 3DC6 ; table added to an index: characters of the gauge
+address 3E74 ; table added to an index: characters of the gauge
+address 1C678 ; table added to an index: characters of the gauge
+address 9FFC ; table added to an index: speeds in 256 directions
+address AD8E ; table added to an index: pictures of the explosion
+address ADFE ; table added to an index: pictures of the explosion
+address 14DEA ; table added to an index: pictures
+address 163E8 ; table added to an index: pictures
+address 1314 ; table added to an index: x and y sign of the ship by pad state

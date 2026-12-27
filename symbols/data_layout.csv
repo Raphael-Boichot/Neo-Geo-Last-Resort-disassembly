@@ -1,1 +1,774 @@
 start,end,row,index,tag,fields
+001A0C,001A18,p,,C,sounds by number of missiles
+001A18,001A2A,3w,,I,commands of the missile sound
+0027EA,00280C,texts,,I,"titles SOUND TEST and PAUSE, and the blanks that clear PAUSE"
+00280C,00282C,p,,I,routines of the buttons of the hidden sound test
+00282C,002834,w,,I,commands that the hidden sound test offers first
+0028C0,0028C4,2w,,?,"words before the first game state, no reader found"
+002E46,002E56,p,,C,demo recordings
+003774,003784,p,,C,routines of the end of the stage
+003886,003896,p,,C,"panel of a player, by BIOS_PLAYER_MOD"
+003EEA,003F0A,8w,,I,words read at $4170
+003F0A,003F1A,16b,,I,bytes read at $4A9E
+003F1A,003F3A,8w,,I,words read at $4AAA
+003F3A,003F5A,8w,,I,words read at $414C
+003F5A,003F7A,8w,,I,words read at $415E
+003F7A,003F8A,16b,,I,bytes read at $4138
+003F8A,003FCA,8w,,I,"longs shown as word pairs (pixel, fraction) read at $4444"
+003FCA,003FEA,8w,,I,words read at $4900
+003FEA,003FFA,16b,,I,bytes read at $4942
+003FFA,00401A,8w,,I,words read at $4182
+004BF4,004C04,16b,,I,bytes read at $4C6A
+004C04,004C24,8w,,I,words read at $4F10
+004C24,004C64,p,,C,speed table by difficulty
+004FF0,005040,8w,,I,words read at $5084
+005040,005050,16b,,I,bytes read at $51C6
+005050,005060,16b,,I,bytes read at $514C
+005060,005070,16b,,I,bytes read at $5286
+0053FA,00540A,16b,,I,bytes read at $572A
+00540A,00542A,8w,,I,words read at $54E8
+00542A,00546A,8w,,I,"longs shown as word pairs (pixel, fraction) read at $56C2"
+0057A6,0057C6,8w,,I,words read at $57CC
+005822,005832,16b,,I,bytes read at $61D8
+005832,005842,16b,,I,bytes read at $61E2
+005842,0058B6,16b,,I,bytes read at $61C8
+0058B6,0058D6,8w,,I,words read at $5C30
+0058D6,005916,8w,,I,"longs shown as word pairs (pixel, fraction) read at $5DB2"
+005916,005926,16b,,I,bytes read at $5C1C
+0068BE,0068CE,16b,,I,bytes read at $692C
+006A14,006A54,8w,,I,"longs shown as word pairs (pixel, fraction) read at $6AE8"
+006BBA,006BEA,8w,,?,"words by difficulty, no reader found"
+006BEA,006BFA,16b,,I,bytes read at $6C04
+006D74,006D94,8w,,I,words read at $6F08
+006D94,006DA4,16b,,I,bytes read at $6EF4
+006DA4,006DC4,8w,,I,words read at $6FF4
+006DC4,006DD4,16b,,I,bytes read at $71DE
+0072C6,0072E6,8w,,I,words read at $7350
+0072E6,0072F6,16b,,I,bytes read at $7342
+0072F6,007306,16b,,I,bytes read at $7546
+007306,007316,16b,,I,bytes read at $741A
+007316,007336,8w,,I,words read at $7438
+00765C,00767C,8w,,I,words read at $7702
+00767C,00768C,16b,,I,bytes read at $7842
+00768C,0076AC,8w,,I,words read at $785C
+00797A,00799A,8w,,I,words read at $79EA
+00799A,0079AA,16b,,I,bytes read at $7A4E
+007BDE,007BFE,4W,,C,"hit box: right, left, down, up, from the place of the object"
+007BFE,007C6A,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+007C6A,007C8A,8w,,I,words read at $7CCE
+007C8A,007C9A,16b,,I,bytes read at $7E46
+007EA6,007EC6,8w,,I,words read at $7F72
+007EC6,007ED6,16b,,I,bytes read at $7F5E
+007ED6,007EF6,8w,,I,words read at $814A
+007EF6,007F06,16b,,I,bytes read at $831E
+0083CE,0083DE,p,,C,routines of the USER requests 0 to 3
+008846,00886E,2w,,C,"default scores, 8 BCD digits"
+00886E,008896,4t,,C,default names
+008896,0088B6,8w,,I,words read at $8978
+0088B6,0088C6,16b,,I,bytes read at $8C42
+0088C6,0088E6,8w,,I,words read at $8B78
+008E3C,008E44,texts 2,,C,"column, line, text, $FF"
+009FD4,009FE4,p,,C,routines
+009FE4,009FF4,2W,,I,place of the launched unit
+00A884,00A93E,8w,,I,"longs shown as word pairs (pixel, fraction) read at $A7DC"
+00B898,00B8B8,8w,,I,words read at $B8F2
+00B8B8,00B8C8,16b,,I,bytes read at $B984
+00BA64,00BA76,texts,,I,name and version of the library
+00BCA2,00BCBE,w,,I,mask of the frames between two steps of a colour cycle
+00BE7E,00BE90,texts,,I,name and version of the library
+00C13A,00C142,8t,,C,CREDITS
+00C7BA,00C7DA,8w,,I,words read at $C730
+00CE5E,00CE9E,8w,,I,"longs shown as word pairs (pixel, fraction) read at $D160"
+00CE9E,00CEDE,8w,,I,"longs shown as word pairs (pixel, fraction) read at $D424"
+00CEDE,00CF1E,8w,,I,"longs shown as word pairs (pixel, fraction) read at $D50A"
+00CF1E,00CF5E,8w,,I,"longs shown as word pairs (pixel, fraction) read at $D154"
+00CF5E,00CF7E,8w,,I,words read at $D108
+00CF7E,00CF9E,8w,,I,words read at $D672
+00CF9E,00CFBE,8w,,I,words read at $D13E
+00CFBE,00CFDE,8w,,I,words read at $D11A
+00CFDE,00CFFE,8w,,I,words read at $D12C
+00D85C,00D86C,16b,,I,bytes read at $D99C
+00D86C,00D88C,8w,,I,words read at $D8D2
+00DA18,00DA38,8w,,I,words read at $DB66
+00DA38,00DA48,16b,,I,bytes read at $DC94
+00DA48,00DA68,8w,,I,words read at $DBFA
+00DF96,00DFA6,16b,,I,bytes read at $E04C
+00DFA6,00DFC6,8w,,I,words read at $E06A
+00DFC6,00DFD6,16b,,I,bytes read at $E22A
+00E2B0,00E2D0,8w,,I,words read at $E392
+00E2D0,00E2F0,8w,,I,words read at $E776
+00E2F0,00E310,8w,,I,words read at $E764
+00E310,00E320,16b,,I,bytes read at $E85C
+00E320,00E350,8w,,I,words read at $E3A4
+00E89A,00E8BA,8w,,I,words read at $E9FE
+00E8BA,00E8CA,16b,,I,bytes read at $EB48
+00EC12,00EC32,8w,,I,words read at $ECBA
+00EC32,00EC42,16b,,I,bytes read at $EC9E
+00EC42,00EC62,8w,,I,words read at $ECCC
+00EEA6,00EEB6,16b,,I,bytes read at $EF3C
+00EEB6,00EEC6,16b,,I,bytes read at $F060
+00EEC6,00EEE6,8w,,I,words read at $EF5C
+00EEE6,00EF06,8w,,I,words read at $EF6E
+00F0D6,00F0E6,16b,,I,bytes read at $F422
+00F0E6,00F106,8w,,I,words read at $F262
+00F106,00F126,8w,,I,words read at $F274
+00F126,00F146,8w,,I,words read at $F286
+00F146,00F176,8w,,I,words read at $F298
+00F176,00F186,16b,,I,bytes read at $F6E0
+00F186,00F196,16b,,I,bytes read at $F730
+00F196,00F1A6,8w,,I,"longs shown as word pairs (pixel, fraction) read at $FE18"
+00F1A6,00F1C6,8w,,I,words read at $FE3E
+00F1C6,00F1E6,8w,,I,words read at $F8B4
+00F1E6,00F1F6,16b,,I,bytes read at $FAC8
+00F1F6,00F206,16b,,I,bytes read at $FA48
+00F206,00F226,8w,,I,words read at $FAE8
+0100A4,0100C4,8w,,I,words read at $103A2
+0100C4,0100D4,16b,,I,bytes read at $10612
+0104DA,0104E2,4W,,C,"hit box: right, left, down, up, from the place of the object"
+0106FA,01070A,16b,,I,bytes read at $107DA
+01070A,01072A,8w,,I,words read at $1080A
+01072A,01073A,16b,,I,bytes read at $10BE4
+010E10,010E20,16b,,I,bytes read at $110BA
+010E20,010E40,8w,,I,words read at $110D8
+010E40,010E60,8w,,I,words read at $11160
+010E60,010ED0,8w,,I,"longs shown as word pairs (pixel, fraction) read at $1130C"
+010ED0,010EF0,8w,,I,words read at $11520
+010EF0,010F10,8w,,I,words read at $11B4C
+010F10,010F30,8w,,I,words read at $11D84
+010F30,010F40,16b,,I,bytes read at $11D78
+0121E2,012202,8w,,I,words read at $1239C
+012202,012212,16b,,I,bytes read at $123F2
+0124CE,0124EE,8w,,I,words read at $12554
+0124EE,0124FE,16b,,I,bytes read at $125D0
+0126B8,0126D8,8w,,I,words read at $127AE
+0126D8,012718,8w,,I,"longs shown as word pairs (pixel, fraction) read at $128B8"
+012718,012758,8w,,I,"longs shown as word pairs (pixel, fraction) read at $128AC"
+012A72,012A92,8w,,I,words read at $12B3C
+012A92,012AA2,16b,,I,bytes read at $12BB0
+012C04,012C24,8w,,I,words read at $12C74
+012C24,012C34,16b,,I,bytes read at $12D8E
+012DF6,012E16,8w,,I,words read at $12F0A
+012E16,012E26,16b,,I,bytes read at $13062
+0130E0,013100,8w,,I,words read at $13182
+013100,013120,8w,,I,words read at $13194
+013538,013558,8w,,I,words read at $13632
+013558,013568,16b,,I,bytes read at $137BC
+013568,013588,8w,,I,words read at $13644
+013588,0135A8,8w,,I,words read at $137D6
+013954,013974,8w,,I,words read at $13A76
+013974,013994,8w,,I,words read at $13A9A
+013994,0139B4,8w,,I,words read at $13A88
+0139B4,0139C4,16b,,I,bytes read at $13A5A
+013FA6,013FC6,8w,,I,words read at $14044
+013FC6,013FD6,16b,,I,bytes read at $14308
+013FD6,013FE6,16b,,I,bytes read at $145BE
+0147E0,014820,16b,,?,"bytes by difficulty, no reader found"
+014820,014860,8w,,I,words read at $1486C
+014C74,014C7C,8w,,I,words read at $14C4C
+015082,0150A2,8w,,I,words read at $151A6
+0150A2,0150C2,8w,,I,words read at $15194
+0150C2,0150E2,8w,,I,words read at $152EA
+0150E2,0150F2,16b,,I,bytes read at $15418
+0150F2,015132,8w,,I,"longs shown as word pairs (pixel, fraction) read at $1535E"
+015458,015468,16b,,I,bytes read at $158AC
+015468,015488,8w,,I,words read at $1551E
+015488,0154A8,8w,,I,words read at $158BA
+0154A8,0154B8,16b,,I,bytes read at $1596E
+015C48,015C58,16b,,I,bytes read at $15CB2
+015D8A,015DAA,8w,,I,words read at $167D0
+015DAA,015DCA,8w,,I,words read at $165D4
+015DCA,015DEA,8w,,I,words read at $16A08
+015DEA,015E0A,8w,,I,words read at $16C38
+015E0A,015E1A,16b,,I,bytes read at $16C1E
+015E1A,015E2A,16b,,I,bytes read at $16E56
+015E2A,015E4A,8w,,I,words read at $1706E
+015E4A,015E5A,16b,,I,bytes read at $170F8
+015E5A,015E6A,16b,,I,bytes read at $167B8
+015E6A,015E8A,8w,,I,words read at $16AFC
+016414,016420,8w,,I,"longs shown as word pairs (pixel, fraction) read at $1605A"
+01715E,01717E,8w,,I,words read at $171F2
+01717E,01718E,16b,,I,bytes read at $1742A
+017564,017584,8w,,I,words read at $17C20
+017584,0175C4,8w,,I,words read through the object
+0175C4,0175E4,8w,,I,words read at $18A90
+0175E4,017604,8w,,I,words read at $18F50
+017604,017624,8w,,I,words read at $18AA2
+017624,017644,8w,,I,words read at $18F62
+017644,017664,8w,,I,words read at $17942
+017664,017684,8w,,I,words read at $17954
+017684,0176A4,8w,,I,words read at $17966
+0176A4,0176C4,8w,,I,words read at $17978
+0176C4,0176E4,8w,,I,words read at $1798A
+0176E4,017704,8w,,I,words read at $1799C
+017704,017724,8w,,I,words read at $179AE
+017724,017744,8w,,I,words read at $18258
+017744,017764,8w,,I,words read at $179C0
+017764,017784,8w,,I,words read at $1890A
+017784,017794,16b,,I,bytes read through the object
+017794,0177A4,16b,,I,bytes read at $1869E
+0177A4,0177B4,16b,,I,bytes read at $1823C
+0177B4,0177C4,16b,,I,bytes read at $188F0
+0177C4,0177D4,16b,,I,bytes read through the object
+0177D4,0177E4,16b,,I,bytes read at $19256
+0177E4,0177F4,16b,,I,bytes read at $19388
+0188BC,0188C2,8w,,I,words read at $18938
+0188C2,0188C8,8w,,I,words read at $18A0C
+0194EE,0194FE,16b,,I,bytes read at $19BA8
+0194FE,01951E,8w,,I,words read at $1959C
+01951E,01953E,8w,,I,words read at $195AE
+01CE10,01CE30,8w,,I,words read at $1CE8C
+01CE30,01CE50,8w,,I,words read at $1CE9E
+01CE50,01CE68,16b,,I,bytes read at $1CF72
+01D08A,01D19A,8w,,I,"longs shown as word pairs (pixel, fraction) read at $1CEDA"
+01D2C8,01D308,8w,,?,"words by difficulty, no reader found"
+01D308,01D318,16b,,I,bytes read at $1D476
+01D318,01D320,8w,,I,words read at $1D332
+01D59E,01D5BE,8w,,I,words read at $1D65C
+01D5BE,01D5FE,p,,C,speed table by difficulty
+020000,024000,16b,16,C,colour of each tile of the scroll layers
+024000,028000,16b,16,C,"colour of each tile, second set (screens)"
+028000,028020,2b,,C,sign of the x and y movement of the ship for each state of the stick
+028020,028028,4W,,C,"hit box: right, left, down, up, from the place of the object"
+028028,028034,2w,,C,"speed (65536ths of a picture per frame), last picture"
+028034,0280CC,p,,C,pictures of an animation
+0280CC,0280D4,8w,,I,words read at $133E
+0280D4,0280EC,8w,,I,"longs shown as word pairs (pixel, fraction) read at $12FC"
+0280EC,028224,p,,C,pictures of an animation
+028224,02889A,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+02889A,0288A0,texts,,C,text
+0288A0,0288B8,2w,,C,"speed (65536ths of a picture per frame), last picture"
+0288B8,0288E8,4W,,C,"hit box: right, left, down, up, from the place of the object"
+0288E8,02894C,p,,C,pictures of an animation
+02894C,028964,8w,,I,words read at $1844
+028964,028968,2w,,C,"speed (65536ths of a picture per frame), last picture"
+028968,0289C8,p,,C,pictures of an animation
+0289C8,0289CC,l,,I,end mark
+0289CC,028AD0,p,,C,pictures of an animation
+028AD0,028AD4,l,,I,end mark
+028AD4,028B64,p,,C,pictures of an animation
+028B64,028B68,l,,I,end mark
+028B68,028C08,p,,C,pictures of an animation
+028C08,028C0C,l,,I,end mark
+028C0C,028C9C,p,,C,pictures of an animation
+028C9C,028CA0,l,,I,end mark
+028CA0,028CD8,p,,C,pictures of an animation
+028CD8,028D14,mixed p 13w,,C,"unit: routine, then words of its places"
+028D14,028D1E,8w,,I,words read at $2238
+028D1E,0291D2,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0291D2,029254,16b,,I,bytes read at $246E
+029254,029314,p,,C,pictures of an animation
+029314,02A274,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+02A274,02A28C,p,,?,"digits, end of the picture list or older digit list"
+02A28C,02A2B4,p,,C,numbers 0 to 9 of the stage-clear text
+02A2B4,02A2D4,texts,,I,digits 0 to F of the hidden sound test
+02A2D4,02A314,p,,I,digits of the hidden sound test
+02A314,02A514,8b,1,I,"characters of the power gauge, 8 a step"
+02A514,02A548,p,,C,messages of the panel of player 1
+02A548,02A54C,2w,,C,column and line of the lives
+02A54C,02A550,p,,I,text of the unit gauge
+02A550,02A554,2w,,C,columns
+02A554,02A588,p,,C,messages of the panel of player 2
+02A588,02A58C,2w,,C,column and line of the lives
+02A58C,02A590,p,,I,text of the unit gauge
+02A590,02A594,2w,,C,columns
+02A594,02A77D,texts 2,,C,"column, line, message of the panel, $FF"
+02A77D,02A781,texts,,C,"text, $FF"
+02A781,02A7E5,texts,,C,"text, $FF"
+02A7E5,02A844,texts,,C,"text, $FF"
+02A844,02A865,texts 2,,C,"column, line, characters of a large text, $FF"
+02A865,02A8A7,texts 2,,C,"column, line, characters of a large text, $FF"
+02A8A7,02A8C8,texts 2,,C,"column, line, characters of a large text, $FF"
+02A8C8,02BB88,16b,4,C,"recorded pads, 4 bytes a frame, 1200 frames; the first ones give the stage, the area and the players"
+02BB88,02CE48,16b,4,C,"recorded pads, 4 bytes a frame, 1200 frames; the first ones give the stage, the area and the players"
+02CE48,02E108,16b,4,C,"recorded pads, 4 bytes a frame, 1200 frames; the first ones give the stage, the area and the players"
+02E108,02F3C8,16b,4,C,"recorded pads, 4 bytes a frame, 1200 frames; the first ones give the stage, the area and the players"
+02F3C8,02F3D7,texts,,C,title OPTION
+02F3D7,02F63D,texts 2,,C,"column, line, text, $FF: labels and values of the option screen (DEATH, RAP, STAGE and AREA were removed), start texts"
+02F63D,02F654,texts 2,,C,"column, line, text, $FF: labels and values of the option screen (DEATH, RAP, STAGE and AREA were removed), start texts"
+02F654,02F66E,w,,C,sound command of each line of the SOUND TEST option
+02F66E,02F6F2,p,,C,"values of the seven options, four of them removed"
+02F6F2,02F700,w,,C,number of values of the seven options
+02F700,02F718,2w,,C,"speed (65536ths of a picture per frame), last picture"
+02F718,02F7F0,p,,C,pictures of an animation
+02F7F0,02F828,4W,,C,"hit box: right, left, down, up, from the place of the object"
+02F828,02F830,4w,,I,words read at $40B0
+02F830,02F838,4w,,I,words read at $40B8
+02F838,02F840,4w,,I,words read at $40F6
+02F840,02F848,4w,,I,words read at $40FE
+02F848,02F858,4W,,C,"hit box: right, left, down, up, from the place of the object"
+02F858,02F8FC,p,,C,pictures of an animation
+02F8FC,02F90C,8w,,I,words read at $43B2
+02F90C,02F91C,p,,C,animations
+02F91C,02F924,8w,,I,words read at $43A4
+02F924,02FE08,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+02FE08,02FE12,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+02FE12,02FE90,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+02FE90,02FE9C,2w,,C,"speed (65536ths of a picture per frame), last picture"
+02FE9C,02FEBC,8w,,I,words read at $4F9A
+02FEBC,02FEE0,8w,,I,words read at $4FBC
+02FEE0,02FEF0,4W,,C,"hit box: right, left, down, up, from the place of the object"
+02FEF0,030110,p,,C,pictures of an animation
+030110,030670,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+030670,0306BC,p,,C,pictures of an animation
+0306BC,0306C4,2w,,C,"speed (65536ths of a picture per frame), last picture"
+0306C4,0306CC,4W,,C,"hit box: right, left, down, up, from the place of the object"
+0306CC,0307D8,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0307D8,0307E0,4W,,C,"hit box: right, left, down, up, from the place of the object"
+0307E0,0307E4,2w,,C,"speed (65536ths of a picture per frame), last picture"
+0307E4,030864,p,,C,pictures of an animation
+030864,030878,8w,,I,words read at $5486
+030878,0309F8,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0309F8,030A50,p,,C,paths
+030A50,030A54,l,,I,end mark
+030A54,030A60,8w,,I,words read at $64FA
+030A60,030AC0,4W,,C,"hit box: right, left, down, up, from the place of the object"
+030AC0,030AF0,2w,,C,"speed (65536ths of a picture per frame), last picture"
+030AF0,030D54,p,,C,pictures of an animation
+030D54,030DBC,p,,C,routines in turn
+030DBC,030DC0,l,,I,end mark
+030DC0,030EF8,8w,,I,"longs shown as word pairs (pixel, fraction) read at $620C"
+030EF8,0318C0,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0318C0,0318C8,4W,,C,"hit box: right, left, down, up, from the place of the object"
+0318C8,0318D0,2w,,C,"speed (65536ths of a picture per frame), last picture"
+0318D0,031920,p,,C,pictures of an animation
+031920,031A60,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+031A60,031A70,4W,,C,"hit box: right, left, down, up, from the place of the object"
+031A70,031A74,2w,,C,"speed (65536ths of a picture per frame), last picture"
+031A74,031AD4,p,,C,pictures of an animation
+031AD4,031E2E,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+031E2E,031E36,4W,,C,"hit box: right, left, down, up, from the place of the object"
+031E36,031E3A,2w,,C,"speed (65536ths of a picture per frame), last picture"
+031E3A,031E5A,p,,C,pictures of an animation
+031E5A,031EDA,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+031EDA,031EFA,4W,,C,"hit box: right, left, down, up, from the place of the object"
+031EFA,031F06,2w,,C,"speed (65536ths of a picture per frame), last picture"
+031F06,031F6E,p,,C,pictures of an animation
+031F6E,032122,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+032122,032132,4W,,C,"hit box: right, left, down, up, from the place of the object"
+032132,03213E,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03213E,03218A,p,,C,pictures of an animation
+03218A,0322A2,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0322A2,0322B2,4W,,C,"hit box: right, left, down, up, from the place of the object"
+0322B2,0322B6,2w,,C,"speed (65536ths of a picture per frame), last picture"
+0322B6,03234E,p,,C,pictures of an animation
+03234E,0324DA,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0324DA,0324EA,4W,,C,"hit box: right, left, down, up, from the place of the object"
+0324EA,0324F6,2w,,C,"speed (65536ths of a picture per frame), last picture"
+0324F6,03252E,p,,C,pictures of an animation
+03252E,0326BE,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0326BE,0326CA,2w,,C,"speed (65536ths of a picture per frame), last picture"
+0326CA,0326DA,4W,,C,"hit box: right, left, down, up, from the place of the object"
+0326DA,032742,p,,C,pictures of an animation
+032742,0328F6,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0328F6,03290E,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03290E,032912,2w,,C,"speed (65536ths of a picture per frame), last picture"
+032912,03291E,p,,C,pictures of an animation
+03291E,0329AA,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0329AA,0329BA,4W,,C,"hit box: right, left, down, up, from the place of the object"
+0329BA,0329CA,2w,,C,"speed (65536ths of a picture per frame), last picture"
+0329CA,0329CE,w,,C,colours that the item takes in turn
+0329CE,0329E2,p,,C,"items by number: L, H, G, speed up, speed down"
+0329E2,032A22,p,,C,pictures of an animation
+032A22,032B22,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+032B22,034F22,mixed p 6w,,C,"spawn list: routine, number, place across, place along the scroll, priority, two values of the object; $FFFFFFFF ends"
+034F22,034F26,2w,,C,"speed (65536ths of a picture per frame), last picture"
+034F26,034F36,4W,,C,"hit box: right, left, down, up, from the place of the object"
+034F36,034F58,2w,,I,"x, y"
+034F58,035068,8w,,I,places tested around the ship and the unit
+035068,0352A8,8w,,I,places tested around the ship and the unit
+0352A8,0352CA,8w,,I,places tested around the ship and the unit
+0352CA,0352D6,p,,C,pictures
+0352D6,0354D6,p,,C,pictures of an animation
+0354D6,035556,2W,,I,"points of the unit tested against the ground: x, y"
+035556,03555A,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03555A,03563A,p,,C,pictures of an animation
+03563A,0356DA,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0356DA,036322,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+036322,0363A2,8w,,I,"longs shown as word pairs (pixel, fraction) read at $AB96"
+036688,0366A8,texts,,C,characters of the name entry
+03670C,03672C,8w,,I,words read at $AEB4
+03672C,036734,4W,,C,"hit box: right, left, down, up, from the place of the object"
+036734,036740,2w,,C,"speed (65536ths of a picture per frame), last picture"
+036740,036750,p,,C,animations
+036750,036850,8w,,I,"longs shown as word pairs (pixel, fraction) read at $B02C"
+036850,036860,p,,C,pictures of an animation
+036860,036908,p,,C,pictures of an animation
+036908,03690C,l,,I,end mark
+03690C,0369BC,p,,C,pictures of an animation
+0369BC,0369C0,l,,I,end mark
+0369C0,0369C4,2w,,C,"speed (65536ths of a picture per frame), last picture"
+0369C4,036B3C,p,,C,pictures of an animation
+036B3C,037096,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+037096,0370A6,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0370A6,0373EA,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0373EA,03746A,p,,C,pictures of an animation
+03746A,037472,4W,,C,"hit box: right, left, down, up, from the place of the object"
+037472,0374F2,2W,,I,"x, y of the pieces"
+0374F2,0375A6,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0375A6,037696,texts 2,,C,"column, line, characters, $FF: logo and copyright lines"
+037696,0376C6,p,,C,"texts of the title and copyright, by country"
+0376C6,0376CA,2w,,C,"speed (65536ths of a picture per frame), last picture"
+0376CA,03774A,p,,?,"speed tables, up then down; no reader found"
+03774A,03781A,mixed p 6w,,C,"objects of a scene: routine, then words for its place; $FFFFFFFF ends the list"
+03781A,03784E,mixed p,,C,"movements of a scroll layer, $FFFFFFFF ends"
+03784E,0378C6,w 4w,,C,"frames, then x and y speed (pixel, fraction)"
+0378C6,037AD0,mixed p w 4w,,C,"spawn list of a scene: routine, priority, x, y (pixel, fraction); $FFFFFFFF ends"
+037AD0,037B30,mixed p,,C,"movements of a scroll layer, $FFFFFFFF ends"
+037B30,037C16,w 4w,,C,"frames, then x and y speed (pixel, fraction)"
+037C16,037C3E,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+037C3E,037C52,p,,C,records of the five stages
+037C52,037C7A,mixed 7p 3w p w,,C,"maps of the layers 1 to 3 ($FFFFFFFF: none), palettes, areas 1 to 3, difficulty words, layer order, colour list, music"
+037C7A,037C9E,mixed p 2w 12w p,,C,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+037C9E,037CC2,mixed p 2w 12w p,,C,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+037CC2,037CE6,mixed p 2w 12w p,,C,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+037CE6,037D26,8w,,C,"palettes of the stage, 0 ends"
+037D26,037D4E,mixed 7p 3w p w,,C,"maps of the layers 1 to 3 ($FFFFFFFF: none), palettes, areas 1 to 3, difficulty words, layer order, colour list, music"
+037D4E,037D72,mixed p 2w 12w p,,C,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+037D72,037D96,mixed p 2w 12w p,,C,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+037D96,037DBA,mixed p 2w 12w p,,C,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+037DBA,037DFA,8w,,C,"palettes of the stage, 0 ends"
+037DFA,037E22,mixed 7p 3w p w,,I,"maps of the layers 1 to 3 ($FFFFFFFF: none), palettes, areas 1 to 3, difficulty words, layer order, colour list, music"
+037E22,037E46,mixed p 2w 12w p,,I,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+037E46,037E6A,mixed p 2w 12w p,,I,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+037E6A,037E8E,mixed p 2w 12w p,,I,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+037E8E,037EAE,8w,,I,"palettes of the stage, 0 ends"
+037EAE,037ED6,mixed 7p 3w p w,,C,"maps of the layers 1 to 3 ($FFFFFFFF: none), palettes, areas 1 to 3, difficulty words, layer order, colour list, music"
+037ED6,037EFA,mixed p 2w 12w p,,C,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+037EFA,037F1E,mixed p 2w 12w p,,C,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+037F1E,037F42,mixed p 2w 12w p,,C,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+037F42,037F82,8w,,C,"palettes of the stage, 0 ends"
+037F82,037FAA,mixed 7p 3w p w,,C,"maps of the layers 1 to 3 ($FFFFFFFF: none), palettes, areas 1 to 3, difficulty words, layer order, colour list, music"
+037FAA,037FCE,mixed p 2w 12w p,,C,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+037FCE,037FF2,mixed p 2w 12w p,,C,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+037FF2,038016,mixed p 2w 12w p,,C,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+038016,038056,8w,,C,"palettes of the stage, 0 ends"
+038056,03807E,mixed 7p 3w p w,,C,"maps of the layers 1 to 3 ($FFFFFFFF: none), palettes, areas 1 to 3, difficulty words, layer order, colour list, music"
+03807E,0380A2,mixed p 2w 12w p,,C,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+0380A2,0380C6,mixed p 2w 12w p,,C,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+0380C6,0380EA,mixed p 2w 12w p,,C,"area: spawn list, end of the scroll, first x and y of the three layers (pixel, fraction), routine"
+0380EA,0381BE,8w,,I,"palettes of the stage, 0 ends; words from $3818E are not explained"
+0381BE,0381C6,4w,,I,words read at $D09E
+0381C6,0381EE,4w,,I,words read at $D0EE
+0381EE,0381F6,4w,,I,words read at $D07E
+0381F6,0381FE,4w,,I,words read at $D086
+0381FE,038206,4w,,I,words read at $D08E
+038206,03820E,4w,,I,words read at $D0CE
+03820E,038216,4w,,I,words read at $D0D6
+038216,03829E,4w,,I,words read at $D0DE
+03829E,0382A6,4w,,I,words read at $D096
+0382A6,0382CE,4w,,I,words read at $D0E6
+0382CE,03837E,p,,C,pictures and hit boxes
+03837E,03838E,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03838E,03839E,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03839E,03841E,p,,C,pictures of an animation
+03841E,03850A,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03850A,038536,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+038536,03873A,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03873A,038766,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+038766,03887E,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03887E,038886,4W,,C,"hit box: right, left, down, up, from the place of the object"
+038886,03888A,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03888A,0388AA,p,,C,pictures of an animation
+0388AA,0388C2,8w,,I,words read at $D8B4
+0388C2,038912,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+038912,038942,4W,,C,"hit box: right, left, down, up, from the place of the object"
+038942,038946,2w,,C,"speed (65536ths of a picture per frame), last picture"
+038946,038976,p,,C,pictures of an animation
+038976,038A48,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+038A48,038A58,4W,,C,"hit box: right, left, down, up, from the place of the object"
+038A58,038A5C,2w,,C,"speed (65536ths of a picture per frame), last picture"
+038A5C,038A6C,p,,C,pictures by direction
+038A6C,038ABC,p,,C,pictures of an animation
+038ABC,038BDC,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+038BDC,038C14,p,,C,pictures of an animation
+038C14,038C18,p,,C,animation
+038C18,038CDC,p,,C,pictures of an animation
+038CDC,038CE8,p,,C,lists of paths
+038CE8,038CF8,4W,,C,"hit box: right, left, down, up, from the place of the object"
+038CF8,038D04,2w,,C,"speed (65536ths of a picture per frame), last picture"
+038D04,038D28,p,,C,pictures of an animation
+038D28,0390B2,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0390B2,0390B6,2w,,C,"speed (65536ths of a picture per frame), last picture"
+0390B6,0390CE,4W,,C,"hit box: right, left, down, up, from the place of the object"
+0390CE,03910E,16b,,I,bytes read at $EA8A
+03910E,0391AE,p,,C,pictures of an animation
+0391AE,0391EE,8w,,I,words read at $EBE4
+0391EE,0393F6,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0393F6,0393FE,4W,,C,"hit box: right, left, down, up, from the place of the object"
+0393FE,039406,2w,,C,"speed (65536ths of a picture per frame), last picture"
+039406,03942E,p,,C,pictures of an animation
+03942E,03956A,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03956A,039572,4W,,C,"hit box: right, left, down, up, from the place of the object"
+039572,0395BA,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0395BA,0395D2,2w,,C,"speed (65536ths of a picture per frame), last picture"
+0395D2,0395DA,4w,,I,words read at $F35A
+0395DA,0395E2,4w,,I,words read at $F394
+0395E2,039652,4W,,C,"hit box: right, left, down, up, from the place of the object"
+039652,0396EA,p,,C,pictures of an animation
+0396EA,03970A,8w,,I,directions read at $FDCE
+03970A,03972A,p,,C,pictures of an animation
+03972A,03976A,2W 2w,,I,"x, y, direction, end"
+03976A,0397DC,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0397DC,039948,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+039948,039970,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+039970,039998,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+039998,039A50,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+039A50,039A5A,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+039A5A,039BBA,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+039BBA,039BCE,2w,,C,"speed (65536ths of a picture per frame), last picture"
+039BCE,039BEE,p,,C,animations
+039BEE,039D2A,p,,C,pictures of an animation
+039D2A,039D4A,8w,,I,words read at $10424
+039D4A,039D5A,4W,,C,"hit box: right, left, down, up, from the place of the object"
+039D5A,039FD0,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+039FD0,03A170,p,,C,pictures of an animation
+03A170,03A180,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03A180,03A190,4W,,I,"hit box: right, left, down, up, from the place of the object"
+03A190,03A198,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03A198,03A1AC,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03A1AC,03A1EC,8w,,I,words read at $10D9A
+03A1EC,03A1F4,8w,,I,words read at $1081C
+03A1F4,03A234,p,,C,pictures of an animation
+03A234,03A244,4w,,I,words read at $10792
+03A244,03A254,4w,,I,words read at $107BA
+03A254,03A80C,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03A80C,03AA5C,p,,C,pictures of an animation
+03AA5C,03AAA0,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03AAA0,03AAD8,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03AAD8,03AADC,4w,,I,words read at $11AD2
+03AADC,03AAE0,4w,,I,words read at $11AA8
+03AAE0,03AAF0,8w,,I,words read at $11A4C
+03AAF0,03AB00,8w,,I,words read at $1166C
+03AB00,03AB20,8w,,I,words read at $1167A
+03AB20,03B268,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B268,03B2AA,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B2AA,03B30A,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B30A,03B31E,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B31E,03B37E,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B37E,03B392,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B392,03B3F2,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B3F2,03B41A,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B41A,03B456,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B456,03B466,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03B466,03B4A6,p,,C,pictures of an animation
+03B4A6,03B658,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B658,03B660,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03B660,03B664,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03B664,03B674,p,,C,pictures of an animation
+03B674,03B6A4,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B6A4,03B6C4,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03B6C4,03B6CC,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03B6CC,03B704,p,,C,pictures of an animation
+03B704,03B714,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B714,03B750,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B750,03B7EE,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B7EE,03B7F6,8w,,I,words read at $12B0E
+03B7F6,03B806,p,,C,pictures of an animation
+03B806,03B80E,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03B80E,03B826,2W,,I,"x, y"
+03B826,03B856,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B856,03B866,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03B866,03B872,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03B872,03B8AA,p,,C,pictures of an animation
+03B8AA,03B992,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03B992,03B9B2,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03B9B2,03B9B6,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03B9B6,03B9E6,p,,C,pictures of an animation
+03B9E6,03BA2E,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03BA2E,03BA46,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03BA46,03BA8E,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03BA8E,03BAA6,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03BAA6,03BAF8,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03BAF8,03BAFC,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03BAFC,03BB18,p,,C,pictures of an animation
+03BB18,03BB38,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03BB38,03BBE0,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03BBE0,03BBEC,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03BBEC,03BC04,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03BC04,03BCFC,p,,C,pictures of an animation
+03BCFC,03BFEC,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03BFEC,03C01C,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03C01C,03C028,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03C028,03C068,p,,C,pictures of an animation
+03C068,03C194,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03C194,03C1A8,p,,C,numbers by size
+03C1A8,03C1F4,8W,,I,numbers read at $14766
+03C1F4,03C290,p,,C,pictures of an animation
+03C290,03C2A0,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03C2A0,03C2B4,p,,C,pictures of an animation
+03C2B4,03C2DC,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03C2DC,03C2FC,p,,C,numbers
+03C2FC,03C3BC,4W,,I,"hit box: right, left, down, up, from the place of the object"
+03C3BC,03C3CC,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03C3CC,03C3E4,p,,C,pictures of an animation
+03C3E4,03C718,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03C718,03C730,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03C730,03C738,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03C738,03C7B8,8w,,I,words read at $14F0C
+03C7B8,03C7C8,8w,,I,words read at $148F6
+03C7C8,03C7D0,8w,,I,words read at $148E8
+03C7D0,03C7E0,p,,C,lists of animations
+03C7E0,03C838,p,,C,pictures of an animation
+03C838,03C858,4w,,I,"x and y steps, frames, code"
+03C858,03C9C4,p,,C,pictures of an animation
+03C9C4,03CAC4,p,,C,pictures of an animation
+03CAC4,03CE60,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03CE60,03CED8,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03CED8,03CFEC,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03CFEC,03D064,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03D064,03D386,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03D386,03D3A6,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03D3A6,03D7DE,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03D7DE,03D7E6,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03D7E6,03D7FE,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03D7FE,03D8AE,p,,C,pictures of an animation
+03D8AE,03DB2E,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03DB2E,03DB3E,8w,,I,words read at $15B78
+03DB3E,03DB4A,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03DB4A,03DB8A,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03DB8A,03DC42,p,,C,pictures of an animation
+03DC42,03DF82,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03DF82,03DF8A,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03DF8A,03DF92,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03DF92,03E026,p,,C,pictures of an animation
+03E026,03E0D6,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03E0D6,03E0F6,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03E0F6,03E19A,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03E19A,03E2CA,p 2w 2p,,C,"parts of the boss: routine, x, y, animation, hit box"
+03E2CA,03E2DA,4w,,I,words read at $165E6
+03E2DA,03E30E,4w,,I,words read at $16600
+03E30E,03E356,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03E356,03E36E,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03E36E,03E372,2w,,I,"speed (65536ths of a picture per frame), last picture"
+03E372,03E37A,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03E37A,03E4CA,p,,C,pictures of an animation
+03E4CA,03E52A,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03E52A,03E8A0,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03E8A0,03EA94,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03EA94,03EC28,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03EC28,03EDC8,p,,C,pictures of an animation
+03EDC8,03EDE4,2w,,I,"speed (65536ths of a picture per frame), last picture"
+03EDE4,03F5DC,4w,1,I,"x and y speed (pixel, fraction) of the turning parts"
+03F5DC,03F6DC,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+03F6DC,03F6EC,8w,,I,words read at $18B8E
+03F6EC,03F6FC,8w,,I,words read at $19062
+03F6FC,03F724,p,,C,pictures of an animation
+03F724,03F7FC,4W,,C,"hit box: right, left, down, up, from the place of the object"
+03F7FC,03F82C,8w,,I,words read at $17EDC
+03F82C,03F83C,p,,C,lists of groups
+03F83C,03F842,counted,,C,"last index, then lists of numbers"
+03F842,03F84C,counted,,C,"last index, then lists of numbers"
+03F84C,03F852,counted,,C,"last index, then lists of numbers"
+03F852,03F85C,counted,,C,"last index, then lists of numbers"
+03F85C,03F8A4,2w,,C,"speed (65536ths of a picture per frame), last picture"
+03F8A4,03FB8C,p,,C,pictures of an animation
+03FB8C,040970,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+040970,0409E8,4W,,C,"hit box: right, left, down, up, from the place of the object"
+0409E8,040A18,p,,C,pictures of an animation
+040A18,040A28,8w,,I,words read at $199B6
+040A28,040A38,2w,,C,"speed (65536ths of a picture per frame), last picture"
+040A38,040A94,p,,C,pictures of an animation
+040A94,040B54,p,,C,animations
+040B54,040E54,p,,C,pictures of an animation
+040E54,040FCC,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+040FCC,04100C,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+04100C,0413FC,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0413FC,041BFC,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+041BFC,041C04,2w,,C,"speed (65536ths of a picture per frame), last picture"
+041C04,041C70,p,,C,pictures of an animation
+041C70,041E64,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+041E64,041E74,2w,,C,"speed (65536ths of a picture per frame), last picture"
+041E74,041EDC,p,,C,pictures of an animation
+041EDC,041F64,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+041F64,0420DC,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0420DC,04222C,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+04222C,042232,texts,,I,READY text
+042232,0422DA,p,,C,pictures of an animation
+0422DA,0422E2,2w,,C,"speed (65536ths of a picture per frame), last picture"
+0422E2,04241A,16b,,I,bytes read at $1AAD6
+04241A,0426EA,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0426EA,04273A,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+04273A,04275A,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+04275A,042819,texts 2,,C,"column, line, text, $FF: ranking"
+042819,042830,texts 2,,C,"column, line, text, $FF: ranking"
+042830,042880,p,,C,places of the ranking
+042880,043080,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+043080,043880,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+043880,044080,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+044080,044094,p,,C,pages of the ending
+044094,0440BA,mixed 4p 8w 3w,,I,"page of the ending: picture, maps of the layers or palettes ($FFFFFFFF: none), then their places"
+0440BA,0440E0,mixed 4p 8w 3w,,I,"page of the ending: picture, maps of the layers or palettes ($FFFFFFFF: none), then their places"
+0440E0,044106,mixed 4p 8w 3w,,I,"page of the ending: picture, maps of the layers or palettes ($FFFFFFFF: none), then their places"
+044106,04412C,mixed 4p 8w 3w,,I,"page of the ending: picture, maps of the layers or palettes ($FFFFFFFF: none), then their places"
+04412C,044152,mixed 4p 8w 3w,,I,"page of the ending: picture, maps of the layers or palettes ($FFFFFFFF: none), then their places"
+044152,04476E,texts,,I,"story and staff of the ending, $0D n = next line, $FF ends"
+04476E,044796,p l,,I,"staff pages: text, frames or lines"
+044796,0447B2,p,,C,pictures of an animation
+0447B2,0447B6,2w,,C,"speed (65536ths of a picture per frame), last picture"
+0447B6,0447E2,p,,C,pictures of an animation
+0447E2,044ED2,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+044ED2,0456D2,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+0456D2,045ED2,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+045ED2,0466D2,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+0466D2,046ED2,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+046ED2,0476D2,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+0476D2,047ED2,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+047ED2,047EDA,4W,,C,"hit box: right, left, down, up, from the place of the object"
+047EDA,047EEA,2w,,C,"speed (65536ths of a picture per frame), last picture"
+047EEA,047EF2,16b,,I,bytes read at $1C42E
+047EF2,047F12,8w,,I,words read at $1C448
+047F12,048172,p,,C,pictures of an animation
+048172,048192,p,,C,animations
+048192,0481A2,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0481A2,04822E,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+04822E,0485AE,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0485AE,0485E4,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+0485E4,048654,pictures,,I,"picture: number of blocks, then width, height, y, x and tiles of each block"
+048654,048E78,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+048E78,049678,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+049678,049706,2b,,I,"script of the pilot manual: frames, pad; $FF n = next step"
+049706,049736,p,,C,"texts of the pilot manual, English then Japanese"
+049736,049947,texts,,C,"pilot manual in Japanese and in English, memory card texts; $0D n = next line, $FF ends"
+049947,049992,texts,,C,"pilot manual in Japanese and in English, memory card texts; $0D n = next line, $FF ends"
+049992,0499B8,texts,,C,"LOAD OK?, SAVE, SAVE OK?"
+0499B8,049A64,4b,1@41,C,"four characters of each large letter, from A"
+049A64,049A90,p,,C,large numbers
+049A90,049ABC,texts,,C,large numbers
+049ABC,049AC4,p,,C,animations
+049AC4,049ACC,4W,,C,"hit box: right, left, down, up, from the place of the object"
+049ACC,049AD0,2w,,C,"speed (65536ths of a picture per frame), last picture"
+049AD0,049B20,p,,C,pictures of an animation
+049B20,049C24,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+049C24,049C28,2w,,C,"speed (65536ths of a picture per frame), last picture"
+049C28,049C34,p,,C,places
+049C34,04B000,8w,,I,words read at $1D604
+04B000,04B040,p,,C,speed tables from slow to fast
+04B040,04C040,4w,1,C,"x and y speed (pixel, fraction) for 32 directions, 16 tables"
+04C040,04C840,4w,1,C,"x and y speed (pixel, fraction) for 256 directions, 7 pixels a frame"
+04C840,04D040,16w,,C,"turn to make (-1, 0, 1) from one direction to another, 32 x 32"
+04D040,04D0C0,16w,,?,"turning bit masks, no reader found"
+04D0C0,04DCDC,16b,,C,"movement paths, one byte a frame: bits 5 and 6 x, 3 and 4 y, 7 a picture number, 2 the end"
+04DCDC,051CDC,16w,1,C,"colours of a palette, two sets of 256 palettes"
+051CDC,055CDC,16b,16,C,"hardness of each tile for the ground collision, 0 = free"
+055CDC,056888,pointers,,C,"lists of paths, 0 ends a list"
+056888,0568D8,p 2w,,C,"objects of the logo: animation, x, y"
+0568D8,056C58,p,,C,pictures of an animation
+056C58,059266,pictures,,C,"picture: number of blocks, then width, height, y, x and tiles of each block"
+059266,059766,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+059766,059C66,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+059C66,05A466,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+05A466,05A966,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+05A966,05AE66,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+05AE66,05B366,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+05B366,060066,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+060066,0619E6,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+0619E6,0629E6,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+0629E6,0671E6,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+0671E6,0695E6,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+0695E6,06EAE6,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+06EAE6,06FC66,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+06FC66,072E66,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+072E66,078366,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+078366,07B566,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+07B566,07F666,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"
+07F666,07FE66,16w,,C,"scroll map, column by column, 32 tiles a column (bits 15-14 = flips)"

@@ -35,7 +35,8 @@ Reachable in neither mode.
 The option screen (`$2900`) shows 3 lines, but its data was made for 7. The limits at `$2F6F2` are 4, 4, 13, 2, 2, 5, 3 and the values at `$2F66E` go on after
 the 13 sound lines (12 tunes and SOUND STOP) with DEATH OFF/ON, RAP 1-2, STAGE 1-5, AREA 1-3 (labels at `$2F402`-`$2F41E`). The code still clears the 7 choices (`$2950`-`$2974`),
 but `$2A7E`-`$2A9A` keeps the cursor on the first 3 lines, and nothing reads the last 4 choices (C for the data, I for the purpose).
-"CONFIGRATION MODE", STAGE and AREA at `$2A785` are texts of another removed screen: nothing loads them.
+"CONFIGRATION MODE", STAGE and AREA at `$2A785` are texts of another removed screen: nothing loads them (C). GAME OVER, GAME START and CONTINUE
+follow them (`$2A7A0`-`$2A7D9`) and nothing loads them either: the game draws these screens another way (C).
 
 The variables behind it still work: `$107DF6` stage, `$107DF8` area, `$107DFA` loop ("RAP", a lap). Stage 2 was started by writing 1 in `$107DF6` (C, forced);
 stages 1 to 5 and the second loop were all started this way for the coverage runs (C, forced); the area is read in the code (I). No code was found for DEATH.

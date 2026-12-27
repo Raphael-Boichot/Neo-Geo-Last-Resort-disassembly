@@ -1,113 +1,113 @@
 | RAM used by the P ROM - generated; names come from symbols/ram.csv and symbols/bios/ram.csv
 
-	.equ	Object_List,0x100000
-	.equ	Object_FreeRing,0x104000
-	.equ	Object_FreeRingRead,0x104100
-	.equ	Object_FreeRingWrite,0x104101
-	.equ	Frame_WaitFlag,0x104102
-	.equ	GameState,0x104104
-	.equ	Player1_Object,0x104204
-	.equ	Player2_Object,0x104284
-	.equ	Pause_Object,0x104314
-	.equ	Scroll1_Map,0x104394
-	.equ	Scroll1_X,0x105394
-	.equ	Scroll1_DeltaX,0x105398
-	.equ	Scroll1_OldX,0x10539A
-	.equ	Scroll1_Y,0x10539C
-	.equ	Scroll1_DeltaY,0x1053A0
-	.equ	Scroll1_OldY,0x1053A2
-	.equ	Scroll2_Map,0x1053A4
-	.equ	Scroll2_X,0x1063A4
-	.equ	Scroll2_DeltaX,0x1063A8
-	.equ	Scroll2_OldX,0x1063AA
-	.equ	Scroll2_Y,0x1063AC
-	.equ	Scroll2_DeltaY,0x1063B0
-	.equ	Scroll2_OldY,0x1063B2
-	.equ	Scroll3_Map,0x1063B4
+	.equ	tObjList,0x100000
+	.equ	tObjFreeRing,0x104000
+	.equ	bObjFreeRingRead,0x104100
+	.equ	bObjFreeRingWrite,0x104101
+	.equ	wFrameWaitFlag,0x104102
+	.equ	tGameState,0x104104
+	.equ	tPlayer1Obj,0x104204
+	.equ	tPlayer2Obj,0x104284
+	.equ	tPauseObj,0x104314
+	.equ	tScroll1Map,0x104394
+	.equ	lScroll1X,0x105394
+	.equ	wScroll1DeltaX,0x105398
+	.equ	wScroll1OldX,0x10539A
+	.equ	lScroll1Y,0x10539C
+	.equ	wScroll1DeltaY,0x1053A0
+	.equ	wScroll1OldY,0x1053A2
+	.equ	tScroll2Map,0x1053A4
+	.equ	lScroll2X,0x1063A4
+	.equ	wScroll2DeltaX,0x1063A8
+	.equ	wScroll2OldX,0x1063AA
+	.equ	lScroll2Y,0x1063AC
+	.equ	wScroll2DeltaY,0x1063B0
+	.equ	wScroll2OldY,0x1063B2
+	.equ	tScroll3Map,0x1063B4
 	.equ	ram_106BB4,0x106BB4
-	.equ	Scroll3_X,0x1073B4
-	.equ	Scroll3_DeltaX,0x1073B8
-	.equ	Scroll3_OldX,0x1073BA
-	.equ	Scroll3_Y,0x1073BC
-	.equ	Scroll3_DeltaY,0x1073C0
-	.equ	Scroll3_OldY,0x1073C2
-	.equ	Scroll_FillRows,0x1073C4
-	.equ	Scroll_FillColumns,0x1073C6
-	.equ	Sprite_List,0x1073C8
-	.equ	Sprite_ListEnd,0x107DC8
+	.equ	lScroll3X,0x1073B4
+	.equ	wScroll3DeltaX,0x1073B8
+	.equ	wScroll3OldX,0x1073BA
+	.equ	lScroll3Y,0x1073BC
+	.equ	wScroll3DeltaY,0x1073C0
+	.equ	wScroll3OldY,0x1073C2
+	.equ	wScrollFillRows,0x1073C4
+	.equ	wScrollFillColumns,0x1073C6
+	.equ	tSpriteList,0x1073C8
+	.equ	wSpriteListEnd,0x107DC8
 	.equ	ram_107DCA,0x107DCA
 	.equ	ram_107DCC,0x107DCC
 	.equ	ram_107DCE,0x107DCE
 	.equ	ram_107DD2,0x107DD2
-	.equ	Frame_Counter,0x107DD4
+	.equ	wFrameCounter,0x107DD4
 	.equ	ram_107DD5,0x107DD5
-	.equ	Score_Owner,0x107DD6
-	.equ	Random_Index,0x107DDA
-	.equ	Stage_ObjectIndex,0x107DDC
-	.equ	Card_Buffer,0x107DE2
+	.equ	lScoreOwner,0x107DD6
+	.equ	wRandomIndex,0x107DDA
+	.equ	wStageObjIndex,0x107DDC
+	.equ	tCardBuffer,0x107DE2
 	.equ	ram_107DE6,0x107DE6
 	.equ	ram_107DEA,0x107DEA
 	.equ	ram_107DEE,0x107DEE
 	.equ	ram_107DF2,0x107DF2
-	.equ	Stage_Number,0x107DF6
-	.equ	Area_Number,0x107DF8
-	.equ	Loop_Number,0x107DFA
-	.equ	Difficulty_Rank,0x107DFC
-	.equ	Unit1_Trail,0x107DFE
-	.equ	Unit2_Trail,0x107EFE
+	.equ	wStageNumber,0x107DF6
+	.equ	wAreaNumber,0x107DF8
+	.equ	wLoopNumber,0x107DFA
+	.equ	wDifficultyRank,0x107DFC
+	.equ	tUnit1Trail,0x107DFE
+	.equ	tUnit2Trail,0x107EFE
 	.equ	ram_107FFE,0x107FFE
 	.equ	ram_108000,0x108000
 	.equ	ram_108002,0x108002
 	.equ	ram_108006,0x108006
 	.equ	ram_108008,0x108008
-	.equ	Palette_Source,0x10800A
-	.equ	Palette_Source2,0x10800E
-	.equ	Boss_FlashFlag,0x108012
+	.equ	lPaletteSource,0x10800A
+	.equ	lPaletteSource2,0x10800E
+	.equ	wBossFlashFlag,0x108012
 	.equ	ram_108014,0x108014
-	.equ	Boss_Timer,0x108016
-	.equ	Player1_Score,0x108018
-	.equ	Player2_Score,0x10801C
-	.equ	Scroll_ShowFlags,0x108020
-	.equ	Scroll_ShowFlagsNext,0x108021
-	.equ	Scroll_StopFlags,0x108022
-	.equ	Object_RunCount,0x108023
-	.equ	Object_FreeCount,0x108024
-	.equ	Players_JoinFlags,0x108025
+	.equ	wBossTimer,0x108016
+	.equ	lScoreP1,0x108018
+	.equ	lScoreP2,0x10801C
+	.equ	bScrollShowFlags,0x108020
+	.equ	bScrollShowFlagsNext,0x108021
+	.equ	bScrollStopFlags,0x108022
+	.equ	bObjRunCount,0x108023
+	.equ	bObjFreeCount,0x108024
+	.equ	bPlayerJoinFlags,0x108025
 	.equ	ram_108026,0x108026
-	.equ	Game_Flags,0x108027
-	.equ	Play_Flags,0x108028
-	.equ	Players_Flags,0x108029
-	.equ	Players_RankFlags,0x10802A
-	.equ	Players_StageEndFlags,0x10802C
+	.equ	bGameFlags,0x108027
+	.equ	bPlayFlags,0x108028
+	.equ	bPlayerFlags,0x108029
+	.equ	bPlayerRankFlags,0x10802A
+	.equ	bPlayerStageEndFlags,0x10802C
 	.equ	ram_10802D,0x10802D
-	.equ	Player1_Continues,0x10802E
-	.equ	Player2_Continues,0x10802F
-	.equ	Player1_Lives,0x108030
-	.equ	Player2_Lives,0x108031
-	.equ	Unit1_TrailIndex,0x108032
-	.equ	Unit2_TrailIndex,0x108033
-	.equ	Pad1_Current,0x108034
-	.equ	Pad2_Current,0x108035
-	.equ	Pad1_Pressed,0x108036
-	.equ	Pad2_Pressed,0x108037
-	.equ	Player1_RankPlace,0x108038
-	.equ	Player2_RankPlace,0x108039
-	.equ	Player1_StartState,0x10803A
-	.equ	Player2_StartState,0x10803B
-	.equ	HiScore_Scores,0x108042
-	.equ	HiScore_Names,0x10806A
-	.equ	HiScore_Best,0x108092
-	.equ	Demo_Number,0x108096
+	.equ	bContinuesP1,0x10802E
+	.equ	bContinuesP2,0x10802F
+	.equ	bLivesP1,0x108030
+	.equ	bLivesP2,0x108031
+	.equ	bUnit1TrailIndex,0x108032
+	.equ	bUnit2TrailIndex,0x108033
+	.equ	bPad1Current,0x108034
+	.equ	bPad2Current,0x108035
+	.equ	bPad1Pressed,0x108036
+	.equ	bPad2Pressed,0x108037
+	.equ	bPlayer1RankPlace,0x108038
+	.equ	bPlayer2RankPlace,0x108039
+	.equ	bPlayer1StartState,0x10803A
+	.equ	bPlayer2StartState,0x10803B
+	.equ	tHiScoreScores,0x108042
+	.equ	tHiScoreNames,0x10806A
+	.equ	lHiScoreBest,0x108092
+	.equ	bDemoNumber,0x108096
 	.equ	ram_10819C,0x10819C
 	.equ	ram_1081A0,0x1081A0
-	.equ	Palette_SlotColors,0x1081A4
-	.equ	Palette_Slots,0x1085A4
-	.equ	Sound_Ring,0x1086A8
-	.equ	Sound_FrameQueue,0x1086E8
-	.equ	Sound_FrameCount,0x108708
-	.equ	Sound_RingRead,0x10870A
-	.equ	Sound_RingWrite,0x10870C
-	.equ	Sound_Flags,0x10870E
+	.equ	tPaletteSlotColours,0x1081A4
+	.equ	tPaletteSlots,0x1085A4
+	.equ	tSoundRing,0x1086A8
+	.equ	tSoundFrameQueue,0x1086E8
+	.equ	wSoundFrameCount,0x108708
+	.equ	wSoundRingRead,0x10870A
+	.equ	wSoundRingWrite,0x10870C
+	.equ	bSoundFlags,0x10870E
 	.equ	ram_108A04,0x108A04
 	.equ	ram_108A08,0x108A08
 	.equ	ram_108A14,0x108A14
@@ -119,14 +119,14 @@
 	.equ	BIOS_MVS_FLAG,0x10FD82
 	.equ	BIOS_COUNTRY_CODE,0x10FD83
 	.equ	BIOS_GAME_DIP,0x10FD84
-	.equ	SoftDip_Lives,0x10FD88
-	.equ	SoftDip_Bonus,0x10FD8A
-	.equ	SoftDip_BonusRate,0x10FD8B
-	.equ	SoftDip_Difficulty,0x10FD8C
-	.equ	SoftDip_Continue,0x10FD8D
-	.equ	SoftDip_CreditDisplay,0x10FD8E
-	.equ	SoftDip_HowToPlay,0x10FD8F
-	.equ	SoftDip_DemoSound,0x10FD90
+	.equ	bSoftDipLives,0x10FD88
+	.equ	bSoftDipBonus,0x10FD8A
+	.equ	bSoftDipBonusRate,0x10FD8B
+	.equ	bSoftDipDifficulty,0x10FD8C
+	.equ	bSoftDipContinue,0x10FD8D
+	.equ	bSoftDipCreditDisplay,0x10FD8E
+	.equ	bSoftDipHowToPlay,0x10FD8F
+	.equ	bSoftDipDemoSound,0x10FD90
 	.equ	BIOS_P1STATUS,0x10FD94
 	.equ	BIOS_P1PREVIOUS,0x10FD95
 	.equ	BIOS_P1CURRENT,0x10FD96
