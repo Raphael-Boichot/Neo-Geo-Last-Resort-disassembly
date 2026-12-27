@@ -648,7 +648,8 @@ def load_hints(path):
         elif key == 'a4':
             hints['a4'].add(val)
         elif key == 'data':             # never trace this address as code
-            hints['data'].add(val)
+            end = int(parts[2].lstrip('$'), 16) if len(parts) > 2 else val + 1      # data ADDR [END]: END is the first address after the data
+            hints['data'].update(range(val, end, 2))
         elif key == 'spawner':
             hints['spawner'].add(val)
         elif key == 'inline':           # inline ADDR BYTES [OFFSET ...]: this routine reads BYTES bytes after its call and returns past them;

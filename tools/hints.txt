@@ -1,5 +1,5 @@
 ; tracer hints, one per line: KIND ADDR ; reason
-; entry, data (never code), number / address (what an immediate is), longtable ADDR [count], longtable2, longtable24, records ADDR COUNT STEP (a routine address at the start of each record), resolved, spawner, noreturn, a4
+; entry, data ADDR [END] (never code), number / address (what an immediate is), longtable ADDR [count], longtable2, longtable24, records ADDR COUNT STEP (a routine address at the start of each record), resolved, spawner, noreturn, a4
 ; inline ADDR BYTES [OFFSET ...] and inlinetext ADDR SKIP END [CODE=EXTRA ...]: routines that read their arguments behind the call (tools/trace.py, load_hints)
 records 32B22 576 10 ; enemy spawn lists: routine, id, x, y, $8000 ..., a first long of $FFFFFFFF ends a list
 records 378C6 37 E ; spawn list read at $CC18: routine, $8000, x, y (16.16)
@@ -9,3 +9,22 @@ data 2802C ; picture record, not code (loaded at $1546)
 data 2A886 ; text tiles, not code (loaded at $2DCE)
 data 376C6 ; text record, not code (loaded at $C3AC)
 data 41C48 ; picture record, not code (loaded at $19E9E)
+entry 2834 ; empty routine (rts) of the two ends of the object list, stored at $B302
+records 3774A 12 10 ; twelve objects loaded at $CA6A: routine, x, y, $8000 ...
+entry CE34 ; small routine between empty ones (rts), no reference found (?)
+entry 1B792 ; two instructions after an rts, starts the routine $1B7B8, no reference found (?)
+data 5040 5070 ; number table loaded at $51C6, not code
+data 7C8A 7C9A ; number table loaded at $7E46, not code
+data 8896 88E6 ; number table loaded at $8978, not code
+data CFBE CFFE ; number table loaded at $D11A, not code
+data E8BA E8CA ; number table loaded at $EB48, not code
+data EC12 EC62 ; number table loaded at $ECBA, not code
+data EEC6 EF06 ; number table loaded at $EF5C, not code
+data 12C24 12C34 ; number table loaded at $12D8E, not code
+data 13FC6 13FE6 ; number table loaded at $14308, not code
+data 14820 14860 ; number table loaded at $1486C, not code
+data 14C74 14C7C ; number table loaded at $14C4C, not code
+data 15488 154B8 ; number table loaded at $158BA, not code
+data 15E6A 15E8A ; number table loaded at $16AFC, not code
+data 177D4 177F4 ; number table loaded at $19256, not code
+data 188BC 188C8 ; number table loaded at $18938, not code

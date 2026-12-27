@@ -26,6 +26,8 @@ DEFAULTS = {
                                     # 'fields': decided by the object field that receives it (pointer_fields)
     'state_field': r'(\$[0-9a-f]+)?\(a6\)',   # regular expression: where `move.l #routine` stores the next routine of an object
     'pointer_fields': [], 'pointer_or_number_fields': [], 'speeds': [], 'data_register_pointers': [],
+    'cover_runs': {},               # more runs for `mame.py cover`: {"name": {"BOT": "1", "POKES": "..."}}, the variables of mame_run.lua. LAST: its length
+                                    # in frames. A run that writes in memory is forced: name it forced_...
     'speculative_pointers': 'movea',  # 'movea' or 'all': immediates followed by the speculative pass
 }
 

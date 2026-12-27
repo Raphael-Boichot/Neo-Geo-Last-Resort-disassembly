@@ -32,6 +32,13 @@ but `$2A7E`-`$2A9A` keeps the cursor on the first 3 lines, and nothing reads the
 "CONFIGRATION MODE", STAGE and AREA at `$2A785` are texts of another removed screen: nothing loads them.
 
 The variables behind it still work: `$107DF6` stage, `$107DF8` area, `$107DFA` loop ("RAP", a lap). Stage 2 was started by writing 1 in `$107DF6` (C, forced);
-the others are read in the code (I). No code was found for DEATH.
+stages 1 to 5 and the second loop were all started this way for the coverage runs (C, forced); the area is read in the code (I). No code was found for DEATH.
 
 The soft DIP text "demo no. 0 1 2 3" (`$000188` table) is also a remainder: its entry in the list of settings is 0, so the system ROM does not show it (I).
+
+## Unused stage
+
+The table of stages (`$37C3E`) has 5 entries, but a sixth record stands at `$37DFA`, between those of stages 2 and 3, and nothing points to it (C).
+It uses the ground of stage 3 (`$695E6`) for its three layers, has three areas with the routines `$C840`, `$C95C` and `$CA0C`, and only two objects in its
+spawn lists (`$33892`, `$338A2`). It starts and scrolls when the entry of stage 2 is changed to `$37DFA`: the ground of stage 3 going up and down
+on a black background, almost empty (C, forced: `ROMPOKES=37C44=7D,37C45=FA`, stage 2 chosen). An abandoned stage or a scrolling test (?).
