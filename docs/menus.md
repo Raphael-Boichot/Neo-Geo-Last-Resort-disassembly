@@ -10,3 +10,7 @@ Genuine by the owner's rule: each one is reached normally in at least one mode, 
 | Save on the memory card | After the game over, with a card inserted: SAVE OK? YES/NO | `$1C9F8` | C (code run with a card, not forced) |
 | PAUSE | In play, Select (bits 1 and 3 of `BIOS_STATCHANGE`), again to go on. Select did not reach the game in runs with the MVS system ROM: probably AES only | `$8488`-`$84B8`, `$265C` | code C, text C forced, button I |
 | Soft DIP settings: player, bonus, bonus rate, difficulty, continue, credit display, how to play, demo sound | Menu of the MVS system ROM | list at `$000188` | W |
+
+The LEVEL choice of the option screen seems to do nothing (I): the code keeps only CONTINUE (`$2B3E`) when A leaves the screen. LEVEL stays in `$104146`, a
+variable of the game state that is overwritten later and never read as a level. The difficulty (`Difficulty_Update`, `$3820`) comes from the
+soft DIP `$10FD8C`, and nothing in the program writes there. Not tried in MAME.

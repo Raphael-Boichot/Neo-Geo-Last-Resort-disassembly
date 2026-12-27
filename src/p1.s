@@ -30,8 +30,8 @@
 	dc.l	0x00C00426
 	dc.l	0x00C00426
 	dc.l	0x00C00432
-	dc.l	loc_008440
-	dc.l	loc_0084C6
+	dc.l	VBlank_Handler
+	dc.l	Timer_Handler
 	dc.l	loc_000186
 	dc.l	loc_000186
 	dc.l	loc_000186
@@ -41,10 +41,10 @@
 	.ascii	"NEO-GEO"
 	dc.b	0x00,0x00,0x24,0x00,0x08,0x00,0x00,0x00,0x10,0x80,0x42,0x00,0x55,0x00,0x5F,0x00
 	dc.b	0x00,0x01,0x88,0x00,0x00,0x01,0x88,0x00,0x00,0x01,0x88
-	jmp	(loc_0083DE).l	| 000122
-	jmp	(loc_008386).l	| 000128
-	jmp	(loc_008384).l	| 00012E
-	jmp	(loc_00837A).l	| 000134
+	jmp	(Game_User).l	| 000122
+	jmp	(Game_PlayerStart).l	| 000128
+	jmp	(Game_DemoEnd).l	| 00012E
+	jmp	(Game_CoinSound).l	| 000134
 	.fill	72,1,0xFF	| 00013A-000181 free (72 bytes)
 	dc.b	0x00,0x00,0x03,0x58
 loc_000186:
@@ -52,7 +52,8 @@ loc_000186:
 	.ascii	"LAST RESORT     "
 	dc.b	0xFF,0xFF,0xFF,0xFF,0x03,0xFF,0x23,0x14,0x38,0x02,0x02,0x02,0x02,0x00,0x00,0x00
 	.ascii	"player      bonus       nothing     every       second      bonus rate  50000/60000 60000/70000 80000/70000 100000/90000difficalty  level  0    level  1    level  2    level  3    level  4    level  5    level  6    level  7    continue    free        nothing     credit disp on          off         how to play on          off         demo sound  on          off         demo no.    0           1           2           3           "
-loc_000358:
+| Header_SecurityCode [W] security code that every cartridge holds: the system ROM compares its 122 bytes with its own copy ($C146A2 in the SP-S2) and the game never runs it
+Header_SecurityCode:
 	moveq	#0x0,d3	| 000358
 	tst.w	(ram_108A14-A5_BASE,a5)	| 00035A
 	bne.w	loc_00039C	| 00035E
@@ -101,7 +102,8 @@ loc_0003C8:
 loc_0003D0:
 	rts	| 0003D0
 	.fill	814,1,0xFF	| 0003D2-0006FF free (814 bytes)
-sub_000700:
+| Scroll_InitSprites [C] shape of the sprites of the three scroll layers
+Scroll_InitSprites:
 	lea.l	(REG_VRAMRW).l,a6	| 000700
 	move.w	#0x1,0x2(a6)	| 000706
 	move.w	#0x80A1,-0x2(a6)	| 00070C
@@ -153,7 +155,7 @@ loc_0007AE:
 	dbra	d0,loc_0007AE	| 0007B2
 	rts	| 0007B6
 loc_0007B8:
-	lea.l	(ram_104394-A5_BASE,a5),a0	| 0007B8
+	lea.l	(Scroll1_Map-A5_BASE,a5),a0	| 0007B8
 	movea.l	a0,a1	| 0007BC
 	adda.l	#0x2000,a1	| 0007BE
 	move.w	#0x100,d0	| 0007C4
@@ -165,12 +167,13 @@ loc_0007CE:
 	cmpa.l	a1,a0	| 0007D6
 	bne.b	loc_0007CE	| 0007D8
 	rts	| 0007DA
-sub_0007DC:
+| Scroll_Update [C] writes the position and the tiles of the three scroll layers
+Scroll_Update:
 	lea.l	(REG_VRAMRW).l,a6	| 0007DC
-	move.w	(ram_105394-A5_BASE,a5),d7	| 0007E2
-	move.w	(ram_10539C-A5_BASE,a5),d6	| 0007E6
+	move.w	(Scroll1_X-A5_BASE,a5),d7	| 0007E2
+	move.w	(Scroll1_Y-A5_BASE,a5),d6	| 0007E6
 	movea.l	#0x82A1,a0	| 0007EA
-	btst.b	#0x7,(ram_108020-A5_BASE,a5)	| 0007F0
+	btst.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 0007F0
 	bne.w	loc_000804	| 0007F6
 	jsr	(sub_000918,pc)	| 0007FA
 	nop	| 0007FE
@@ -179,10 +182,10 @@ loc_000804:
 	jsr	(sub_0008AE,pc)	| 000804
 	nop	| 000808
 loc_00080A:
-	move.w	(ram_1063A4-A5_BASE,a5),d7	| 00080A
-	move.w	(ram_1063AC-A5_BASE,a5),d6	| 00080E
+	move.w	(Scroll2_X-A5_BASE,a5),d7	| 00080A
+	move.w	(Scroll2_Y-A5_BASE,a5),d6	| 00080E
 	movea.l	#0x8241,a0	| 000812
-	btst.b	#0x6,(ram_108020-A5_BASE,a5)	| 000818
+	btst.b	#0x6,(Scroll_ShowFlags-A5_BASE,a5)	| 000818
 	bne.w	loc_00082C	| 00081E
 	jsr	(sub_000918,pc)	| 000822
 	nop	| 000826
@@ -191,10 +194,10 @@ loc_00082C:
 	jsr	(sub_0008AE,pc)	| 00082C
 	nop	| 000830
 loc_000832:
-	move.w	(ram_1073B4-A5_BASE,a5),d7	| 000832
-	move.w	(ram_1073BC-A5_BASE,a5),d6	| 000836
+	move.w	(Scroll3_X-A5_BASE,a5),d7	| 000832
+	move.w	(Scroll3_Y-A5_BASE,a5),d6	| 000836
 	movea.l	#0x8201,a0	| 00083A
-	btst.b	#0x5,(ram_108020-A5_BASE,a5)	| 000840
+	btst.b	#0x5,(Scroll_ShowFlags-A5_BASE,a5)	| 000840
 	bne.w	loc_000854	| 000846
 	jsr	(sub_000918,pc)	| 00084A
 	nop	| 00084E
@@ -203,24 +206,24 @@ loc_000854:
 	jsr	(sub_0008AE,pc)	| 000854
 	nop	| 000858
 loc_00085A:
-	move.w	(ram_105394-A5_BASE,a5),d7	| 00085A
-	move.w	(ram_10539C-A5_BASE,a5),d6	| 00085E
+	move.w	(Scroll1_X-A5_BASE,a5),d7	| 00085A
+	move.w	(Scroll1_Y-A5_BASE,a5),d6	| 00085E
 	movea.l	#0x2840,a0	| 000862
-	lea.l	(ram_104394-A5_BASE,a5),a1	| 000868
+	lea.l	(Scroll1_Map-A5_BASE,a5),a1	| 000868
 	jsr	(sub_000930,pc)	| 00086C
 	nop	| 000870
-	move.w	(ram_1063A4-A5_BASE,a5),d7	| 000872
-	move.w	(ram_1063AC-A5_BASE,a5),d6	| 000876
+	move.w	(Scroll2_X-A5_BASE,a5),d7	| 000872
+	move.w	(Scroll2_Y-A5_BASE,a5),d6	| 000876
 	movea.l	#0x1040,a0	| 00087A
-	lea.l	(ram_1053A4-A5_BASE,a5),a1	| 000880
+	lea.l	(Scroll2_Map-A5_BASE,a5),a1	| 000880
 	jsr	(sub_000930,pc)	| 000884
 	nop	| 000888
-	btst.b	#0x5,(ram_108020-A5_BASE,a5)	| 00088A
+	btst.b	#0x5,(Scroll_ShowFlags-A5_BASE,a5)	| 00088A
 	beq.w	loc_0008AC	| 000890
-	move.w	(ram_1073B4-A5_BASE,a5),d7	| 000894
-	move.w	(ram_1073BC-A5_BASE,a5),d6	| 000898
+	move.w	(Scroll3_X-A5_BASE,a5),d7	| 000894
+	move.w	(Scroll3_Y-A5_BASE,a5),d6	| 000898
 	movea.l	#0x40,a0	| 00089C
-	lea.l	(ram_1063B4-A5_BASE,a5),a1	| 0008A2
+	lea.l	(Scroll3_Map-A5_BASE,a5),a1	| 0008A2
 	jsr	(sub_000930,pc)	| 0008A6
 	nop	| 0008AA
 loc_0008AC:
@@ -508,30 +511,34 @@ loc_000BAE:
 	andi.w	#0x7E,d1	| 000BB6
 	dbra	d2,loc_000A0E	| 000BBA
 	rts	| 000BBE
-sub_000BC0:
-	movea.l	#ram_104394,a0	| 000BC0
+| Scroll_FillLayer1 [C] a1 = map, d1 = column: fills the first layer
+Scroll_FillLayer1:
+	movea.l	#Scroll1_Map,a0	| 000BC0
 	bra.w	loc_000BDA	| 000BC6
-sub_000BCA:
-	movea.l	#ram_1053A4,a0	| 000BCA
+| Scroll_FillLayer2 [C] the same for the second layer
+Scroll_FillLayer2:
+	movea.l	#Scroll2_Map,a0	| 000BCA
 	bra.w	loc_000BDA	| 000BD0
-sub_000BD4:
-	movea.l	#ram_1063B4,a0	| 000BD4
+| Scroll_FillLayer3 [C] the same for the third layer
+Scroll_FillLayer3:
+	movea.l	#Scroll3_Map,a0	| 000BD4
 loc_000BDA:
-	move.w	#0x1F,(ram_1073C6-A5_BASE,a5)	| 000BDA
-	move.w	#0x1F,(ram_1073C4-A5_BASE,a5)	| 000BE0
+	move.w	#0x1F,(Scroll_FillColumns-A5_BASE,a5)	| 000BDA
+	move.w	#0x1F,(Scroll_FillRows-A5_BASE,a5)	| 000BE0
 	move.w	d1,d0	| 000BE6
 	andi.w	#0xFFF0,d1	| 000BE8
 	lsl.w	#0x2,d1	| 000BEC
-	move.w	(ram_1073C6-A5_BASE,a5),d2	| 000BEE
+	move.w	(Scroll_FillColumns-A5_BASE,a5),d2	| 000BEE
 	andi.w	#0x1F0,d0	| 000BF2
 	lsl.w	#0x3,d0	| 000BF6
 loc_000BF8:
-	jsr	(sub_000C04,pc)	| 000BF8
+	jsr	(Scroll_FillColumn,pc)	| 000BF8
 	nop	| 000BFC
 	dbra	d2,loc_000BF8	| 000BFE
 	rts	| 000C02
-sub_000C04:
-	move.w	(ram_1073C4-A5_BASE,a5),d3	| 000C04
+| Scroll_FillColumn [C] one column of the map to the buffer, with its colours
+Scroll_FillColumn:
+	move.w	(Scroll_FillRows-A5_BASE,a5),d3	| 000C04
 loc_000C08:
 	moveq	#0x0,d4	| 000C08
 	move.w	(a1,d1.l),d4	| 000C0A
@@ -560,13 +567,13 @@ loc_000C34:
 	dbra	d3,loc_000C08	| 000C5A
 	rts	| 000C5E
 loc_000C60:
-	movea.l	#ram_104394,a0	| 000C60
-	move.w	#0x1F,(ram_1073C6-A5_BASE,a5)	| 000C66
-	move.w	#0x1F,(ram_1073C4-A5_BASE,a5)	| 000C6C
+	movea.l	#Scroll1_Map,a0	| 000C60
+	move.w	#0x1F,(Scroll_FillColumns-A5_BASE,a5)	| 000C66
+	move.w	#0x1F,(Scroll_FillRows-A5_BASE,a5)	| 000C6C
 	move.w	d1,d0	| 000C72
 	andi.w	#0xFFF0,d1	| 000C74
 	lsl.w	#0x2,d1	| 000C78
-	move.w	(ram_1073C6-A5_BASE,a5),d2	| 000C7A
+	move.w	(Scroll_FillColumns-A5_BASE,a5),d2	| 000C7A
 	andi.w	#0x1F0,d0	| 000C7E
 	lsl.w	#0x3,d0	| 000C82
 loc_000C84:
@@ -575,7 +582,7 @@ loc_000C84:
 	dbra	d2,loc_000C84	| 000C8A
 	rts	| 000C8E
 sub_000C90:
-	move.w	(ram_1073C4-A5_BASE,a5),d3	| 000C90
+	move.w	(Scroll_FillRows-A5_BASE,a5),d3	| 000C90
 loc_000C94:
 	moveq	#0x0,d4	| 000C94
 	move.w	(a1,d1.l),d4	| 000C96
@@ -592,7 +599,8 @@ loc_000C94:
 	andi.w	#0xFFF,d0	| 000CBC
 	dbra	d3,loc_000C94	| 000CC0
 	rts	| 000CC4
-sub_000CC6:
+| Scroll_UpdateColumn [C] fills the column that enters the screen
+Scroll_UpdateColumn:
 	moveq	#0x0,d2	| 000CC6
 	eor.w	d0,d1	| 000CC8
 	btst.b	#0x4,d1	| 000CCA
@@ -611,22 +619,23 @@ loc_000CE4:
 	add.w	d3,d1	| 000CEE
 	andi.l	#0xFFF0,d1	| 000CF0
 	lsl.w	#0x2,d1	| 000CF6
-	jsr	(sub_000C04,pc)	| 000CF8
+	jsr	(Scroll_FillColumn,pc)	| 000CF8
 loc_000CFC:
 	rts	| 000CFC
-loc_000CFE:
-	btst.b	#0x2,(ram_108028-A5_BASE,a5)	| 000CFE
+| Player_Wait [C] player object: not in the game or waiting for the next ship
+Player_Wait:
+	btst.b	#0x2,(Play_Flags-A5_BASE,a5)	| 000CFE
 	beq.w	loc_000D1C	| 000D04
 	move.w	0x6A(a4),d0	| 000D08
-	btst.l	d0,(ram_108029-A5_BASE,a5)	| 000D0C
+	btst.l	d0,(Players_Flags-A5_BASE,a5)	| 000D0C
 	beq.w	loc_000D1C	| 000D10
-	btst.l	d0,(ram_108028-A5_BASE,a5)	| 000D14
+	btst.l	d0,(Play_Flags-A5_BASE,a5)	| 000D14
 	beq.w	loc_000D1E	| 000D18
 loc_000D1C:
 	rts	| 000D1C
 loc_000D1E:
 	move.w	0x6A(a4),d0	| 000D1E
-	movea.l	#ram_108038,a1	| 000D22
+	movea.l	#Player1_RankPlace,a1	| 000D22
 	move.b	#0x0,(a1,d0.w)	| 000D28
 	movea.l	#BIOS_PLAYER_MOD1,a1	| 000D2E
 	cmpi.b	#0x1,(a1,d0.w)	| 000D34
@@ -634,14 +643,14 @@ loc_000D1E:
 	cmpi.b	#0x2,(a1,d0.w)	| 000D3E
 	beq.w	loc_000D48	| 000D44
 loc_000D48:
-	movea.l	#ram_108030,a0	| 000D48
-	move.b	(ram_10FD88).l,(a0,d0.w)	| 000D4E
+	movea.l	#Player1_Lives,a0	| 000D48
+	move.b	(SoftDip_Lives).l,(a0,d0.w)	| 000D4E
 	subq.b	#0x1,(a0,d0.w)	| 000D56
 	lsl.w	#0x2,d0	| 000D5A
-	movea.l	#ram_108018,a0	| 000D5C
+	movea.l	#Player1_Score,a0	| 000D5C
 	move.l	#0x0,(a0,d0.w)	| 000D62
 	move.w	0x6A(a4),d0	| 000D6A
-	bclr.b	d0,(ram_10802A-A5_BASE,a5)	| 000D6E
+	bclr.b	d0,(Players_RankFlags-A5_BASE,a5)	| 000D6E
 loc_000D72:
 	move.w	#0x0,0x46(a4)	| 000D72
 	move.w	#0x0,0x60(a4)	| 000D78
@@ -650,9 +659,9 @@ loc_000D72:
 	move.l	#0x0,0x64(a4)	| 000D8A
 	move.w	#0x10,0x68(a4)	| 000D92
 	move.l	#0xD9E,(a4)	| 000D98
-	btst.b	#0x2,(ram_108028-A5_BASE,a5)	| 000D9E
+	btst.b	#0x2,(Play_Flags-A5_BASE,a5)	| 000D9E
 	beq.w	loc_000E6E	| 000DA4
-	btst.b	#0x5,(ram_108027-A5_BASE,a5)	| 000DA8
+	btst.b	#0x5,(Game_Flags-A5_BASE,a5)	| 000DA8
 	bne.w	loc_000DC2	| 000DAE
 	move.w	0x6A(a4),d0	| 000DB2
 	movea.l	#BIOS_PLAYER_MOD1,a0	| 000DB6
@@ -676,13 +685,13 @@ loc_000DC2:
 	bclr.b	#0x2,0x26(a4)	| 000E1C
 	bclr.b	#0x3,0x26(a4)	| 000E22
 	bclr.b	#0x7,0x26(a4)	| 000E28
-	move.l	#loc_000E70,(a4)	| 000E2E
-	cmpi.w	#0x1,(ram_107DF6-A5_BASE,a5)	| 000E34
+	move.l	#Player_EnterStart,(a4)	| 000E2E
+	cmpi.w	#0x1,(Stage_Number-A5_BASE,a5)	| 000E34
 	bne.w	loc_000E6E	| 000E3A
 	move.w	#0x1800,0xA(a4)	| 000E3E
 	movea.l	#loc_01A31A,a0	| 000E44
 	move.w	#0xFFF0,d0	| 000E4A
-	jsr	(sub_00B342).l	| 000E4E
+	jsr	(Object_CreateAtSelf).l	| 000E4E
 	move.w	0x6A(a4),0x6A(a1)	| 000E54
 	move.w	#0x1600,0x50(a1)	| 000E5A
 	tst.w	0x6A(a4)	| 000E60
@@ -690,13 +699,14 @@ loc_000DC2:
 	move.w	#0x1500,0x50(a1)	| 000E68
 loc_000E6E:
 	rts	| 000E6E
-loc_000E70:
+| Player_EnterStart [C] player object: a ship arrives
+Player_EnterStart:
 	movea.l	#0x28030,a0	| 000E70
-	jsr	(sub_00AA10).l	| 000E76
+	jsr	(Anim_Start).l	| 000E76
 	move.w	0x6A(a4),d0	| 000E7C
-	bclr.b	d0,(ram_108025-A5_BASE,a5)	| 000E80
+	bclr.b	d0,(Players_JoinFlags-A5_BASE,a5)	| 000E80
 	addq.w	#0x2,d0	| 000E84
-	bclr.b	d0,(ram_10802C-A5_BASE,a5)	| 000E86
+	bclr.b	d0,(Players_StageEndFlags-A5_BASE,a5)	| 000E86
 	move.l	#0xEC4,(a4)	| 000E8A
 	move.w	#0x40,0x10(a4)	| 000E90
 	move.w	#0x1A0,0x14(a4)	| 000E96
@@ -708,20 +718,20 @@ loc_000E70:
 	move.w	#0x160,0x14(a4)	| 000EB4
 	move.w	#0x1819,d0	| 000EBA
 loc_000EBE:
-	jsr	(sub_00BECA).l	| 000EBE
+	jsr	(Sound_Queue).l	| 000EBE
 	movea.l	#0x28034,a0	| 000EC4
 	tst.w	0x6A(a4)	| 000ECA
 	beq.w	loc_000ED8	| 000ECE
 	movea.l	#0x2806C,a0	| 000ED2
 loc_000ED8:
-	jsr	(sub_00AAA8).l	| 000ED8
+	jsr	(Anim_DrawAndStep).l	| 000ED8
 	bcc.w	loc_000F14	| 000EDE
 	move.w	#0x80,0x24(a4)	| 000EE2
 	move.l	#0x28000,0x70(a4)	| 000EE8
-	move.l	#loc_000F44,(a4)	| 000EF0
+	move.l	#Player_Control,(a4)	| 000EF0
 	move.w	0x6A(a4),d0	| 000EF6
 	addq.w	#0x2,d0	| 000EFA
-	bclr.b	d0,(ram_10802C-A5_BASE,a5)	| 000EFC
+	bclr.b	d0,(Players_StageEndFlags-A5_BASE,a5)	| 000EFC
 	move.w	#0x1600,0x1A(a4)	| 000F00
 	tst.w	0x6A(a4)	| 000F06
 	beq.w	loc_000F14	| 000F0A
@@ -729,50 +739,52 @@ loc_000ED8:
 loc_000F14:
 	move.w	#0x1,0x20(a4)	| 000F14
 	move.w	#0x1,0x22(a4)	| 000F1A
-	btst.b	#0x4,(ram_108028-A5_BASE,a5)	| 000F20
+	btst.b	#0x4,(Play_Flags-A5_BASE,a5)	| 000F20
 	beq.w	loc_000F42	| 000F26
-	jsr	(sub_00126A,pc)	| 000F2A
+	jsr	(Player_AimStageClearPos,pc)	| 000F2A
 	nop	| 000F2E
 	move.w	#0x40,0x68(a4)	| 000F30
 	bclr.b	#0x2,0x26(a4)	| 000F36
 	move.l	#loc_000FDC,(a4)	| 000F3C
 loc_000F42:
 	rts	| 000F42
-loc_000F44:
-	jsr	(sub_0012CE,pc)	| 000F44
+| Player_Control [C] player object: ship controlled by the pad
+Player_Control:
+	jsr	(Player_Move,pc)	| 000F44
 	nop	| 000F48
-	jsr	(sub_0016EA).l	| 000F4A
-	jsr	(sub_0013B6,pc)	| 000F50
+	jsr	(Player_Shoot).l	| 000F4A
+	jsr	(Player_RotateUnit,pc)	| 000F50
 	nop	| 000F54
-	jsr	(sub_00120A,pc)	| 000F56
+	jsr	(Player_Draw,pc)	| 000F56
 	nop	| 000F5A
-	btst.b	#0x4,(ram_108028-A5_BASE,a5)	| 000F5C
+	btst.b	#0x4,(Play_Flags-A5_BASE,a5)	| 000F5C
 	beq.w	loc_000F80	| 000F62
-	jsr	(sub_00126A,pc)	| 000F66
+	jsr	(Player_AimStageClearPos,pc)	| 000F66
 	nop	| 000F6A
 	move.w	#0x40,0x68(a4)	| 000F6C
 	bclr.b	#0x2,0x26(a4)	| 000F72
-	move.l	#loc_000F88,(a4)	| 000F78
+	move.l	#Player_StageClearMove,(a4)	| 000F78
 	rts	| 000F7E
 loc_000F80:
-	jsr	(sub_0014E8,pc)	| 000F80
+	jsr	(Player_CheckDeath,pc)	| 000F80
 	nop	| 000F84
 	rts	| 000F86
-loc_000F88:
-	jsr	(sub_00A950).l	| 000F88
-	jsr	(sub_00A95A).l	| 000F8E
-	jsr	(sub_001232,pc)	| 000F94
+| Player_StageClearMove [C] player object: goes to its place at the end of the stage
+Player_StageClearMove:
+	jsr	(Object_MoveX).l	| 000F88
+	jsr	(Object_MoveY).l	| 000F8E
+	jsr	(Player_SetAutoPad,pc)	| 000F94
 	nop	| 000F98
-	jsr	(sub_00120A,pc)	| 000F9A
+	jsr	(Player_Draw,pc)	| 000F9A
 	nop	| 000F9E
 	subq.w	#0x1,0x68(a4)	| 000FA0
 	bne.w	loc_000FDA	| 000FA4
-	bset.b	#0x0,(ram_10802C-A5_BASE,a5)	| 000FA8
+	bset.b	#0x0,(Players_StageEndFlags-A5_BASE,a5)	| 000FA8
 	move.l	#0x0,0x3C(a4)	| 000FAE
-	move.l	#loc_001048,(a4)	| 000FB6
+	move.l	#Player_StageClearWait,(a4)	| 000FB6
 	move.w	0x6A(a4),d0	| 000FBC
 	addq.w	#0x2,d0	| 000FC0
-	bclr.b	d0,(ram_10802C-A5_BASE,a5)	| 000FC2
+	bclr.b	d0,(Players_StageEndFlags-A5_BASE,a5)	| 000FC2
 	move.w	#0x1600,0x1A(a4)	| 000FC6
 	tst.w	0x6A(a4)	| 000FCC
 	beq.w	loc_000FDA	| 000FD0
@@ -780,37 +792,38 @@ loc_000F88:
 loc_000FDA:
 	rts	| 000FDA
 loc_000FDC:
-	jsr	(sub_00A950).l	| 000FDC
-	jsr	(sub_00A95A).l	| 000FE2
+	jsr	(Object_MoveX).l	| 000FDC
+	jsr	(Object_MoveY).l	| 000FE2
 	movea.l	#0x28034,a0	| 000FE8
 	tst.w	0x6A(a4)	| 000FEE
 	beq.w	loc_000FFC	| 000FF2
 	movea.l	#0x2806C,a0	| 000FF6
 loc_000FFC:
-	jsr	(sub_00AAA8).l	| 000FFC
+	jsr	(Anim_DrawAndStep).l	| 000FFC
 	bcc.w	loc_00100C	| 001002
-	move.l	#loc_000F88,(a4)	| 001006
+	move.l	#Player_StageClearMove,(a4)	| 001006
 loc_00100C:
 	subq.w	#0x1,0x68(a4)	| 00100C
 	bne.w	loc_001046	| 001010
-	bset.b	#0x0,(ram_10802C-A5_BASE,a5)	| 001014
+	bset.b	#0x0,(Players_StageEndFlags-A5_BASE,a5)	| 001014
 	move.l	#0x0,0x3C(a4)	| 00101A
-	move.l	#loc_001048,(a4)	| 001022
+	move.l	#Player_StageClearWait,(a4)	| 001022
 	move.w	0x6A(a4),d0	| 001028
 	addq.w	#0x2,d0	| 00102C
-	bclr.b	d0,(ram_10802C-A5_BASE,a5)	| 00102E
+	bclr.b	d0,(Players_StageEndFlags-A5_BASE,a5)	| 00102E
 	move.w	#0x1600,0x1A(a4)	| 001032
 	tst.w	0x6A(a4)	| 001038
 	beq.w	loc_001046	| 00103C
 	move.w	#0x1500,0x1A(a4)	| 001040
 loc_001046:
 	rts	| 001046
-loc_001048:
-	jsr	(sub_001232,pc)	| 001048
+| Player_StageClearWait [C] player object: waits for the bonus
+Player_StageClearWait:
+	jsr	(Player_SetAutoPad,pc)	| 001048
 	nop	| 00104C
-	jsr	(sub_00120A,pc)	| 00104E
+	jsr	(Player_Draw,pc)	| 00104E
 	nop	| 001052
-	btst.b	#0x1,(ram_10802C-A5_BASE,a5)	| 001054
+	btst.b	#0x1,(Players_StageEndFlags-A5_BASE,a5)	| 001054
 	beq.w	loc_00109A	| 00105A
 	move.l	#0x10000,0x78(a4)	| 00105E
 	move.l	#0x0,0x6C(a4)	| 001066
@@ -820,26 +833,27 @@ loc_001048:
 	move.w	#0xB,d1	| 001076
 	movea.l	#0x2889A,a0	| 00107A
 	move.w	#0xF500,d5	| 001080
-	jsr	(sub_00A3AA).l	| 001084
+	jsr	(Text_DrawAt).l	| 001084
 	move.w	#0x68,d0	| 00108A
-	jsr	(sub_00BECA).l	| 00108E
-	move.l	#loc_00109C,(a4)	| 001094
+	jsr	(Sound_Queue).l	| 00108E
+	move.l	#Player_CountBonus,(a4)	| 001094
 loc_00109A:
 	rts	| 00109A
-loc_00109C:
-	jsr	(sub_00120A,pc)	| 00109C
+| Player_CountBonus [C] player object: BONUS counted into the score
+Player_CountBonus:
+	jsr	(Player_Draw,pc)	| 00109C
 	nop	| 0010A0
 	move.l	#0x100,d0	| 0010A2
 	movea.l	a4,a1	| 0010A8
 	adda.l	#0x6C,a1	| 0010AA
-	jsr	(sub_00A2EC).l	| 0010B0
+	jsr	(Bcd_Add).l	| 0010B0
 	move.l	#0x100,d0	| 0010B6
 	movea.l	a4,a1	| 0010BC
 	adda.l	#0x78,a1	| 0010BE
-	jsr	(sub_00A30E).l	| 0010C4
+	jsr	(Bcd_Subtract).l	| 0010C4
 	move.l	#0x100,d0	| 0010CA
-	move.l	a4,(ram_107DD6-A5_BASE,a5)	| 0010D0
-	jsr	(sub_00A738).l	| 0010D4
+	move.l	a4,(Score_Owner-A5_BASE,a5)	| 0010D0
+	jsr	(Score_Add).l	| 0010D4
 	move.w	0x10(a4),d6	| 0010DA
 	lsr.w	#0x3,d6	| 0010DE
 	addq.w	#0x3,d6	| 0010E0
@@ -848,74 +862,76 @@ loc_00109C:
 	move.w	d6,d0	| 0010EA
 	move.w	#0x14,d1	| 0010EC
 	move.w	#0xF500,d5	| 0010F0
-	jsr	(sub_00ABCA).l	| 0010F4
+	jsr	(Text_DrawNumber).l	| 0010F4
 	move.l	0x78(a4),d2	| 0010FA
 	move.w	#0x6,d3	| 0010FE
 	move.w	d6,d0	| 001102
 	addq.w	#0x3,d0	| 001104
 	move.w	#0xB,d1	| 001106
 	move.w	#0xF500,d5	| 00110A
-	jsr	(sub_00ABCA).l	| 00110E
+	jsr	(Text_DrawNumber).l	| 00110E
 	tst.l	0x78(a4)	| 001114
 	bne.w	loc_001178	| 001118
-	bclr.b	#0x1,(ram_10802C-A5_BASE,a5)	| 00111C
+	bclr.b	#0x1,(Players_StageEndFlags-A5_BASE,a5)	| 00111C
 	move.l	#0x30000,0x3C(a4)	| 001122
 	move.l	#0x0,0x38(a4)	| 00112A
-	move.b	(ram_108029-A5_BASE,a5),d2	| 001132
+	move.b	(Players_Flags-A5_BASE,a5),d2	| 001132
 	andi.w	#0x3,d2	| 001136
 	cmpi.w	#0x3,d2	| 00113A
 	bne.w	loc_001168	| 00113E
-	move.b	(ram_10802C-A5_BASE,a5),d2	| 001142
+	move.b	(Players_StageEndFlags-A5_BASE,a5),d2	| 001142
 	andi.w	#0xC,d2	| 001146
 	bne.w	loc_001168	| 00114A
 	move.l	#0x8000,0x38(a4)	| 00114E
-	cmpa.l	#ram_104204,a4	| 001156
+	cmpa.l	#Player1_Object,a4	| 001156
 	beq.w	loc_001168	| 00115C
 	move.l	#0xFFFF8000,0x38(a4)	| 001160
 loc_001168:
 	move.w	#0xF,d0	| 001168
-	jsr	(sub_00BECA).l	| 00116C
-	move.l	#loc_00117A,(a4)	| 001172
+	jsr	(Sound_Queue).l	| 00116C
+	move.l	#Player_StageClearLeave,(a4)	| 001172
 loc_001178:
 	rts	| 001178
-loc_00117A:
-	jsr	(sub_001232,pc)	| 00117A
+| Player_StageClearLeave [C] player object: leaves the screen
+Player_StageClearLeave:
+	jsr	(Player_SetAutoPad,pc)	| 00117A
 	nop	| 00117E
-	jsr	(sub_00120A,pc)	| 001180
+	jsr	(Player_Draw,pc)	| 001180
 	nop	| 001184
-	jsr	(sub_00A950).l	| 001186
-	jsr	(sub_00A95A).l	| 00118C
+	jsr	(Object_MoveX).l	| 001186
+	jsr	(Object_MoveY).l	| 00118C
 	subi.l	#0x1000,0x3C(a4)	| 001192
 	subi.w	#0x202,0x18(a4)	| 00119A
 	bcc.w	loc_0011BC	| 0011A0
-	bclr.b	#0x0,(ram_10802C-A5_BASE,a5)	| 0011A4
+	bclr.b	#0x0,(Players_StageEndFlags-A5_BASE,a5)	| 0011A4
 	move.w	#0x10,0x68(a4)	| 0011AA
 	move.w	#0xFFFF,0x44(a4)	| 0011B0
 	move.l	#loc_0011BE,(a4)	| 0011B6
 loc_0011BC:
 	rts	| 0011BC
 loc_0011BE:
-	btst.b	#0x3,(ram_108027-A5_BASE,a5)	| 0011BE
+	btst.b	#0x3,(Game_Flags-A5_BASE,a5)	| 0011BE
 	bne.w	loc_0011D0	| 0011C4
 	move.l	#0xD9E,(a4)	| 0011C8
 	rts	| 0011CE
 loc_0011D0:
 	move.l	#0x11F8,(a4)	| 0011D0
-	tst.w	(ram_107DFA-A5_BASE,a5)	| 0011D6
+	tst.w	(Loop_Number-A5_BASE,a5)	| 0011D6
 	beq.w	loc_0011F8	| 0011DA
-	movea.l	#ram_108018,a0	| 0011DE
+	movea.l	#Player1_Score,a0	| 0011DE
 	move.w	0x6A(a4),d7	| 0011E4
 	lsl.w	#0x2,d7	| 0011E8
 	move.l	(a0,d7.w),d7	| 0011EA
 	move.w	0x6A(a4),d0	| 0011EE
-	jsr	(sub_03644E).l	| 0011F2
+	jsr	(HiScore_Insert).l	| 0011F2
 loc_0011F8:
-	btst.b	#0x3,(ram_108027-A5_BASE,a5)	| 0011F8
+	btst.b	#0x3,(Game_Flags-A5_BASE,a5)	| 0011F8
 	bne.w	loc_001208	| 0011FE
 	move.l	#0xD9E,(a4)	| 001202
 loc_001208:
 	rts	| 001208
-sub_00120A:
+| Player_Draw [C] picture of the ship by its tilt
+Player_Draw:
 	movea.l	#0x280A4,a0	| 00120A
 	tst.w	0x6A(a4)	| 001210
 	beq.w	loc_00121E	| 001214
@@ -924,9 +940,10 @@ loc_00121E:
 	move.w	0x70(a4),d0	| 00121E
 	lsl.w	#0x2,d0	| 001222
 	move.l	(a0,d0.w),0xC(a4)	| 001224
-	jsr	(sub_00B43E).l	| 00122A
+	jsr	(Sprite_Queue).l	| 00122A
 	rts	| 001230
-sub_001232:
+| Player_SetAutoPad [C] builds the pad byte from the speed when the ship moves alone
+Player_SetAutoPad:
 	moveq	#0x0,d0	| 001232
 	moveq	#0x0,d1	| 001234
 	tst.l	0x3C(a4)	| 001236
@@ -945,24 +962,25 @@ loc_001256:
 	bset.b	d1,d0	| 001256
 loc_001258:
 	move.b	d0,0x27(a4)	| 001258
-	jsr	(sub_001658,pc)	| 00125C
+	jsr	(Player_UpdateTilt,pc)	| 00125C
 	nop	| 001260
-	jsr	(sub_0013B6,pc)	| 001262
+	jsr	(Player_RotateUnit,pc)	| 001262
 	nop	| 001266
 	rts	| 001268
-sub_00126A:
+| Player_AimStageClearPos [C] speed towards the place of the end of the stage
+Player_AimStageClearPos:
 	move.l	#0xA00000,d0	| 00126A
 	move.l	#0x1700000,d1	| 001270
-	move.b	(ram_108029-A5_BASE,a5),d2	| 001276
+	move.b	(Players_Flags-A5_BASE,a5),d2	| 001276
 	andi.w	#0x3,d2	| 00127A
 	cmpi.w	#0x3,d2	| 00127E
 	bne.w	loc_0012B4	| 001282
-	move.b	(ram_10802C-A5_BASE,a5),d2	| 001286
+	move.b	(Players_StageEndFlags-A5_BASE,a5),d2	| 001286
 	andi.b	#0xC,d2	| 00128A
 	bne.w	loc_0012B4	| 00128E
 	move.l	#0x600000,d0	| 001292
 	move.l	#0x1700000,d1	| 001298
-	cmpa.l	#ram_104204,a4	| 00129E
+	cmpa.l	#Player1_Object,a4	| 00129E
 	beq.w	loc_0012B4	| 0012A4
 	move.l	#0xE00000,d0	| 0012A8
 	move.l	#0x1700000,d1	| 0012AE
@@ -976,15 +994,16 @@ loc_0012B4:
 	asr.l	#0x6,d1	| 0012C6
 	move.l	d1,0x3C(a4)	| 0012C8
 	rts	| 0012CC
-sub_0012CE:
-	move.b	(ram_108034).l,d0	| 0012CE
-	move.b	(ram_108036).l,d1	| 0012D4
-	cmpa.l	#ram_104204,a4	| 0012DA
+| Player_Move [C] speed, limits of the screen; button B fixes or frees the unit
+Player_Move:
+	move.b	(Pad1_Current).l,d0	| 0012CE
+	move.b	(Pad1_Pressed).l,d1	| 0012D4
+	cmpa.l	#Player1_Object,a4	| 0012DA
 	beq.w	loc_0012F0	| 0012E0
-	move.b	(ram_108035).l,d0	| 0012E4
-	move.b	(ram_108037).l,d1	| 0012EA
+	move.b	(Pad2_Current).l,d0	| 0012E4
+	move.b	(Pad2_Pressed).l,d1	| 0012EA
 loc_0012F0:
-	jsr	(sub_001658,pc)	| 0012F0
+	jsr	(Player_UpdateTilt,pc)	| 0012F0
 	nop	| 0012F4
 	move.w	0x62(a4),d2	| 0012F6
 	lsl.w	#0x2,d2	| 0012FA
@@ -1042,16 +1061,17 @@ loc_001382:
 	bne.w	loc_0013AE	| 0013A6
 	move.w	#0x65,d0	| 0013AA
 loc_0013AE:
-	jsr	(sub_00BECA).l	| 0013AE
+	jsr	(Sound_Queue).l	| 0013AE
 loc_0013B4:
 	rts	| 0013B4
-sub_0013B6:
+| Player_RotateUnit [C] angle of the unit around the ship from the pad
+Player_RotateUnit:
 	move.b	0x26(a4),-(a7)	| 0013B6
 	andi.b	#0x3,(a7)+	| 0013BA
 	beq.w	loc_00146C	| 0013BE
 	btst.b	#0x7,0x26(a4)	| 0013C2
 	bne.w	loc_00146C	| 0013C8
-	jsr	(sub_00146E,pc)	| 0013CC
+	jsr	(Player_ChargeUnit,pc)	| 0013CC
 	nop	| 0013D0
 	move.b	0x27(a4),d0	| 0013D2
 	andi.l	#0xF,d0	| 0013D6
@@ -1101,7 +1121,8 @@ loc_001430:
 	andi.w	#0x3F,0x42(a4)	| 001466
 loc_00146C:
 	rts	| 00146C
-sub_00146E:
+| Player_ChargeUnit [C] power gauge while A is held; asks for the launch when it is released
+Player_ChargeUnit:
 	btst.b	#0x4,0x27(a4)	| 00146E
 	beq.w	loc_0014B0	| 001474
 	cmpi.w	#0x7F00,0x46(a4)	| 001478
@@ -1109,7 +1130,7 @@ sub_00146E:
 	cmpi.w	#0x1000,0x46(a4)	| 001482
 	bne.w	loc_001496	| 001488
 	move.w	#0xEA,d0	| 00148C
-	jsr	(sub_00BECA).l	| 001490
+	jsr	(Sound_Queue).l	| 001490
 loc_001496:
 	addi.w	#0x200,0x46(a4)	| 001496
 	cmpi.w	#0x7F00,0x46(a4)	| 00149C
@@ -1131,89 +1152,91 @@ loc_0014CA:
 	cmpi.w	#0x800,d0	| 0014D4
 	bcs.w	loc_0014E6	| 0014D8
 	move.w	#0x1471,d0	| 0014DC
-	jsr	(sub_00BECA).l	| 0014E0
+	jsr	(Sound_Queue).l	| 0014E0
 loc_0014E6:
 	rts	| 0014E6
-sub_0014E8:
+| Player_CheckDeath [C] ground or hit: starts the explosion
+Player_CheckDeath:
 	tst.w	0x24(a4)	| 0014E8
 	bne.w	loc_001544	| 0014EC
 	moveq	#0x0,d6	| 0014F0
 	moveq	#0x0,d7	| 0014F2
-	jsr	(sub_00A6A8).l	| 0014F4
+	jsr	(Collision_WithGround).l	| 0014F4
 	bcs.w	loc_001506	| 0014FA
 	tst.w	0x20(a4)	| 0014FE
 	bne.w	loc_001544	| 001502
 loc_001506:
 	move.w	0x6A(a4),d0	| 001506
 	addq.w	#0x2,d0	| 00150A
-	bset.b	d0,(ram_10802C-A5_BASE,a5)	| 00150C
+	bset.b	d0,(Players_StageEndFlags-A5_BASE,a5)	| 00150C
 	move.l	#loc_001582,(a4)	| 001510
 	tst.l	0x64(a4)	| 001516
 	beq.w	loc_001528	| 00151A
 	movea.l	0x64(a4),a0	| 00151E
-	move.l	#loc_00AD10,(a0)	| 001522
+	move.l	#Explosion_Start,(a0)	| 001522
 loc_001528:
 	movea.l	#0x28028,a0	| 001528
-	jsr	(sub_00AA10).l	| 00152E
+	jsr	(Anim_Start).l	| 00152E
 	movea.l	#loc_001546,a0	| 001534
 	move.w	#0xA000,d0	| 00153A
-	jsr	(sub_00B342).l	| 00153E
+	jsr	(Object_CreateAtSelf).l	| 00153E
 loc_001544:
 	rts	| 001544
 loc_001546:
 	movea.l	#0x2802C,a0	| 001546
-	jsr	(sub_00AA10).l	| 00154C
+	jsr	(Anim_Start).l	| 00154C
 	move.w	#0xFFFF,0x18(a4)	| 001552
 	move.w	#0xFF00,0xA(a4)	| 001558
 	move.w	#0x1000,0x1A(a4)	| 00155E
 	move.l	#0x156A,(a4)	| 001564
 	movea.l	#0x28204,a0	| 00156A
-	jsr	(sub_00AAA8).l	| 001570
+	jsr	(Anim_DrawAndStep).l	| 001570
 	bcc.w	loc_001580	| 001576
-	jsr	(loc_00B3EE).l	| 00157A
+	jsr	(Object_Delete).l	| 00157A
 loc_001580:
 	rts	| 001580
 loc_001582:
-	move.l	#loc_00158A,(a4)	| 001582
+	move.l	#Player_Explode,(a4)	| 001582
 	rts	| 001588
-loc_00158A:
+| Player_Explode [C] player object: explosion, one life less, ranking and end of the game
+Player_Explode:
 	move.w	#0x18CA,d0	| 00158A
-	jsr	(sub_00BECA).l	| 00158E
+	jsr	(Sound_Queue).l	| 00158E
 	move.l	#0x159A,(a4)	| 001594
 	movea.l	#0x280EC,a0	| 00159A
 	tst.w	0x6A(a4)	| 0015A0
 	beq.w	loc_0015AE	| 0015A4
 	movea.l	#0x28178,a0	| 0015A8
 loc_0015AE:
-	jsr	(sub_00AAA8).l	| 0015AE
+	jsr	(Anim_DrawAndStep).l	| 0015AE
 	bcc.w	loc_001656	| 0015B4
-	move.l	#loc_000CFE,(a4)	| 0015B8
+	move.l	#Player_Wait,(a4)	| 0015B8
 	move.w	0x6A(a4),d0	| 0015BE
-	bset.b	d0,(ram_108028-A5_BASE,a5)	| 0015C2
-	movea.l	#ram_108030,a0	| 0015C6
+	bset.b	d0,(Play_Flags-A5_BASE,a5)	| 0015C2
+	movea.l	#Player1_Lives,a0	| 0015C6
 	move.b	#0x1,d1	| 0015CC
 	move.b	#0x2,d2	| 0015D0
 	subq.b	#0x1,(a0,d0.w)	| 0015D4
 	bpl.w	loc_00163E	| 0015D8
-	movea.l	#ram_108018,a0	| 0015DC
+	movea.l	#Player1_Score,a0	| 0015DC
 	move.w	0x6A(a4),d7	| 0015E2
 	lsl.w	#0x2,d7	| 0015E6
 	move.l	(a0,d7.w),d7	| 0015E8
 	move.w	0x6A(a4),d0	| 0015EC
-	jsr	(sub_03644E).l	| 0015F0
+	jsr	(HiScore_Insert).l	| 0015F0
 	move.b	#0x2,d1	| 0015F6
 	move.b	#0x0,d2	| 0015FA
 	tst.b	(BIOS_MVS_FLAG-A5_BASE,a5)	| 0015FE
 	beq.w	loc_001624	| 001602
-	tst.b	(ram_10FD8D).l	| 001606
+	tst.b	(SoftDip_Continue).l	| 001606
 	beq.w	loc_00163E	| 00160C
-	movea.l	#ram_10802E,a0	| 001610
+	movea.l	#Player1_Continues,a0	| 001610
 	move.w	0x6A(a4),d0	| 001616
 	move.b	#0xFF,(a0,d0.w)	| 00161A
 	bra.w	loc_001636	| 001620
 loc_001624:
 	move.w	0x6A(a4),d0	| 001624
-	movea.l	#ram_10802E,a0	| 001628
+	movea.l	#Player1_Continues,a0	| 001628
 	subq.b	#0x1,(a0,d0.w)	| 00162E
 	bpl.w	loc_00163E	| 001632
 loc_001636:
@@ -1221,13 +1244,14 @@ loc_001636:
 	move.b	#0x2,d2	| 00163A
 loc_00163E:
 	move.w	0x6A(a4),d0	| 00163E
-	movea.l	#ram_10803A,a0	| 001642
+	movea.l	#Player1_StartState,a0	| 001642
 	move.b	d2,(a0,d0.w)	| 001648
 	movea.l	#BIOS_PLAYER_MOD1,a0	| 00164C
 	move.b	d1,(a0,d0.w)	| 001652
 loc_001656:
 	rts	| 001656
-sub_001658:
+| Player_UpdateTilt [C] tilt of the ship when it goes up or down
+Player_UpdateTilt:
 	move.b	d0,-(a7)	| 001658
 	andi.b	#0x3,(a7)+	| 00165A
 	beq.w	loc_00169E	| 00165E
@@ -1259,11 +1283,12 @@ loc_0016CC:
 	move.l	#0x28000,0x70(a4)	| 0016E0
 loc_0016E8:
 	rts	| 0016E8
-sub_0016EA:
-	move.b	(ram_108036).l,d0	| 0016EA
-	cmpa.l	#ram_104204,a4	| 0016F0
+| Player_Shoot [C] button A: normal shot and the special weapon that the ship has
+Player_Shoot:
+	move.b	(Pad1_Pressed).l,d0	| 0016EA
+	cmpa.l	#Player1_Object,a4	| 0016F0
 	beq.w	loc_001700	| 0016F6
-	move.b	(ram_108037).l,d0	| 0016FA
+	move.b	(Pad2_Pressed).l,d0	| 0016FA
 loc_001700:
 	btst.b	#0x4,d0	| 001700
 	beq.w	loc_001908	| 001704
@@ -1271,7 +1296,7 @@ loc_001700:
 	bne.w	loc_001746	| 00170C
 	movea.l	#loc_00190A,a0	| 001710
 	move.w	#0x8000,d0	| 001716
-	jsr	(sub_00B342).l	| 00171A
+	jsr	(Object_CreateAtSelf).l	| 00171A
 	bcs.w	loc_001908	| 001720
 	move.w	#0x1000,0x1A(a1)	| 001724
 	move.w	#0xFFFF,0x18(a1)	| 00172A
@@ -1282,19 +1307,19 @@ loc_001700:
 loc_001746:
 	cmpi.w	#0x3,0x5A(a4)	| 001746
 	beq.w	loc_0017BE	| 00174C
-	movea.l	#loc_001954,a0	| 001750
+	movea.l	#PlayerShot,a0	| 001750
 	move.w	#0x2,d0	| 001756
-	jsr	(sub_00B342).l	| 00175A
+	jsr	(Object_CreateAtSelf).l	| 00175A
 	bcs.w	loc_001908	| 001760
 	move.w	#0xC0,d0	| 001764
 	move.w	#0xC1,d1	| 001768
 	move.w	#0xC2,d2	| 00176C
-	jsr	(sub_0363A2).l	| 001770
+	jsr	(Sound_QueueByX).l	| 001770
 	addi.w	#0x10,0x10(a1)	| 001776
 	move.w	#0x1000,0x1A(a1)	| 00177C
 	move.w	#0xFFFF,0x18(a1)	| 001782
 	move.w	#0xFFB8,0xA(a1)	| 001788
-	btst.b	#0x2,(ram_108028-A5_BASE,a5)	| 00178E
+	btst.b	#0x2,(Play_Flags-A5_BASE,a5)	| 00178E
 	bne.w	loc_00179E	| 001794
 	move.w	#0x1001,0xA(a1)	| 001798
 loc_00179E:
@@ -1322,9 +1347,9 @@ loc_0017DE:
 	subq.w	#0x1,d6	| 0017F4
 	moveq	#0x0,d7	| 0017F6
 loc_0017F8:
-	movea.l	#loc_001A2A,a0	| 0017F8
+	movea.l	#PlayerMissile,a0	| 0017F8
 	move.w	#0x4,d0	| 0017FE
-	jsr	(sub_00B342).l	| 001802
+	jsr	(Object_CreateAtSelf).l	| 001802
 	bcs.w	loc_001908	| 001808
 	addq.w	#0x1,0x48(a4)	| 00180C
 	move.w	#0x1A00,0x1A(a1)	| 001810
@@ -1348,17 +1373,17 @@ loc_00185E:
 	bcs.w	loc_001908	| 001864
 	tst.w	0x58(a4)	| 001868
 	bne.w	loc_001908	| 00186C
-	movea.l	#loc_002138,a0	| 001870
+	movea.l	#PlayerBomb,a0	| 001870
 	move.w	#0x2,d0	| 001876
-	jsr	(sub_00B342).l	| 00187A
+	jsr	(Object_CreateAtSelf).l	| 00187A
 	bcs.w	loc_001908	| 001880
 	move.b	#0x0,0x26(a1)	| 001884
 	move.l	#0x1800,0x50(a1)	| 00188A
 	move.l	#0x28CB0,0x54(a1)	| 001892
 	move.l	#0x28CD8,0x58(a1)	| 00189A
-	movea.l	#loc_002138,a0	| 0018A2
+	movea.l	#PlayerBomb,a0	| 0018A2
 	move.w	#0x2,d0	| 0018A8
-	jsr	(sub_00B342).l	| 0018AC
+	jsr	(Object_CreateAtSelf).l	| 0018AC
 	bcs.w	loc_001908	| 0018B2
 	move.b	#0xFF,0x26(a1)	| 0018B6
 	move.l	#0xFFFFE800,0x50(a1)	| 0018BC
@@ -1371,32 +1396,33 @@ loc_0018DC:
 	bcs.w	loc_001908	| 0018E2
 	tst.w	0x54(a4)	| 0018E6
 	bne.w	loc_001908	| 0018EA
-	movea.l	#loc_001BC0,a0	| 0018EE
+	movea.l	#PlayerLaser,a0	| 0018EE
 	move.w	#0x3,d0	| 0018F4
-	jsr	(sub_00B342).l	| 0018F8
+	jsr	(Object_CreateAtSelf).l	| 0018F8
 	bcs.w	loc_001908	| 0018FE
 	move.w	#0xFFFF,0x54(a4)	| 001902
 loc_001908:
 	rts	| 001908
 loc_00190A:
 	movea.l	#0x28964,a0	| 00190A
-	jsr	(sub_00AA10).l	| 001910
+	jsr	(Anim_Start).l	| 001910
 	move.l	#0x191C,(a4)	| 001916
-	jsr	(sub_00A93E).l	| 00191C
+	jsr	(Object_CopyParentPos).l	| 00191C
 	movea.l	#0x28908,a0	| 001922
-	jsr	(sub_00AAA8).l	| 001928
+	jsr	(Anim_DrawAndStep).l	| 001928
 	bcc.w	loc_001942	| 00192E
 	movea.l	0x28(a4),a0	| 001932
 	move.w	#0x0,0x56(a0)	| 001936
-	jsr	(loc_00B3EE).l	| 00193C
+	jsr	(Object_Delete).l	| 00193C
 loc_001942:
 	rts	| 001942
 loc_001944:
 	movea.l	0x28(a4),a0	| 001944
 	subq.w	#0x1,0x5A(a0)	| 001948
-	jsr	(loc_00B3EE).l	| 00194C
+	jsr	(Object_Delete).l	| 00194C
 	rts	| 001952
-loc_001954:
+| PlayerShot [C] object: normal shot
+PlayerShot:
 	tst.w	0x20(a4)	| 001954
 	bne.w	loc_00196C	| 001958
 loc_00195C:
@@ -1406,25 +1432,25 @@ loc_00195C:
 	rts	| 00196A
 loc_00196C:
 	addi.l	#0xC0000,0x10(a4)	| 00196C
-	jsr	(sub_00A44E).l	| 001974
+	jsr	(Object_CheckOffscreen).l	| 001974
 	bcs.b	loc_001944	| 00197A
 	moveq	#0x0,d6	| 00197C
 	moveq	#0x0,d7	| 00197E
-	jsr	(sub_00A6A8).l	| 001980
+	jsr	(Collision_WithGround).l	| 001980
 	bcs.b	loc_00195C	| 001986
-	jsr	(sub_00B43E).l	| 001988
-	cmpi.w	#0x1,(ram_107DF6-A5_BASE,a5)	| 00198E
+	jsr	(Sprite_Queue).l	| 001988
+	cmpi.w	#0x1,(Stage_Number-A5_BASE,a5)	| 00198E
 	bne.w	loc_0019C8	| 001994
 	cmpi.w	#0x138,0x14(a4)	| 001998
 	bcc.w	loc_0019C8	| 00199E
 	cmpi.w	#0x128,0x14(a4)	| 0019A2
 	bcs.w	loc_0019C8	| 0019A8
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 0019AC
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 0019AC
 	andi.w	#0x1,(a7)+	| 0019B0
 	bne.w	loc_0019C8	| 0019B4
 	movea.l	#loc_01A4C2,a0	| 0019B8
 	move.w	#0xFFF0,d0	| 0019BE
-	jsr	(sub_00B342).l	| 0019C2
+	jsr	(Object_CreateAtSelf).l	| 0019C2
 loc_0019C8:
 	rts	| 0019C8
 loc_0019CA:
@@ -1436,24 +1462,25 @@ loc_0019CA:
 	move.l	(a0,d0.w),d0	| 0019E2
 	cmpi.l	#0xFFFFFFFF,d0	| 0019E6
 	bne.w	loc_0019F6	| 0019EC
-	jmp	(loc_00B3EE).l	| 0019F0
+	jmp	(Object_Delete).l	| 0019F0
 loc_0019F6:
 	move.l	d0,0xC(a4)	| 0019F6
 	addq.w	#0x1,0x70(a4)	| 0019FA
-	jsr	(sub_00A492).l	| 0019FE
-	jsr	(sub_00B43E).l	| 001A04
+	jsr	(Object_ScrollLayer1).l	| 0019FE
+	jsr	(Sprite_Queue).l	| 001A04
 	rts	| 001A0A
 	dc.b	0x00,0x00,0x1A,0x18,0x00,0x00,0x1A,0x1E,0x00,0x00,0x1A,0x24,0x00,0xCC,0x00,0xCD
 	dc.b	0x00,0xCE,0x00,0xCF,0x00,0xD0,0x00,0xD1,0x00,0xD2,0x00,0xD3,0x00,0xD4
-loc_001A2A:
+| PlayerMissile [I] object: weapon of the item $9146, turns towards a target
+PlayerMissile:
 	movea.l	#0x288B0,a0	| 001A2A
-	jsr	(sub_00AA10).l	| 001A30
+	jsr	(Anim_Start).l	| 001A30
 	move.l	#0x1A3C,(a4)	| 001A36
 	tst.w	0x20(a4)	| 001A3C
 	beq.w	loc_001B5A	| 001A40
 	moveq	#0x0,d6	| 001A44
 	moveq	#0x0,d7	| 001A46
-	jsr	(sub_00A6A8).l	| 001A48
+	jsr	(Collision_WithGround).l	| 001A48
 	bcs.w	loc_001B5A	| 001A4E
 	move.w	0x52(a4),d0	| 001A52
 	sub.w	d0,0x14(a4)	| 001A56
@@ -1468,17 +1495,17 @@ loc_001A2A:
 	move.w	(a0),d0	| 001A7A
 	move.w	0x2(a0),d1	| 001A7C
 	move.w	0x4(a0),d2	| 001A80
-	jsr	(sub_0363A2).l	| 001A84
+	jsr	(Sound_QueueByX).l	| 001A84
 loc_001A8A:
 	movea.l	#0x288E8,a0	| 001A8A
-	jsr	(sub_00AAA8).l	| 001A90
+	jsr	(Anim_DrawAndStep).l	| 001A90
 	rts	| 001A96
 loc_001A98:
 	tst.w	0x20(a4)	| 001A98
 	beq.w	loc_001B5A	| 001A9C
 	moveq	#0x0,d6	| 001AA0
 	moveq	#0x0,d7	| 001AA2
-	jsr	(sub_00A6A8).l	| 001AA4
+	jsr	(Collision_WithGround).l	| 001AA4
 	bcs.w	loc_001B5A	| 001AAA
 	addi.l	#0x400,0x62(a4)	| 001AAE
 	move.l	0x62(a4),d0	| 001AB6
@@ -1487,75 +1514,77 @@ loc_001A98:
 	bcs.w	loc_001B36	| 001AC6
 	move.l	#0x40000,0x38(a4)	| 001ACA
 	movea.l	#0x288B4,a0	| 001AD2
-	jsr	(sub_00AA10).l	| 001AD8
+	jsr	(Anim_Start).l	| 001AD8
 	move.l	#0x1AE4,(a4)	| 001ADE
 	tst.w	0x20(a4)	| 001AE4
 	beq.w	loc_001B5A	| 001AE8
 	moveq	#0x0,d6	| 001AEC
 	moveq	#0x0,d7	| 001AEE
-	jsr	(sub_00A6A8).l	| 001AF0
+	jsr	(Collision_WithGround).l	| 001AF0
 	bcs.w	loc_001B5A	| 001AF6
 	tst.w	0x36(a4)	| 001AFA
 	beq.w	loc_001B2A	| 001AFE
 	movea.l	0x66(a4),a0	| 001B02
-	jsr	(sub_00A150).l	| 001B06
+	jsr	(Direction32_To).l	| 001B06
 	cmpi.w	#0x4,d0	| 001B0C
 	bcs.w	loc_001B26	| 001B10
 	cmpi.w	#0x1D,d0	| 001B14
 	bcc.w	loc_001B26	| 001B18
-	jsr	(sub_001BA6,pc)	| 001B1C
+	jsr	(Missile_ReleaseTarget,pc)	| 001B1C
 	nop	| 001B20
 	bra.w	loc_001B2A	| 001B22
 loc_001B26:
 	move.w	d0,0x40(a4)	| 001B26
 loc_001B2A:
 	movea.l	#0x4BB40,a0	| 001B2A
-	jsr	(sub_00B090).l	| 001B30
+	jsr	(Object_SetVelocity).l	| 001B30
 loc_001B36:
-	jsr	(sub_00A950).l	| 001B36
-	jsr	(sub_00A95A).l	| 001B3C
-	jsr	(sub_00A44E).l	| 001B42
+	jsr	(Object_MoveX).l	| 001B36
+	jsr	(Object_MoveY).l	| 001B3C
+	jsr	(Object_CheckOffscreen).l	| 001B42
 	bcs.w	loc_001B88	| 001B48
 	movea.l	#0x288F8,a0	| 001B4C
-	jsr	(sub_00AAA8).l	| 001B52
+	jsr	(Anim_DrawAndStep).l	| 001B52
 	rts	| 001B58
 loc_001B5A:
 	tst.w	0x36(a4)	| 001B5A
 	beq.w	loc_001B68	| 001B5E
-	jsr	(sub_001BA6,pc)	| 001B62
+	jsr	(Missile_ReleaseTarget,pc)	| 001B62
 	nop	| 001B66
 loc_001B68:
 	movea.l	0x28(a4),a0	| 001B68
 	subq.w	#0x1,0x48(a0)	| 001B6C
-	jsr	(loc_00B3EE).l	| 001B70
+	jsr	(Object_Delete).l	| 001B70
 	movea.l	#0xACBC,a0	| 001B76
 	move.w	#0xFF00,d0	| 001B7C
-	jsr	(sub_00B342).l	| 001B80
+	jsr	(Object_CreateAtSelf).l	| 001B80
 	rts	| 001B86
 loc_001B88:
 	tst.w	0x36(a4)	| 001B88
 	beq.w	loc_001B96	| 001B8C
-	jsr	(sub_001BA6,pc)	| 001B90
+	jsr	(Missile_ReleaseTarget,pc)	| 001B90
 	nop	| 001B94
 loc_001B96:
 	movea.l	0x28(a4),a0	| 001B96
 	subq.w	#0x1,0x48(a0)	| 001B9A
-	jsr	(loc_00B3EE).l	| 001B9E
+	jsr	(Object_Delete).l	| 001B9E
 	rts	| 001BA4
-sub_001BA6:
+| Missile_ReleaseTarget [C] frees the target of a homing missile
+Missile_ReleaseTarget:
 	movea.l	0x66(a4),a0	| 001BA6
 	move.w	#0x0,0x36(a0)	| 001BAA
 	move.w	#0x0,0x36(a4)	| 001BB0
 	move.l	#0x0,0x66(a4)	| 001BB6
 	rts	| 001BBE
-loc_001BC0:
+| PlayerLaser [I] object: weapon of the item $90EA, a long beam in segments
+PlayerLaser:
 	move.w	#0x1400,0x1A(a4)	| 001BC0
 	move.w	#0xFFFF,0x18(a4)	| 001BC6
 	move.w	#0xFFD0,0xA(a4)	| 001BCC
 	move.w	#0x0,0x70(a4)	| 001BD2
 	movea.l	#loc_001D16,a0	| 001BD8
 	move.w	#0x3,d0	| 001BDE
-	jsr	(sub_00B342).l	| 001BE2
+	jsr	(Object_CreateAtSelf).l	| 001BE2
 	bcs.w	loc_001FFC	| 001BE8
 	move.w	#0xC3,(ram_107FFE-A5_BASE,a5)	| 001BEC
 	move.w	#0xC4,(0.w,a5)	| 001BF2
@@ -1571,7 +1600,7 @@ loc_001BC0:
 loc_001C28:
 	movea.l	#loc_002014,a0	| 001C28
 	move.w	#0x2,d0	| 001C2E
-	jsr	(sub_00B342).l	| 001C32
+	jsr	(Object_CreateAtSelf).l	| 001C32
 	bcs.w	loc_001FFC	| 001C38
 	move.w	#0xC6,(ram_107FFE-A5_BASE,a5)	| 001C3C
 	move.w	#0xC7,(0.w,a5)	| 001C42
@@ -1603,18 +1632,18 @@ loc_001CCC:
 	move.w	(ram_107FFE-A5_BASE,a5),d0	| 001CCC
 	move.w	(0.w,a5),d1	| 001CD0
 	move.w	(ram_108002-A5_BASE,a5),d2	| 001CD4
-	jsr	(sub_0363A2).l	| 001CD8
+	jsr	(Sound_QueueByX).l	| 001CD8
 	movea.l	#0x288A4,a0	| 001CDE
-	jsr	(sub_00AA10).l	| 001CE4
+	jsr	(Anim_Start).l	| 001CE4
 	move.l	#loc_001CF2,(a4)	| 001CEA
 	rts	| 001CF0
 loc_001CF2:
-	jsr	(sub_00A93E).l	| 001CF2
+	jsr	(Object_CopyParentPos).l	| 001CF2
 	addi.w	#0x10,0x10(a4)	| 001CF8
 	movea.l	#0x289CC,a0	| 001CFE
-	jsr	(sub_00AAA8).l	| 001D04
+	jsr	(Anim_DrawAndStep).l	| 001D04
 	bcc.w	loc_001D14	| 001D0A
-	jsr	(loc_00B3EE).l	| 001D0E
+	jsr	(Object_Delete).l	| 001D0E
 loc_001D14:
 	rts	| 001D14
 loc_001D16:
@@ -1623,7 +1652,7 @@ loc_001D16:
 	move.w	#0xFFC8,0xA(a4)	| 001D22
 	move.l	#0x288B8,0x1C(a4)	| 001D28
 	move.b	#0x0,0x27(a4)	| 001D30
-	jsr	(sub_00A93E).l	| 001D36
+	jsr	(Object_CopyParentPos).l	| 001D36
 	addq.w	#0x8,0x10(a4)	| 001D3C
 	move.l	0x40(a4),d0	| 001D40
 	add.l	d0,0x10(a4)	| 001D44
@@ -1671,7 +1700,7 @@ loc_001E30:
 	nop	| 001E34
 	moveq	#0x10,d6	| 001E36
 	moveq	#0x0,d7	| 001E38
-	jsr	(sub_00A6A8).l	| 001E3A
+	jsr	(Collision_WithGround).l	| 001E3A
 	bcc.w	loc_001E50	| 001E40
 	move.l	#loc_001EBA,(a4)	| 001E44
 	move.b	#0xFF,0x27(a4)	| 001E4A
@@ -1680,33 +1709,33 @@ loc_001E50:
 loc_001E52:
 	moveq	#0x10,d6	| 001E52
 	moveq	#0x0,d7	| 001E54
-	jsr	(sub_00A6A8).l	| 001E56
+	jsr	(Collision_WithGround).l	| 001E56
 	bcc.w	loc_001E66	| 001E5C
 	move.l	#loc_001EBA,(a4)	| 001E60
 loc_001E66:
 	addi.l	#0x80000,0x10(a4)	| 001E66
-	jsr	(sub_00A44E).l	| 001E6E
+	jsr	(Object_CheckOffscreen).l	| 001E6E
 	bcs.w	loc_001FFC	| 001E74
 	jsr	(sub_001FA6,pc)	| 001E78
 	nop	| 001E7C
-	cmpi.w	#0x1,(ram_107DF6-A5_BASE,a5)	| 001E7E
+	cmpi.w	#0x1,(Stage_Number-A5_BASE,a5)	| 001E7E
 	bne.w	loc_001EB8	| 001E84
 	cmpi.w	#0x138,0x14(a4)	| 001E88
 	bcc.w	loc_001EB8	| 001E8E
 	cmpi.w	#0x128,0x14(a4)	| 001E92
 	bcs.w	loc_001EB8	| 001E98
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 001E9C
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 001E9C
 	andi.w	#0x1,(a7)+	| 001EA0
 	bne.w	loc_001EB8	| 001EA4
 	movea.l	#loc_01A4C2,a0	| 001EA8
 	move.w	#0xFFF0,d0	| 001EAE
-	jsr	(sub_00B342).l	| 001EB2
+	jsr	(Object_CreateAtSelf).l	| 001EB2
 loc_001EB8:
 	rts	| 001EB8
 loc_001EBA:
 	movea.l	#loc_001F58,a0	| 001EBA
 	move.w	#0x5000,d0	| 001EC0
-	jsr	(sub_00B342).l	| 001EC4
+	jsr	(Object_CreateAtSelf).l	| 001EC4
 	move.l	#0x1EDE,(a4)	| 001ECA
 	move.b	#0x0,0x26(a4)	| 001ED0
 	move.l	#0x100000,0x40(a4)	| 001ED6
@@ -1734,7 +1763,7 @@ loc_001F3E:
 	subi.l	#0x80000,0x40(a4)	| 001F3E
 	bmi.w	loc_001FFC	| 001F46
 loc_001F4A:
-	jsr	(sub_00A492).l	| 001F4A
+	jsr	(Object_ScrollLayer1).l	| 001F4A
 	jsr	(sub_001FA6,pc)	| 001F50
 	nop	| 001F54
 	rts	| 001F56
@@ -1743,38 +1772,38 @@ loc_001F58:
 	move.w	#0xFFFF,0x18(a4)	| 001F5E
 	move.w	#0xFFE0,0xA(a4)	| 001F64
 	movea.l	#0x288A8,a0	| 001F6A
-	jsr	(sub_00AA10).l	| 001F70
+	jsr	(Anim_Start).l	| 001F70
 	addq.w	#0x8,0x10(a4)	| 001F76
 	move.l	#0x1F80,(a4)	| 001F7A
-	jsr	(sub_00A492).l	| 001F80
+	jsr	(Object_ScrollLayer1).l	| 001F80
 	movea.l	#0x28CA0,a0	| 001F86
-	jsr	(sub_00AAA8).l	| 001F8C
+	jsr	(Anim_DrawAndStep).l	| 001F8C
 	movea.l	0x28(a4),a0	| 001F92
 	tst.b	0x26(a0)	| 001F96
 	beq.w	loc_001FA4	| 001F9A
-	jsr	(loc_00B3EE).l	| 001F9E
+	jsr	(Object_Delete).l	| 001F9E
 loc_001FA4:
 	rts	| 001FA4
 sub_001FA6:
 	move.w	#0xFFFF,0x20(a4)	| 001FA6
 	move.w	#0x1,0x22(a4)	| 001FAC
 	move.l	#0x28EDE,0xC(a4)	| 001FB2
-	jsr	(sub_00B43E).l	| 001FBA
+	jsr	(Sprite_Queue).l	| 001FBA
 	move.l	0x10(a4),-(a7)	| 001FC0
 	move.l	0x44(a4),d0	| 001FC4
 	sub.l	d0,0x10(a4)	| 001FC8
 	move.l	#0x28EE8,0xC(a4)	| 001FCC
-	jsr	(sub_00B43E).l	| 001FD4
+	jsr	(Sprite_Queue).l	| 001FD4
 	move.l	0x48(a4),d0	| 001FDA
 	sub.l	d0,0x10(a4)	| 001FDE
-	jsr	(sub_00B43E).l	| 001FE2
+	jsr	(Sprite_Queue).l	| 001FE2
 	move.l	0x4C(a4),d0	| 001FE8
 	sub.l	d0,0x10(a4)	| 001FEC
-	jsr	(sub_00B43E).l	| 001FF0
+	jsr	(Sprite_Queue).l	| 001FF0
 	move.l	(a7)+,0x10(a4)	| 001FF6
 	rts	| 001FFA
 loc_001FFC:
-	jsr	(loc_00B3EE).l	| 001FFC
+	jsr	(Object_Delete).l	| 001FFC
 	movea.l	0x28(a4),a0	| 002002
 	move.w	#0x0,0x54(a0)	| 002006
 	move.b	#0xFF,0x26(a4)	| 00200C
@@ -1797,7 +1826,7 @@ loc_002022:
 	movea.l	0x44(a4),a0	| 002056
 	move.l	0x14(a0),0x14(a4)	| 00205A
 	movea.l	0x40(a4),a0	| 002060
-	jsr	(sub_00AAA8).l	| 002064
+	jsr	(Anim_DrawAndStep).l	| 002064
 	bcc.w	loc_002074	| 00206A
 	move.l	#loc_002076,(a4)	| 00206E
 loc_002074:
@@ -1814,42 +1843,43 @@ loc_00208C:
 	beq.w	loc_002104	| 002098
 	moveq	#0x0,d6	| 00209C
 	moveq	#0x10,d7	| 00209E
-	jsr	(sub_00A6A8).l	| 0020A0
+	jsr	(Collision_WithGround).l	| 0020A0
 	bcs.w	loc_002104	| 0020A6
 	moveq	#0x0,d6	| 0020AA
 	moveq	#-0x10,d7	| 0020AC
-	jsr	(sub_00A6A8).l	| 0020AE
+	jsr	(Collision_WithGround).l	| 0020AE
 	bcs.w	loc_002104	| 0020B4
-	jsr	(sub_00A44E).l	| 0020B8
+	jsr	(Object_CheckOffscreen).l	| 0020B8
 	bcs.w	loc_002104	| 0020BE
-	jsr	(sub_00B43E).l	| 0020C2
-	cmpi.w	#0x1,(ram_107DF6-A5_BASE,a5)	| 0020C8
+	jsr	(Sprite_Queue).l	| 0020C2
+	cmpi.w	#0x1,(Stage_Number-A5_BASE,a5)	| 0020C8
 	bne.w	loc_002102	| 0020CE
 	cmpi.w	#0x138,0x14(a4)	| 0020D2
 	bcc.w	loc_002102	| 0020D8
 	cmpi.w	#0x128,0x14(a4)	| 0020DC
 	bcs.w	loc_002102	| 0020E2
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 0020E6
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 0020E6
 	andi.w	#0x3,(a7)+	| 0020EA
 	bne.w	loc_002102	| 0020EE
 	movea.l	#loc_01A4C2,a0	| 0020F2
 	move.w	#0xFFF0,d0	| 0020F8
-	jsr	(sub_00B342).l	| 0020FC
+	jsr	(Object_CreateAtSelf).l	| 0020FC
 loc_002102:
 	rts	| 002102
 loc_002104:
 	move.w	#0x0,0x20(a4)	| 002104
 	move.w	#0x0,0x22(a4)	| 00210A
 	movea.l	#0x288AC,a0	| 002110
-	jsr	(sub_00AA10).l	| 002116
+	jsr	(Anim_Start).l	| 002116
 	move.l	#0x2122,(a4)	| 00211C
 	movea.l	0x60(a4),a0	| 002122
-	jsr	(sub_00AAA8).l	| 002126
+	jsr	(Anim_DrawAndStep).l	| 002126
 	bcc.w	loc_002136	| 00212C
-	jsr	(loc_00B3EE).l	| 002130
+	jsr	(Object_Delete).l	| 002130
 loc_002136:
 	rts	| 002136
-loc_002138:
+| PlayerBomb [I] object: weapon of the item $91A2, falls up or down and runs along the ground
+PlayerBomb:
 	movea.l	0x28(a4),a0	| 002138
 	move.w	0x1A(a0),0x1A(a4)	| 00213C
 	move.w	#0xFFFF,0x18(a4)	| 002142
@@ -1858,27 +1888,27 @@ loc_002138:
 	move.l	#0x288D0,0x1C(a4)	| 002156
 	move.w	#0x1,0x22(a4)	| 00215E
 	move.w	#0x1,0x20(a4)	| 002164
-	jsr	(sub_00A93E).l	| 00216A
+	jsr	(Object_CopyParentPos).l	| 00216A
 	move.l	#loc_018000,0x38(a4)	| 002170
 	move.l	#0x0,0x3C(a4)	| 002178
 	movea.l	#0x288A0,a0	| 002180
-	jsr	(sub_00AA10).l	| 002186
+	jsr	(Anim_Start).l	| 002186
 	move.l	#0x2192,(a4)	| 00218C
 	tst.w	0x20(a4)	| 002192
 	beq.w	loc_002224	| 002196
 	moveq	#0x0,d0	| 00219A
 	moveq	#0x0,d1	| 00219C
-	jsr	(sub_00A6A8).l	| 00219E
+	jsr	(Collision_WithGround).l	| 00219E
 	bcs.w	loc_002224	| 0021A4
-	jsr	(sub_00A492).l	| 0021A8
-	jsr	(sub_00A950).l	| 0021AE
-	jsr	(sub_00A95A).l	| 0021B4
+	jsr	(Object_ScrollLayer1).l	| 0021A8
+	jsr	(Object_MoveX).l	| 0021AE
+	jsr	(Object_MoveY).l	| 0021B4
 	move.l	0x50(a4),d0	| 0021BA
 	add.l	d0,0x3C(a4)	| 0021BE
-	jsr	(sub_00A44E).l	| 0021C2
+	jsr	(Object_CheckOffscreen).l	| 0021C2
 	bcs.w	loc_0023E4	| 0021C8
 	movea.l	0x54(a4),a0	| 0021CC
-	jsr	(sub_00AAA8).l	| 0021D0
+	jsr	(Anim_DrawAndStep).l	| 0021D0
 	bcc.w	loc_0021E0	| 0021D6
 	move.l	#loc_0021E2,(a4)	| 0021DA
 loc_0021E0:
@@ -1888,16 +1918,16 @@ loc_0021E2:
 	beq.w	loc_002224	| 0021E6
 	moveq	#0x0,d0	| 0021EA
 	moveq	#0x0,d1	| 0021EC
-	jsr	(sub_00A6A8).l	| 0021EE
+	jsr	(Collision_WithGround).l	| 0021EE
 	bcs.w	loc_002224	| 0021F4
-	jsr	(sub_00A492).l	| 0021F8
-	jsr	(sub_00A950).l	| 0021FE
-	jsr	(sub_00A95A).l	| 002204
+	jsr	(Object_ScrollLayer1).l	| 0021F8
+	jsr	(Object_MoveX).l	| 0021FE
+	jsr	(Object_MoveY).l	| 002204
 	move.l	0x50(a4),d0	| 00220A
 	add.l	d0,0x3C(a4)	| 00220E
-	jsr	(sub_00A44E).l	| 002212
+	jsr	(Object_CheckOffscreen).l	| 002212
 	bcs.w	loc_0023E4	| 002218
-	jsr	(sub_00B43E).l	| 00221C
+	jsr	(Sprite_Queue).l	| 00221C
 	rts	| 002222
 loc_002224:
 	move.w	#0x0,0x40(a4)	| 002224
@@ -1913,7 +1943,7 @@ loc_002224:
 loc_002248:
 	movea.l	#loc_00236A,a0	| 002248
 	move.w	#0x2,d0	| 00224E
-	jsr	(sub_00B342).l	| 002252
+	jsr	(Object_CreateAtSelf).l	| 002252
 	bcs.w	loc_00235A	| 002258
 	move.l	0x28(a4),0x28(a1)	| 00225C
 	movea.l	0x28(a4),a0	| 002262
@@ -1924,11 +1954,11 @@ loc_002248:
 	move.w	#0x1B00,0x1A(a1)	| 00227C
 	move.w	#0xFFFF,0x18(a1)	| 002282
 	move.w	#0x1008,0xA(a1)	| 002288
-	tst.w	(ram_107DF6-A5_BASE,a5)	| 00228E
+	tst.w	(Stage_Number-A5_BASE,a5)	| 00228E
 	bne.w	loc_00229C	| 002292
 	move.w	#0xC000,0xA(a1)	| 002296
 loc_00229C:
-	cmpi.w	#0x4,(ram_107DF6-A5_BASE,a5)	| 00229C
+	cmpi.w	#0x4,(Stage_Number-A5_BASE,a5)	| 00229C
 	bne.w	loc_0022AC	| 0022A2
 	move.w	#0xC000,0xA(a1)	| 0022A6
 loc_0022AC:
@@ -1950,15 +1980,15 @@ loc_0022E4:
 	movea.l	0x58(a4),a1	| 0022F2
 	move.l	0x4(a1),d6	| 0022F6
 	move.l	0x8(a1),d7	| 0022FA
-	jsr	(sub_00A6A8).l	| 0022FE
+	jsr	(Collision_WithGround).l	| 0022FE
 	bcc.w	loc_002336	| 002304
 	move.l	0xC(a1),d6	| 002308
 	move.l	0x10(a1),d7	| 00230C
-	jsr	(sub_00A6A8).l	| 002310
+	jsr	(Collision_WithGround).l	| 002310
 	bcs.w	loc_002358	| 002316
 	move.l	0x14(a1),d6	| 00231A
 	move.l	0x18(a1),d7	| 00231E
-	jsr	(sub_00A6A8).l	| 002322
+	jsr	(Collision_WithGround).l	| 002322
 	bcs.w	loc_002358	| 002328
 	addi.w	#0x20,0x10(a4)	| 00232C
 	bra.w	loc_002342	| 002332
@@ -1971,18 +2001,18 @@ loc_002342:
 	dbra	d5,loc_002248	| 002344
 	movea.l	0x28(a4),a0	| 002348
 	subq.w	#0x1,0x58(a0)	| 00234C
-	jsr	(loc_00B3EE).l	| 002350
+	jsr	(Object_Delete).l	| 002350
 	rts	| 002356
 loc_002358:
 	move.l	(a7)+,d5	| 002358
 loc_00235A:
 	movea.l	0x28(a4),a0	| 00235A
 	subq.w	#0x1,0x58(a0)	| 00235E
-	jsr	(loc_00B3EE).l	| 002362
+	jsr	(Object_Delete).l	| 002362
 	rts	| 002368
 loc_00236A:
-	jsr	(sub_00A492).l	| 00236A
-	jsr	(sub_00A44E).l	| 002370
+	jsr	(Object_ScrollLayer1).l	| 00236A
+	jsr	(Object_CheckOffscreen).l	| 002370
 	bcs.w	loc_0023E4	| 002376
 	tst.w	0x44(a4)	| 00237A
 	beq.w	loc_002388	| 00237E
@@ -1992,12 +2022,12 @@ loc_002388:
 	move.w	#0xD5,d0	| 002388
 	move.w	#0xD6,d1	| 00238C
 	move.w	#0xD7,d2	| 002390
-	jsr	(sub_0363A2).l	| 002394
+	jsr	(Sound_QueueByX).l	| 002394
 	move.l	#0x23A0,(a4)	| 00239A
 	move.w	#0x1,0x20(a4)	| 0023A0
 	move.w	#0x1,0x22(a4)	| 0023A6
-	jsr	(sub_00A492).l	| 0023AC
-	jsr	(sub_00A44E).l	| 0023B2
+	jsr	(Object_ScrollLayer1).l	| 0023AC
+	jsr	(Object_CheckOffscreen).l	| 0023B2
 	bcs.w	loc_0023E4	| 0023B8
 	move.w	0x70(a4),d0	| 0023BC
 	lsl.w	#0x2,d0	| 0023C0
@@ -2006,13 +2036,13 @@ loc_002388:
 	cmpi.l	#0xFFFFFFFF,d0	| 0023CA
 	beq.w	loc_0023E4	| 0023D0
 	move.l	d0,0xC(a4)	| 0023D4
-	jsr	(sub_00B43E).l	| 0023D8
+	jsr	(Sprite_Queue).l	| 0023D8
 	addq.w	#0x1,0x70(a4)	| 0023DE
 	rts	| 0023E2
 loc_0023E4:
 	movea.l	0x28(a4),a0	| 0023E4
 	subq.w	#0x1,0x58(a0)	| 0023E8
-	jsr	(loc_00B3EE).l	| 0023EC
+	jsr	(Object_Delete).l	| 0023EC
 	rts	| 0023F2
 loc_0023F4:
 	move.w	#0x3000,0x1A(a4)	| 0023F4
@@ -2028,12 +2058,12 @@ loc_0023F4:
 	move.w	#0x0,0x42(a4)	| 00242E
 loc_002434:
 	move.l	#0x2434,(a4)	| 002434
-	cmpi.w	#0x7D0,(ram_105394-A5_BASE,a5)	| 00243A
+	cmpi.w	#0x7D0,(Scroll1_X-A5_BASE,a5)	| 00243A
 	bcs.w	loc_00244C	| 002440
-	jsr	(loc_00B3EE).l	| 002444
+	jsr	(Object_Delete).l	| 002444
 	rts	| 00244A
 loc_00244C:
-	jsr	(sub_00A4B6).l	| 00244C
+	jsr	(Object_ScrollLayer3).l	| 00244C
 	move.b	0x40(a4),d0	| 002452
 	btst.b	#0x7,d0	| 002456
 	beq.w	loc_002466	| 00245A
@@ -2048,19 +2078,19 @@ loc_002466:
 	move.l	(a0,d0.w),0xC(a4)	| 00247E
 	tst.w	0x42(a4)	| 002484
 	bne.w	loc_0024A0	| 002488
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 00248C
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 00248C
 	andi.w	#0x1,(a7)+	| 002490
 	bne.w	loc_0024B2	| 002494
-	jsr	(sub_00B43E).l	| 002498
+	jsr	(Sprite_Queue).l	| 002498
 	rts	| 00249E
 loc_0024A0:
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 0024A0
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 0024A0
 	andi.w	#0x1,(a7)+	| 0024A4
 	beq.w	loc_0024B2	| 0024A8
-	jsr	(sub_00B43E).l	| 0024AC
+	jsr	(Sprite_Queue).l	| 0024AC
 loc_0024B2:
 	rts	| 0024B2
-	move.l	(ram_1063AC-A5_BASE,a5),d0	| 0024B4
+	move.l	(Scroll2_Y-A5_BASE,a5),d0	| 0024B4
 	add.l	d0,0x14(a4)	| 0024B8
 	move.w	#0x5100,0x1A(a4)	| 0024BC
 	move.w	#0xFFFF,0x18(a4)	| 0024C2
@@ -2068,7 +2098,7 @@ loc_0024B2:
 	move.l	#0x2504,(a4)	| 0024CE
 	move.w	#0xFFFF,0x60(a4)	| 0024D4
 	bra.w	loc_002504	| 0024DA
-	move.l	(ram_1063AC-A5_BASE,a5),d0	| 0024DE
+	move.l	(Scroll2_Y-A5_BASE,a5),d0	| 0024DE
 	add.l	d0,0x14(a4)	| 0024E2
 	move.w	#0x5100,0x1A(a4)	| 0024E6
 	move.w	#0xFFFF,0x18(a4)	| 0024EC
@@ -2077,9 +2107,9 @@ loc_0024B2:
 	move.l	#0x2504,(a4)	| 0024FE
 loc_002504:
 	jsr	(sub_00A4A4).l	| 002504
-	cmpi.w	#0x7D0,(ram_105394-A5_BASE,a5)	| 00250A
+	cmpi.w	#0x7D0,(Scroll1_X-A5_BASE,a5)	| 00250A
 	bcs.w	loc_00251A	| 002510
-	jmp	(loc_00B3EE).l	| 002514
+	jmp	(Object_Delete).l	| 002514
 loc_00251A:
 	addq.w	#0x1,0x40(a4)	| 00251A
 	andi.w	#0x1F,0x40(a4)	| 00251E
@@ -2089,92 +2119,95 @@ loc_00251A:
 	move.l	(a0,d0.w),0xC(a4)	| 002530
 	tst.w	0x60(a4)	| 002536
 	beq.w	loc_002552	| 00253A
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 00253E
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 00253E
 	andi.w	#0x1,(a7)+	| 002542
 	bne.w	loc_002550	| 002546
-	jsr	(sub_00B43E).l	| 00254A
+	jsr	(Sprite_Queue).l	| 00254A
 loc_002550:
 	rts	| 002550
 loc_002552:
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 002552
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 002552
 	andi.w	#0x1,(a7)+	| 002556
 	beq.b	loc_002550	| 00255A
-	jsr	(sub_00B43E).l	| 00255C
+	jsr	(Sprite_Queue).l	| 00255C
 	rts	| 002562
-loc_002564:
-	tst.w	(ram_104102).l	| 002564
-	bne.b	loc_002564	| 00256A
+| Main_Loop [C] one turn per frame: waits for the vertical blank, sound, pads, players, scroll, sprites, then the objects
+Main_Loop:
+	tst.w	(Frame_WaitFlag).l	| 002564
+	bne.b	Main_Loop	| 00256A
 	lea.l	(ram_108000).l,a5	| 00256C
-	jsr	(sub_00BF1E).l	| 002572
-	move.b	(BIOS_P1CURRENT).l,(ram_108034).l	| 002578
-	move.b	(BIOS_P1CHANGE).l,(ram_108036).l	| 002582
-	move.b	(BIOS_P2CURRENT).l,(ram_108035).l	| 00258C
-	move.b	(BIOS_P2CHANGE).l,(ram_108037).l	| 002596
-	jsr	(sub_00C0AC).l	| 0025A0
-	jsr	(sub_0086B6).l	| 0025A6
-	jsr	(sub_00265C,pc)	| 0025AC
+	jsr	(Sound_Update).l	| 002572
+	move.b	(BIOS_P1CURRENT).l,(Pad1_Current).l	| 002578
+	move.b	(BIOS_P1CHANGE).l,(Pad1_Pressed).l	| 002582
+	move.b	(BIOS_P2CURRENT).l,(Pad2_Current).l	| 00258C
+	move.b	(BIOS_P2CHANGE).l,(Pad2_Pressed).l	| 002596
+	jsr	(Credits_Draw).l	| 0025A0
+	jsr	(Players_CheckStart).l	| 0025A6
+	jsr	(Pause_Update,pc)	| 0025AC
 	nop	| 0025B0
-	btst.b	#0x5,(ram_108029-A5_BASE,a5)	| 0025B2
+	btst.b	#0x5,(Players_Flags-A5_BASE,a5)	| 0025B2
 	bne.w	loc_002652	| 0025B8
-	addq.w	#0x1,(ram_107DD4).l	| 0025BC
-	jsr	(sub_0007DC).l	| 0025C2
-	jsr	(sub_00B5F6).l	| 0025C8
-	jsr	(sub_00B562).l	| 0025CE
-loc_0025D4:
-	lea.l	(ram_104104-A5_BASE,a5),a4	| 0025D4
+	addq.w	#0x1,(Frame_Counter).l	| 0025BC
+	jsr	(Scroll_Update).l	| 0025C2
+	jsr	(Sprite_DrawList).l	| 0025C8
+	jsr	(Sprite_ClearList).l	| 0025CE
+| Main_RunState [C] runs the routine of the game state ($104104) again until the objects are set up, then both players and the list of objects
+Main_RunState:
+	lea.l	(GameState-A5_BASE,a5),a4	| 0025D4
 	movea.l	(a4),a1	| 0025D8
 	jsr	(a1)	| 0025DA
-	btst.b	#0x2,(ram_108027-A5_BASE,a5)	| 0025DC
-	beq.b	loc_0025D4	| 0025E2
-	btst.b	#0x3,(ram_108028-A5_BASE,a5)	| 0025E4
+	btst.b	#0x2,(Game_Flags-A5_BASE,a5)	| 0025DC
+	beq.b	Main_RunState	| 0025E2
+	btst.b	#0x3,(Play_Flags-A5_BASE,a5)	| 0025E4
 	beq.w	loc_002644	| 0025EA
-	lea.l	(ram_104204-A5_BASE,a5),a4	| 0025EE
+	lea.l	(Player1_Object-A5_BASE,a5),a4	| 0025EE
 	movea.l	(a4),a1	| 0025F2
 	jsr	(a1)	| 0025F4
-	lea.l	(ram_104284-A5_BASE,a5),a4	| 0025F6
+	lea.l	(Player2_Object-A5_BASE,a5),a4	| 0025F6
 	movea.l	(a4),a1	| 0025FA
 	jsr	(a1)	| 0025FC
-	move.b	#0x0,(ram_108023-A5_BASE,a5)	| 0025FE
+	move.b	#0x0,(Object_RunCount-A5_BASE,a5)	| 0025FE
 	movea.l	#0x100000,a4	| 002604
 loc_00260A:
 	movea.l	(a4),a0	| 00260A
 	jsr	(a0)	| 00260C
-	btst.b	#0x6,(ram_108028-A5_BASE,a5)	| 00260E
+	btst.b	#0x6,(Play_Flags-A5_BASE,a5)	| 00260E
 	beq.w	loc_002632	| 002614
 	cmpi.w	#0x1,0x8(a4)	| 002618
 	beq.w	loc_002632	| 00261E
 	cmpi.w	#0xFFFF,0x8(a4)	| 002622
 	beq.w	loc_002632	| 002628
-	jsr	(loc_00B3EE).l	| 00262C
+	jsr	(Object_Delete).l	| 00262C
 loc_002632:
-	addq.b	#0x1,(ram_108023-A5_BASE,a5)	| 002632
+	addq.b	#0x1,(Object_RunCount-A5_BASE,a5)	| 002632
 	move.l	#0x100000,d0	| 002636
 	move.w	0x4(a4),d0	| 00263C
 	movea.l	d0,a4	| 002640
 	bpl.b	loc_00260A	| 002642
 loc_002644:
 	move.b	#0xFF,(REG_NOSHADOW).l	| 002644
-	jsr	(sub_00BA76).l	| 00264C
+	jsr	(Palette_UpdateSlots).l	| 00264C
 loc_002652:
-	move.w	#0xFFFF,(ram_104102-A5_BASE,a5)	| 002652
-	jmp	(loc_002564,pc)	| 002658
-sub_00265C:
-	movea.l	#ram_104314,a4	| 00265C
-	btst.b	#0x2,(ram_108028-A5_BASE,a5)	| 002662
+	move.w	#0xFFFF,(Frame_WaitFlag-A5_BASE,a5)	| 002652
+	jmp	(Main_Loop,pc)	| 002658
+| Pause_Update [C] shows PAUSE in fix text and plays command $67, or clears the text
+Pause_Update:
+	movea.l	#Pause_Object,a4	| 00265C
+	btst.b	#0x2,(Play_Flags-A5_BASE,a5)	| 002662
 	beq.w	loc_0026C6	| 002668
-	btst.b	#0x5,(ram_108029-A5_BASE,a5)	| 00266C
+	btst.b	#0x5,(Players_Flags-A5_BASE,a5)	| 00266C
 	beq.w	loc_0026A8	| 002672
 	tst.w	0x42(a4)	| 002676
 	bne.w	loc_002688	| 00267A
 	move.w	#0x67,d0	| 00267E
-	jsr	(sub_00BECA).l	| 002682
+	jsr	(Sound_Queue).l	| 002682
 loc_002688:
 	move.w	#0xFFFF,0x42(a4)	| 002688
 	movea.l	#0x2800,a0	| 00268E
 	move.w	#0x12,d0	| 002694
 	move.w	#0x8,d1	| 002698
 	move.w	#0xF500,d5	| 00269C
-	jsr	(sub_00A3AA).l	| 0026A0
+	jsr	(Text_DrawAt).l	| 0026A0
 	rts	| 0026A6
 loc_0026A8:
 	move.w	#0x0,0x42(a4)	| 0026A8
@@ -2182,16 +2215,18 @@ loc_0026A8:
 	move.w	#0x12,d0	| 0026B4
 	move.w	#0x8,d1	| 0026B8
 	move.w	#0xF500,d5	| 0026BC
-	jsr	(sub_00A3AA).l	| 0026C0
+	jsr	(Text_DrawAt).l	| 0026C0
 loc_0026C6:
 	rts	| 0026C6
-	jsr	(sub_002782,pc)	| 0026C8
+| SoundTest_Main [I] unused developer sound test: a four digit sound code
+SoundTest_Main:
+	jsr	(SoundTest_Draw,pc)	| 0026C8
 	nop	| 0026CC
 	addq.w	#0x1,0x60(a4)	| 0026CE
 	movea.l	#0x280C,a0	| 0026D2
 	move.w	#0x7,d6	| 0026D8
 loc_0026DC:
-	btst.l	d6,(ram_108036).l	| 0026DC
+	btst.l	d6,(Pad1_Pressed).l	| 0026DC
 	beq.w	loc_0026F2	| 0026E2
 	move.w	d6,d0	| 0026E6
 	lsl.w	#0x2,d0	| 0026E8
@@ -2202,25 +2237,30 @@ loc_0026F2:
 	dbra	d6,loc_0026DC	| 0026F2
 loc_0026F6:
 	rts	| 0026F6
-loc_0026F8:
+| SoundTest_DigitUp [I] button up: digit plus one
+SoundTest_DigitUp:
 	move.w	0x54(a4),d0	| 0026F8
 	addq.b	#0x1,0x50(a4,d0.w)	| 0026FC
 	andi.b	#0xF,0x50(a4,d0.w)	| 002700
 	rts	| 002706
-loc_002708:
+| SoundTest_DigitDown [I] button down: digit minus one
+SoundTest_DigitDown:
 	move.w	0x54(a4),d0	| 002708
 	subq.b	#0x1,0x50(a4,d0.w)	| 00270C
 	andi.b	#0xF,0x50(a4,d0.w)	| 002710
 	rts	| 002716
-loc_002718:
+| SoundTest_PrevDigit [I] button left: other digit
+SoundTest_PrevDigit:
 	subq.w	#0x1,0x54(a4)	| 002718
 	andi.w	#0x3,0x54(a4)	| 00271C
 	rts	| 002722
-loc_002724:
+| SoundTest_NextDigit [I] button right: other digit
+SoundTest_NextDigit:
 	addq.w	#0x1,0x54(a4)	| 002724
 	andi.w	#0x3,0x54(a4)	| 002728
 	rts	| 00272E
-loc_002730:
+| SoundTest_SendCode [I] button B: sends the four digits to Sound_Queue
+SoundTest_SendCode:
 	moveq	#0x0,d0	| 002730
 	moveq	#0x0,d1	| 002732
 	moveq	#0x0,d2	| 002734
@@ -2236,9 +2276,10 @@ loc_002730:
 	or.w	d1,d0	| 002750
 	or.w	d2,d0	| 002752
 	or.w	d3,d0	| 002754
-	jsr	(sub_00BECA).l	| 002756
+	jsr	(Sound_Queue).l	| 002756
 	rts	| 00275C
-loc_00275E:
+| SoundTest_LoadPreset [I] button D: loads one of four codes from $282C
+SoundTest_LoadPreset:
 	move.w	0x56(a4),d0	| 00275E
 	lsl.w	#0x1,d0	| 002762
 	movea.l	#0x282C,a0	| 002764
@@ -2247,13 +2288,14 @@ loc_00275E:
 	addq.w	#0x1,0x56(a4)	| 002776
 	andi.w	#0x3,0x56(a4)	| 00277A
 	rts	| 002780
-sub_002782:
+| SoundTest_Draw [I] SOUND TEST and its digits
+SoundTest_Draw:
 	move.w	#0xFFFF,0x40(a4)	| 002782
 	movea.l	#0x27EA,a0	| 002788
 	move.w	#0x10,d0	| 00278E
 	move.w	#0x8,d1	| 002792
 	move.w	#0xF500,d5	| 002796
-	jsr	(sub_00A3AA).l	| 00279A
+	jsr	(Text_DrawAt).l	| 00279A
 	move.w	#0x3,d6	| 0027A0
 	move.w	#0x16,d2	| 0027A4
 loc_0027A8:
@@ -2272,7 +2314,7 @@ loc_0027A8:
 	bne.w	loc_0027DC	| 0027D4
 	move.w	#0x500,d5	| 0027D8
 loc_0027DC:
-	jsr	(sub_00A3AA).l	| 0027DC
+	jsr	(Text_DrawAt).l	| 0027DC
 	subq.w	#0x1,d2	| 0027E2
 	dbra	d6,loc_0027A8	| 0027E4
 	rts	| 0027E8
@@ -2281,83 +2323,88 @@ loc_0027DC:
 	.ascii	"PAUSE"
 	dc.b	0xFF,0x20,0x20,0x20,0x20,0x20,0xFF
 tbl_00280C:
-	dc.l	loc_0026F8
-	dc.l	loc_002708
-	dc.l	loc_002718
-	dc.l	loc_002724
+	dc.l	SoundTest_DigitUp
+	dc.l	SoundTest_DigitDown
+	dc.l	SoundTest_PrevDigit
+	dc.l	SoundTest_NextDigit
 	dc.l	loc_0026F6
-	dc.l	loc_002730
+	dc.l	SoundTest_SendCode
 	dc.l	loc_0026F6
-	dc.l	loc_00275E
+	dc.l	SoundTest_LoadPreset
 	dc.b	0x00,0x00,0x01,0x04,0x01,0x08,0x01,0x09
-loc_002834:
+| Object_ListHead [C] empty routine of the first object of the list
+Object_ListHead:
 	rts	| 002834
-loc_002836:
-	btst.b	#0x2,(ram_108028-A5_BASE,a5)	| 002836
+| Object_SpawnFromStage [C] second object of the list: creates the objects of the stage when the scroll reaches their place
+Object_SpawnFromStage:
+	btst.b	#0x2,(Play_Flags-A5_BASE,a5)	| 002836
 	beq.w	loc_0028BE	| 00283C
-	movea.l	#ram_104104,a0	| 002840
+	movea.l	#GameState,a0	| 002840
 	movea.l	0x48(a0),a6	| 002846
-	move.w	(ram_107DDC-A5_BASE,a5),d2	| 00284A
+	move.w	(Stage_ObjectIndex-A5_BASE,a5),d2	| 00284A
 	lsl.w	#0x4,d2	| 00284E
 	cmpi.l	#0xFFFFFFFF,(a6,d2.w)	| 002850
 	beq.w	loc_0028BE	| 002858
 	move.w	0x4(a6,d2.w),d3	| 00285C
-	move.w	(ram_105394-A5_BASE,a5),d6	| 002860
+	move.w	(Scroll1_X-A5_BASE,a5),d6	| 002860
 	sub.w	d6,d3	| 002864
 	bcc.w	loc_0028BE	| 002866
 	movea.l	(a6,d2.w),a0	| 00286A
 	move.w	0xA(a6,d2.w),d0	| 00286E
-	jsr	(sub_00B362).l	| 002872
+	jsr	(Object_Create).l	| 002872
 	bcs.w	loc_0028BE	| 002878
 	move.l	#0x0,0x10(a1)	| 00287C
 	move.l	#0x0,0x14(a1)	| 002884
 	move.w	0x6(a6,d2.w),0x10(a1)	| 00288C
 	add.w	d3,0x10(a1)	| 002892
-	move.w	(ram_105398-A5_BASE,a5),d3	| 002896
+	move.w	(Scroll1_DeltaX-A5_BASE,a5),d3	| 002896
 	add.w	d3,0x10(a1)	| 00289A
 	move.w	0x8(a6,d2.w),0x14(a1)	| 00289E
 	move.b	0xC(a6,d2.w),0x26(a1)	| 0028A4
 	move.b	0xD(a6,d2.w),0x27(a1)	| 0028AA
 	move.w	0xE(a6,d2.w),0x22(a1)	| 0028B0
-	addq.w	#0x1,(ram_107DDC-A5_BASE,a5)	| 0028B6
-	bra.w	loc_002836	| 0028BA
+	addq.w	#0x1,(Stage_ObjectIndex-A5_BASE,a5)	| 0028B6
+	bra.w	Object_SpawnFromStage	| 0028BA
 loc_0028BE:
 	rts	| 0028BE
 	dc.b	0x00,0x05,0x00,0x02
-loc_0028C4:
+| State_DemoOpen [C] game state: palettes, then State_AttractLogo
+State_DemoOpen:
 	movea.l	#0x4DCDC,a0	| 0028C4
-	jsr	(sub_00366E,pc)	| 0028CA
+	jsr	(Palette_RequestCopy,pc)	| 0028CA
 	nop	| 0028CE
 	move.l	a4,-(a7)	| 0028D0
-	movea.l	#ram_104104,a4	| 0028D2
-	move.l	#loc_00C142,(a4)	| 0028D8
+	movea.l	#GameState,a4	| 0028D2
+	move.l	#State_AttractLogo,(a4)	| 0028D8
 	movea.l	(a7)+,a4	| 0028DE
 	rts	| 0028E0
-loc_0028E2:
+| State_TitleOpen [C] game state: palettes, then State_TitleSetup
+State_TitleOpen:
 	movea.l	#0x4DCDC,a0	| 0028E2
-	jsr	(sub_00366E,pc)	| 0028E8
+	jsr	(Palette_RequestCopy,pc)	| 0028E8
 	nop	| 0028EC
 	move.l	a4,-(a7)	| 0028EE
-	movea.l	#ram_104104,a4	| 0028F0
-	move.l	#loc_008D72,(a4)	| 0028F6
+	movea.l	#GameState,a4	| 0028F0
+	move.l	#State_TitleSetup,(a4)	| 0028F6
 	movea.l	(a7)+,a4	| 0028FC
 	rts	| 0028FE
-loc_002900:
-	bclr.b	#0x0,(ram_10870E-A5_BASE,a5)	| 002900
-	bclr.b	#0x5,(ram_108027-A5_BASE,a5)	| 002906
+| State_OptionSetup [C] game state: option screen (AES), clears the seven choices of which three are shown
+State_OptionSetup:
+	bclr.b	#0x0,(Sound_Flags-A5_BASE,a5)	| 002900
+	bclr.b	#0x5,(Game_Flags-A5_BASE,a5)	| 002906
 	move.w	#0x4,d0	| 00290C
-	jsr	(sub_00BECA).l	| 002910
+	jsr	(Sound_Queue).l	| 002910
 	move.w	#0xE,d1	| 002916
 	move.w	#0xE,d2	| 00291A
-	jsr	(sub_00BCF0).l	| 00291E
-	btst.b	#0x7,(ram_108028-A5_BASE,a5)	| 002924
-	bne.w	loc_003542	| 00292A
-	bclr.b	#0x2,(ram_108028-A5_BASE,a5)	| 00292E
+	jsr	(Palette_LoadSlot).l	| 00291E
+	btst.b	#0x7,(Play_Flags-A5_BASE,a5)	| 002924
+	bne.w	State_ReadySetup	| 00292A
+	bclr.b	#0x2,(Play_Flags-A5_BASE,a5)	| 00292E
 	movea.w	#0x7002,a0	| 002934
 	move.w	#0xFF,d0	| 002938
 	move.w	#0x26,d1	| 00293C
 	move.w	#0x1B,d2	| 002940
-	jsr	(sub_00B828).l	| 002944
+	jsr	(Fix_Fill).l	| 002944
 	move.w	#0x0,0x40(a4)	| 00294A
 	move.w	#0x1,0x42(a4)	| 002950
 	move.w	#0x1,0x44(a4)	| 002956
@@ -2367,55 +2414,57 @@ loc_002900:
 	move.w	#0x0,0x4C(a4)	| 00296E
 	move.w	#0x0,0x4E(a4)	| 002974
 	move.l	a4,-(a7)	| 00297A
-	movea.l	#ram_104104,a4	| 00297C
-	move.l	#loc_00298C,(a4)	| 002982
+	movea.l	#GameState,a4	| 00297C
+	move.l	#State_OptionRun,(a4)	| 002982
 	movea.l	(a7)+,a4	| 002988
 	rts	| 00298A
-loc_00298C:
+| State_OptionRun [C] game state: option screen; the next frames enter at $29E0
+State_OptionRun:
 	move.w	#0x7,d0	| 00298C
-	jsr	(sub_00BECA).l	| 002990
+	jsr	(Sound_Queue).l	| 002990
 	move.w	#0xE,d0	| 002996
 	move.w	#0xE,d2	| 00299A
 	move.w	#0x3,d1	| 00299E
-	jsr	(sub_00BE42).l	| 0029A2
+	jsr	(Palette_Cycle).l	| 0029A2
 	movea.l	#0x2F3C8,a0	| 0029A8
 	move.w	#0x6,d0	| 0029AE
 	move.w	#0x6,d1	| 0029B2
 	move.w	#0xEB00,d5	| 0029B6
-	jsr	(sub_01CD98).l	| 0029BA
+	jsr	(Text_DrawLarge).l	| 0029BA
 	movea.l	#0x2F5E4,a0	| 0029C0
 	move.w	#0xEC00,d5	| 0029C6
-	jsr	(sub_036432).l	| 0029CA
+	jsr	(Text_Draw).l	| 0029CA
 	move.l	a4,-(a7)	| 0029D0
-	movea.l	#ram_104104,a4	| 0029D2
+	movea.l	#GameState,a4	| 0029D2
 	move.l	#0x29E0,(a4)	| 0029D8
 	movea.l	(a7)+,a4	| 0029DE
 	movea.l	#0x2F3D7,a0	| 0029E0
 	movea.l	#0x2F66E,a1	| 0029E6
 	move.w	#0x0,d0	| 0029EC
-	jsr	(sub_002B7E,pc)	| 0029F0
+	jsr	(Option_DrawLine,pc)	| 0029F0
 	nop	| 0029F4
 	movea.l	#0x2F3E0,a0	| 0029F6
 	movea.l	#0x2F67E,a1	| 0029FC
 	move.w	#0x1,d0	| 002A02
-	jsr	(sub_002B7E,pc)	| 002A06
+	jsr	(Option_DrawLine,pc)	| 002A06
 	nop	| 002A0A
 	movea.l	#0x2F3EC,a0	| 002A0C
 	movea.l	#0x2F68E,a1	| 002A12
 	move.w	#0x2,d0	| 002A18
-	jsr	(sub_002B7E,pc)	| 002A1C
+	jsr	(Option_DrawLine,pc)	| 002A1C
 	nop	| 002A20
-	jsr	(sub_002A2A,pc)	| 002A22
+	jsr	(Option_ReadPads,pc)	| 002A22
 	nop	| 002A26
 	rts	| 002A28
-sub_002A2A:
-	move.b	(ram_108036-A5_BASE,a5),d0	| 002A2A
-	move.b	(ram_108037-A5_BASE,a5),d1	| 002A2E
-	btst.b	#0x0,(ram_108025-A5_BASE,a5)	| 002A32
+| Option_ReadPads [C] cursor and values of the option screen; A keeps CONTINUE and leaves
+Option_ReadPads:
+	move.b	(Pad1_Pressed-A5_BASE,a5),d0	| 002A2A
+	move.b	(Pad2_Pressed-A5_BASE,a5),d1	| 002A2E
+	btst.b	#0x0,(Players_JoinFlags-A5_BASE,a5)	| 002A32
 	bne.w	loc_002A40	| 002A38
 	move.b	#0x0,d0	| 002A3C
 loc_002A40:
-	btst.b	#0x1,(ram_108025-A5_BASE,a5)	| 002A40
+	btst.b	#0x1,(Players_JoinFlags-A5_BASE,a5)	| 002A40
 	bne.w	loc_002A4E	| 002A46
 	move.b	#0x0,d1	| 002A4A
 loc_002A4E:
@@ -2432,7 +2481,7 @@ loc_002A4E:
 loc_002A70:
 	move.l	d0,-(a7)	| 002A70
 	move.w	#0x6A,d0	| 002A72
-	jsr	(sub_00BECA).l	| 002A76
+	jsr	(Sound_Queue).l	| 002A76
 	move.l	(a7)+,d0	| 002A7C
 	add.w	d1,0x40(a4)	| 002A7E
 	bmi.w	loc_002A9A	| 002A82
@@ -2453,7 +2502,7 @@ loc_002AA0:
 loc_002AB8:
 	move.l	d0,-(a7)	| 002AB8
 	move.w	#0x6A,d0	| 002ABA
-	jsr	(sub_00BECA).l	| 002ABE
+	jsr	(Sound_Queue).l	| 002ABE
 	move.l	(a7)+,d0	| 002AC4
 	move.w	0x40(a4),d4	| 002AC6
 	lsl.w	#0x1,d4	| 002ACA
@@ -2478,41 +2527,42 @@ loc_002AF6:
 	lsl.w	#0x1,d0	| 002B0E
 	movea.l	#0x2F654,a0	| 002B10
 	move.w	(a0,d0.w),d0	| 002B16
-	jsr	(sub_00BECA).l	| 002B1A
+	jsr	(Sound_Queue).l	| 002B1A
 	rts	| 002B20
 loc_002B22:
 	move.w	#0x20,d0	| 002B22
-	jsr	(sub_00BECA).l	| 002B26
+	jsr	(Sound_Queue).l	| 002B26
 	rts	| 002B2C
 loc_002B2E:
 	move.w	#0xE,d0	| 002B2E
-	jsr	(sub_00BD42).l	| 002B32
+	jsr	(Palette_FreeSlot).l	| 002B32
 	move.w	0x44(a4),d0	| 002B38
 	andi.w	#0xFF,d0	| 002B3C
-	move.b	d0,(ram_10802E-A5_BASE,a5)	| 002B40
-	move.b	d0,(ram_10802F-A5_BASE,a5)	| 002B44
+	move.b	d0,(Player1_Continues-A5_BASE,a5)	| 002B40
+	move.b	d0,(Player2_Continues-A5_BASE,a5)	| 002B44
 	move.w	#0x20,d0	| 002B48
-	jsr	(sub_00BECA).l	| 002B4C
+	jsr	(Sound_Queue).l	| 002B4C
 	move.l	a4,-(a7)	| 002B52
-	movea.l	#ram_104104,a4	| 002B54
-	move.l	#loc_01BDB0,(a4)	| 002B5A
+	movea.l	#GameState,a4	| 002B54
+	move.l	#State_ManualCheck,(a4)	| 002B5A
 	movea.l	(a7)+,a4	| 002B60
-	tst.b	(ram_10FD8F).l	| 002B62
+	tst.b	(SoftDip_HowToPlay).l	| 002B62
 	beq.w	loc_002B7C	| 002B68
 	move.l	a4,-(a7)	| 002B6C
-	movea.l	#ram_104104,a4	| 002B6E
-	move.l	#loc_003542,(a4)	| 002B74
+	movea.l	#GameState,a4	| 002B6E
+	move.l	#State_ReadySetup,(a4)	| 002B74
 	movea.l	(a7)+,a4	| 002B7A
 loc_002B7C:
 	rts	| 002B7C
-sub_002B7E:
+| Option_DrawLine [C] one line of the option screen: d0 line, a0 label, a1 values
+Option_DrawLine:
 	move.w	d0,d7	| 002B7E
 	move.w	#0xF500,d5	| 002B80
 	cmp.w	0x40(a4),d0	| 002B84
 	bne.w	loc_002B90	| 002B88
 	move.w	#0xEC00,d5	| 002B8C
 loc_002B90:
-	jsr	(sub_036432).l	| 002B90
+	jsr	(Text_Draw).l	| 002B90
 	lsl.w	#0x1,d7	| 002B96
 	move.w	0x42(a4,d7.w),d0	| 002B98
 	lsl.w	#0x2,d0	| 002B9C
@@ -2521,28 +2571,29 @@ loc_002B90:
 	beq.w	loc_002BB8	| 002BA6
 	movea.l	(a0,d0.w),a0	| 002BAA
 	move.w	#0xF500,d5	| 002BAE
-	jsr	(sub_036432).l	| 002BB2
+	jsr	(Text_Draw).l	| 002BB2
 loc_002BB8:
 	rts	| 002BB8
-loc_002BBA:
-	bset.b	#0x7,(ram_108028-A5_BASE,a5)	| 002BBA
+| State_StageLoad [C] game state: reads the record of the stage and of the area, fills the scroll maps
+State_StageLoad:
+	bset.b	#0x7,(Play_Flags-A5_BASE,a5)	| 002BBA
 	movea.w	#0x7002,a0	| 002BC0
 	move.w	#0xFF,d0	| 002BC4
 	move.w	#0x26,d1	| 002BC8
 	move.w	#0x1B,d2	| 002BCC
-	jsr	(sub_00B828).l	| 002BD0
+	jsr	(Fix_Fill).l	| 002BD0
 	move.w	#0x7,d0	| 002BD6
-	jsr	(sub_00BECA).l	| 002BDA
-	bclr.b	#0x6,(ram_108028-A5_BASE,a5)	| 002BE0
-	bclr.b	#0x5,(ram_108028-A5_BASE,a5)	| 002BE6
-	bclr.b	#0x4,(ram_108028-A5_BASE,a5)	| 002BEC
+	jsr	(Sound_Queue).l	| 002BDA
+	bclr.b	#0x6,(Play_Flags-A5_BASE,a5)	| 002BE0
+	bclr.b	#0x5,(Play_Flags-A5_BASE,a5)	| 002BE6
+	bclr.b	#0x4,(Play_Flags-A5_BASE,a5)	| 002BEC
 	move.b	#0x0,(ram_108026-A5_BASE,a5)	| 002BF2
-	move.b	#0x0,(ram_108022-A5_BASE,a5)	| 002BF8
-	move.w	(ram_107DF6-A5_BASE,a5),d0	| 002BFE
+	move.b	#0x0,(Scroll_StopFlags-A5_BASE,a5)	| 002BF8
+	move.w	(Stage_Number-A5_BASE,a5),d0	| 002BFE
 	lsl.w	#0x2,d0	| 002C02
 	movea.l	#0x37C3E,a0	| 002C04
 	movea.l	(a0,d0.w),a2	| 002C0A
-	move.w	(ram_107DF8-A5_BASE,a5),d0	| 002C0E
+	move.w	(Area_Number-A5_BASE,a5),d0	| 002C0E
 	lsl.w	#0x2,d0	| 002C12
 	movea.l	0x10(a2,d0.w),a3	| 002C14
 	move.l	a2,0x40(a4)	| 002C18
@@ -2554,69 +2605,70 @@ loc_002BBA:
 	move.w	d0,(REG_LSPCMODE).l	| 002C34
 	move.l	(a3),0x48(a4)	| 002C3A
 	move.l	0x20(a3),0x4C(a4)	| 002C3E
-	move.l	0x8(a3),(ram_105394-A5_BASE,a5)	| 002C44
-	move.l	0x8(a3),(ram_10539A-A5_BASE,a5)	| 002C4A
-	move.l	0xC(a3),(ram_10539C-A5_BASE,a5)	| 002C50
-	move.l	0xC(a3),(ram_1053A2-A5_BASE,a5)	| 002C56
-	move.l	0x10(a3),(ram_1063A4-A5_BASE,a5)	| 002C5C
-	move.l	0x10(a3),(ram_1063AA-A5_BASE,a5)	| 002C62
-	move.l	0x14(a3),(ram_1063AC-A5_BASE,a5)	| 002C68
-	move.l	0x14(a3),(ram_1063B2-A5_BASE,a5)	| 002C6E
-	move.b	#0xC0,(ram_108020-A5_BASE,a5)	| 002C74
+	move.l	0x8(a3),(Scroll1_X-A5_BASE,a5)	| 002C44
+	move.l	0x8(a3),(Scroll1_OldX-A5_BASE,a5)	| 002C4A
+	move.l	0xC(a3),(Scroll1_Y-A5_BASE,a5)	| 002C50
+	move.l	0xC(a3),(Scroll1_OldY-A5_BASE,a5)	| 002C56
+	move.l	0x10(a3),(Scroll2_X-A5_BASE,a5)	| 002C5C
+	move.l	0x10(a3),(Scroll2_OldX-A5_BASE,a5)	| 002C62
+	move.l	0x14(a3),(Scroll2_Y-A5_BASE,a5)	| 002C68
+	move.l	0x14(a3),(Scroll2_OldY-A5_BASE,a5)	| 002C6E
+	move.b	#0xC0,(Scroll_ShowFlags-A5_BASE,a5)	| 002C74
 	cmpi.l	#0xFFFFFFFF,0x8(a2)	| 002C7A
 	beq.w	loc_002CA4	| 002C82
-	bset.b	#0x5,(ram_108020-A5_BASE,a5)	| 002C86
-	move.l	0x18(a3),(ram_1073B4-A5_BASE,a5)	| 002C8C
-	move.l	0x18(a3),(ram_1073BA-A5_BASE,a5)	| 002C92
-	move.l	0x1C(a3),(ram_1073BC-A5_BASE,a5)	| 002C98
-	move.l	0x1C(a3),(ram_1073C2-A5_BASE,a5)	| 002C9E
+	bset.b	#0x5,(Scroll_ShowFlags-A5_BASE,a5)	| 002C86
+	move.l	0x18(a3),(Scroll3_X-A5_BASE,a5)	| 002C8C
+	move.l	0x18(a3),(Scroll3_OldX-A5_BASE,a5)	| 002C92
+	move.l	0x1C(a3),(Scroll3_Y-A5_BASE,a5)	| 002C98
+	move.l	0x1C(a3),(Scroll3_OldY-A5_BASE,a5)	| 002C9E
 loc_002CA4:
-	jsr	(sub_000700).l	| 002CA4
+	jsr	(Scroll_InitSprites).l	| 002CA4
 	movea.l	(a2),a1	| 002CAA
-	move.w	(ram_105394-A5_BASE,a5),d1	| 002CAC
-	jsr	(sub_000BC0).l	| 002CB0
+	move.w	(Scroll1_X-A5_BASE,a5),d1	| 002CAC
+	jsr	(Scroll_FillLayer1).l	| 002CB0
 	movea.l	0x4(a2),a1	| 002CB6
-	move.w	(ram_1063A4-A5_BASE,a5),d1	| 002CBA
-	jsr	(sub_000BCA).l	| 002CBE
+	move.w	(Scroll2_X-A5_BASE,a5),d1	| 002CBA
+	jsr	(Scroll_FillLayer2).l	| 002CBE
 	movea.l	0x8(a2),a1	| 002CC4
 	cmpa.l	#0xFFFFFFFF,a1	| 002CC8
 	beq.w	loc_002CDC	| 002CCE
-	move.w	(ram_1073B4-A5_BASE,a5),d1	| 002CD2
-	jsr	(sub_000BD4).l	| 002CD6
+	move.w	(Scroll3_X-A5_BASE,a5),d1	| 002CD2
+	jsr	(Scroll_FillLayer3).l	| 002CD6
 loc_002CDC:
 	movea.l	0xC(a2),a0	| 002CDC
-	jsr	(sub_00366E,pc)	| 002CE0
+	jsr	(Palette_RequestCopy,pc)	| 002CE0
 	nop	| 002CE4
 	move.w	#0x3,0x70(a4)	| 002CE6
-	jsr	(sub_00BDFE).l	| 002CEC
+	jsr	(Palette_FreeAllSlots).l	| 002CEC
 	move.w	#0xFFFF,0x68(a4)	| 002CF2
-	move.b	(ram_108020-A5_BASE,a5),(ram_108021-A5_BASE,a5)	| 002CF8
-	move.b	#0x0,(ram_108020-A5_BASE,a5)	| 002CFE
+	move.b	(Scroll_ShowFlags-A5_BASE,a5),(Scroll_ShowFlagsNext-A5_BASE,a5)	| 002CF8
+	move.b	#0x0,(Scroll_ShowFlags-A5_BASE,a5)	| 002CFE
 	move.l	a4,-(a7)	| 002D04
-	movea.l	#ram_104104,a4	| 002D06
-	move.l	#loc_002D2E,(a4)	| 002D0C
+	movea.l	#GameState,a4	| 002D06
+	move.l	#State_StageStart,(a4)	| 002D0C
 	movea.l	(a7)+,a4	| 002D12
-	btst.b	#0x5,(ram_108027-A5_BASE,a5)	| 002D14
+	btst.b	#0x5,(Game_Flags-A5_BASE,a5)	| 002D14
 	beq.w	loc_002D2C	| 002D1A
 	move.w	#0xE,d1	| 002D1E
 	move.w	#0xE,d2	| 002D22
-	jsr	(sub_00BCF0).l	| 002D26
+	jsr	(Palette_LoadSlot).l	| 002D26
 loc_002D2C:
 	rts	| 002D2C
-loc_002D2E:
+| State_StageStart [C] game state: waits three frames, starts the music of the stage and the play
+State_StageStart:
 	subq.w	#0x1,0x70(a4)	| 002D2E
 	bne.w	loc_002D70	| 002D32
-	move.b	(ram_108021-A5_BASE,a5),(ram_108020-A5_BASE,a5)	| 002D36
-	bset.b	#0x2,(ram_108028-A5_BASE,a5)	| 002D3C
+	move.b	(Scroll_ShowFlagsNext-A5_BASE,a5),(Scroll_ShowFlags-A5_BASE,a5)	| 002D36
+	bset.b	#0x2,(Play_Flags-A5_BASE,a5)	| 002D3C
 	move.w	#0x1,0x7E(a4)	| 002D42
 	movea.l	0x40(a4),a2	| 002D48
 	move.w	0x26(a2),d0	| 002D4C
-	jsr	(sub_00BECA).l	| 002D50
+	jsr	(Sound_Queue).l	| 002D50
 	move.l	a4,-(a7)	| 002D56
-	movea.l	#ram_104104,a4	| 002D58
-	move.l	#loc_002E56,(a4)	| 002D5E
+	movea.l	#GameState,a4	| 002D58
+	move.l	#State_Play,(a4)	| 002D5E
 	movea.l	(a7)+,a4	| 002D64
-	btst.b	#0x5,(ram_108027-A5_BASE,a5)	| 002D66
+	btst.b	#0x5,(Game_Flags-A5_BASE,a5)	| 002D66
 	bne.w	loc_002D72	| 002D6C
 loc_002D70:
 	rts	| 002D70
@@ -2624,203 +2676,210 @@ loc_002D72:
 	move.w	#0xE,d0	| 002D72
 	move.w	#0xE,d2	| 002D76
 	move.w	#0x3,d1	| 002D7A
-	jsr	(sub_00BE42).l	| 002D7E
+	jsr	(Palette_Cycle).l	| 002D7E
 	rts	| 002D84
-loc_002D86:
-	move.b	#0x0,(ram_108020-A5_BASE,a5)	| 002D86
+| State_DemoPlaySetup [C] game state: chooses one of the four recorded demos, its stage and its players
+State_DemoPlaySetup:
+	move.b	#0x0,(Scroll_ShowFlags-A5_BASE,a5)	| 002D86
 	move.w	#0x4B0,0x78(a4)	| 002D8C
-	bset.b	#0x5,(ram_108027-A5_BASE,a5)	| 002D92
+	bset.b	#0x5,(Game_Flags-A5_BASE,a5)	| 002D92
 	movea.w	#0x7002,a0	| 002D98
 	move.w	#0xFF,d0	| 002D9C
 	move.w	#0x26,d1	| 002DA0
 	move.w	#0x1B,d2	| 002DA4
-	jsr	(sub_00B828).l	| 002DA8
+	jsr	(Fix_Fill).l	| 002DA8
 	movea.l	#0x2A844,a0	| 002DAE
 	move.w	#0x1A00,d5	| 002DB4
-	jsr	(sub_036432).l	| 002DB8
+	jsr	(Text_Draw).l	| 002DB8
 	movea.l	#0x2A865,a0	| 002DBE
 	move.w	#0x1A00,d5	| 002DC4
-	jsr	(sub_036432).l	| 002DC8
+	jsr	(Text_Draw).l	| 002DC8
 	movea.l	#0x2A886,a0	| 002DCE
 	move.w	#0x1A00,d5	| 002DD4
-	jsr	(sub_036432).l	| 002DD8
+	jsr	(Text_Draw).l	| 002DD8
 	movea.l	#0x2A8A7,a0	| 002DDE
 	move.w	#0x1A00,d5	| 002DE4
-	jsr	(sub_036432).l	| 002DE8
-	move.b	(ram_108096-A5_BASE,a5),d0	| 002DEE
+	jsr	(Text_Draw).l	| 002DE8
+	move.b	(Demo_Number-A5_BASE,a5),d0	| 002DEE
 	andi.l	#0x3,d0	| 002DF2
 	lsl.w	#0x2,d0	| 002DF8
 	movea.l	#0x2E46,a0	| 002DFA
 	movea.l	(a0,d0.w),a0	| 002E00
 	moveq	#0x0,d0	| 002E04
 	move.b	(a0),d0	| 002E06
-	move.w	d0,(ram_107DF6-A5_BASE,a5)	| 002E08
+	move.w	d0,(Stage_Number-A5_BASE,a5)	| 002E08
 	move.b	0x1(a0),d0	| 002E0C
-	move.w	d0,(ram_107DF8-A5_BASE,a5)	| 002E10
+	move.w	d0,(Area_Number-A5_BASE,a5)	| 002E10
 	move.b	0x2(a0),d0	| 002E14
 	andi.l	#0x3,d0	| 002E18
-	or.b	d0,(ram_108029-A5_BASE,a5)	| 002E1E
+	or.b	d0,(Players_Flags-A5_BASE,a5)	| 002E1E
 	move.w	#0xE,d0	| 002E22
 	move.w	#0xE,d2	| 002E26
 	move.w	#0x3,d1	| 002E2A
-	jsr	(sub_00BE42).l	| 002E2E
+	jsr	(Palette_Cycle).l	| 002E2E
 	move.l	a4,-(a7)	| 002E34
-	movea.l	#ram_104104,a4	| 002E36
+	movea.l	#GameState,a4	| 002E36
 	move.l	#0x2BD6,(a4)	| 002E3C
 	movea.l	(a7)+,a4	| 002E42
 	rts	| 002E44
 	dc.b	0x00,0x02,0xA8,0xC8,0x00,0x02,0xBB,0x88,0x00,0x02,0xCE,0x48,0x00,0x02,0xE1,0x08
-loc_002E56:
-	jsr	(sub_00309E,pc)	| 002E56
+| State_Play [C] game state: play, one turn per frame (scroll, demo, score panel, end of the stage)
+State_Play:
+	jsr	(Demo_Replay,pc)	| 002E56
 	nop	| 002E5A
-	btst.b	#0x2,(ram_108028-A5_BASE,a5)	| 002E5C
+	btst.b	#0x2,(Play_Flags-A5_BASE,a5)	| 002E5C
 	bne.w	loc_002E6C	| 002E62
-	bset.b	#0x2,(ram_108028-A5_BASE,a5)	| 002E66
+	bset.b	#0x2,(Play_Flags-A5_BASE,a5)	| 002E66
 loc_002E6C:
-	move.w	(ram_105394).l,(ram_10539A).l	| 002E6C
-	move.w	(ram_10539C).l,(ram_1053A2).l	| 002E76
-	move.w	(ram_1063A4).l,(ram_1063AA).l	| 002E80
-	move.w	(ram_1063AC).l,(ram_1063B2).l	| 002E8A
-	move.w	(ram_1073B4).l,(ram_1073BA).l	| 002E94
-	move.w	(ram_1073BC).l,(ram_1073C2).l	| 002E9E
+	move.w	(Scroll1_X).l,(Scroll1_OldX).l	| 002E6C
+	move.w	(Scroll1_Y).l,(Scroll1_OldY).l	| 002E76
+	move.w	(Scroll2_X).l,(Scroll2_OldX).l	| 002E80
+	move.w	(Scroll2_Y).l,(Scroll2_OldY).l	| 002E8A
+	move.w	(Scroll3_X).l,(Scroll3_OldX).l	| 002E94
+	move.w	(Scroll3_Y).l,(Scroll3_OldY).l	| 002E9E
 	movea.l	0x4C(a4),a0	| 002EA8
 	jsr	(a0)	| 002EAC
-	jsr	(sub_003626,pc)	| 002EAE
+	jsr	(Stage_CheckArea,pc)	| 002EAE
 	nop	| 002EB2
-	move.w	(ram_10539A).l,d0	| 002EB4
-	sub.w	(ram_105394).l,d0	| 002EBA
-	move.w	d0,(ram_105398).l	| 002EC0
-	move.w	(ram_1053A2).l,d0	| 002EC6
-	sub.w	(ram_10539C).l,d0	| 002ECC
-	move.w	d0,(ram_1053A0).l	| 002ED2
-	move.w	(ram_1063AA).l,d0	| 002ED8
-	sub.w	(ram_1063A4).l,d0	| 002EDE
-	move.w	d0,(ram_1063A8).l	| 002EE4
-	move.w	(ram_1063B2).l,d0	| 002EEA
-	sub.w	(ram_1063AC).l,d0	| 002EF0
-	move.w	d0,(ram_1063B0).l	| 002EF6
-	move.w	(ram_1073BA).l,d0	| 002EFC
-	sub.w	(ram_1073B4).l,d0	| 002F02
-	move.w	d0,(ram_1073B8).l	| 002F08
-	move.w	(ram_1073C2).l,d0	| 002F0E
-	sub.w	(ram_1073BC).l,d0	| 002F14
-	move.w	d0,(ram_1073C0).l	| 002F1A
-	btst.b	#0x7,(ram_108022-A5_BASE,a5)	| 002F20
+	move.w	(Scroll1_OldX).l,d0	| 002EB4
+	sub.w	(Scroll1_X).l,d0	| 002EBA
+	move.w	d0,(Scroll1_DeltaX).l	| 002EC0
+	move.w	(Scroll1_OldY).l,d0	| 002EC6
+	sub.w	(Scroll1_Y).l,d0	| 002ECC
+	move.w	d0,(Scroll1_DeltaY).l	| 002ED2
+	move.w	(Scroll2_OldX).l,d0	| 002ED8
+	sub.w	(Scroll2_X).l,d0	| 002EDE
+	move.w	d0,(Scroll2_DeltaX).l	| 002EE4
+	move.w	(Scroll2_OldY).l,d0	| 002EEA
+	sub.w	(Scroll2_Y).l,d0	| 002EF0
+	move.w	d0,(Scroll2_DeltaY).l	| 002EF6
+	move.w	(Scroll3_OldX).l,d0	| 002EFC
+	sub.w	(Scroll3_X).l,d0	| 002F02
+	move.w	d0,(Scroll3_DeltaX).l	| 002F08
+	move.w	(Scroll3_OldY).l,d0	| 002F0E
+	sub.w	(Scroll3_Y).l,d0	| 002F14
+	move.w	d0,(Scroll3_DeltaY).l	| 002F1A
+	btst.b	#0x7,(Scroll_StopFlags-A5_BASE,a5)	| 002F20
 	bne.w	loc_002F52	| 002F26
-	btst.b	#0x7,(ram_108020-A5_BASE,a5)	| 002F2A
+	btst.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 002F2A
 	beq.w	loc_002F52	| 002F30
-	move.w	(ram_105394-A5_BASE,a5),d0	| 002F34
+	move.w	(Scroll1_X-A5_BASE,a5),d0	| 002F34
 	move.w	d0,d4	| 002F38
-	move.w	(ram_10539A-A5_BASE,a5),d1	| 002F3A
+	move.w	(Scroll1_OldX-A5_BASE,a5),d1	| 002F3A
 	move.w	d1,d5	| 002F3E
-	movea.l	#ram_104394,a0	| 002F40
+	movea.l	#Scroll1_Map,a0	| 002F40
 	movea.l	0x40(a4),a6	| 002F46
 	movea.l	(a6),a1	| 002F4A
-	jsr	(sub_000CC6).l	| 002F4C
+	jsr	(Scroll_UpdateColumn).l	| 002F4C
 loc_002F52:
-	btst.b	#0x6,(ram_108022-A5_BASE,a5)	| 002F52
+	btst.b	#0x6,(Scroll_StopFlags-A5_BASE,a5)	| 002F52
 	bne.w	loc_002F86	| 002F58
-	btst.b	#0x6,(ram_108020-A5_BASE,a5)	| 002F5C
+	btst.b	#0x6,(Scroll_ShowFlags-A5_BASE,a5)	| 002F5C
 	beq.w	loc_002F86	| 002F62
-	move.w	(ram_1063A4-A5_BASE,a5),d0	| 002F66
+	move.w	(Scroll2_X-A5_BASE,a5),d0	| 002F66
 	move.w	d0,d4	| 002F6A
-	move.w	(ram_1063AA-A5_BASE,a5),d1	| 002F6C
+	move.w	(Scroll2_OldX-A5_BASE,a5),d1	| 002F6C
 	move.w	d1,d5	| 002F70
-	movea.l	#ram_1053A4,a0	| 002F72
+	movea.l	#Scroll2_Map,a0	| 002F72
 	movea.l	0x40(a4),a6	| 002F78
 	movea.l	0x4(a6),a1	| 002F7C
-	jsr	(sub_000CC6).l	| 002F80
+	jsr	(Scroll_UpdateColumn).l	| 002F80
 loc_002F86:
 	movea.l	0x40(a4),a0	| 002F86
 	cmpi.l	#0xFFFFFFFF,0x8(a0)	| 002F8A
 	beq.w	loc_002FCA	| 002F92
-	btst.b	#0x5,(ram_108022-A5_BASE,a5)	| 002F96
+	btst.b	#0x5,(Scroll_StopFlags-A5_BASE,a5)	| 002F96
 	bne.w	loc_002FCA	| 002F9C
-	btst.b	#0x5,(ram_108020-A5_BASE,a5)	| 002FA0
+	btst.b	#0x5,(Scroll_ShowFlags-A5_BASE,a5)	| 002FA0
 	beq.w	loc_002FCA	| 002FA6
-	move.w	(ram_1073B4-A5_BASE,a5),d0	| 002FAA
+	move.w	(Scroll3_X-A5_BASE,a5),d0	| 002FAA
 	move.w	d0,d4	| 002FAE
-	move.w	(ram_1073BA-A5_BASE,a5),d1	| 002FB0
+	move.w	(Scroll3_OldX-A5_BASE,a5),d1	| 002FB0
 	move.w	d1,d5	| 002FB4
-	movea.l	#ram_1063B4,a0	| 002FB6
+	movea.l	#Scroll3_Map,a0	| 002FB6
 	movea.l	0x40(a4),a6	| 002FBC
 	movea.l	0x8(a6),a1	| 002FC0
-	jsr	(sub_000CC6).l	| 002FC4
+	jsr	(Scroll_UpdateColumn).l	| 002FC4
 loc_002FCA:
-	jsr	(sub_003820,pc)	| 002FCA
+	jsr	(Difficulty_Update,pc)	| 002FCA
 	nop	| 002FCE
-	jsr	(sub_003D8E,pc)	| 002FD0
+	jsr	(Gauge_Draw,pc)	| 002FD0
 	nop	| 002FD4
-	jsr	(sub_002FFE,pc)	| 002FD6
+	jsr	(Demo_CheckEnd,pc)	| 002FD6
 	nop	| 002FDA
-	btst.b	#0x5,(ram_108027-A5_BASE,a5)	| 002FDC
+	btst.b	#0x5,(Game_Flags-A5_BASE,a5)	| 002FDC
 	bne.w	loc_002FF6	| 002FE2
-	btst.b	#0x2,(ram_108028-A5_BASE,a5)	| 002FE6
+	btst.b	#0x2,(Play_Flags-A5_BASE,a5)	| 002FE6
 	beq.w	loc_002FF6	| 002FEC
-	jsr	(sub_003896,pc)	| 002FF0
+	jsr	(Panel_Draw,pc)	| 002FF0
 	nop	| 002FF4
 loc_002FF6:
-	jsr	(sub_00367C,pc)	| 002FF6
+	jsr	(Stage_CheckEnd,pc)	| 002FF6
 	nop	| 002FFA
 	rts	| 002FFC
-sub_002FFE:
-	btst.b	#0x5,(ram_108027-A5_BASE,a5)	| 002FFE
+| Demo_CheckEnd [C] counts 1200 frames of demo, then goes to the ranking
+Demo_CheckEnd:
+	btst.b	#0x5,(Game_Flags-A5_BASE,a5)	| 002FFE
 	beq.w	loc_003044	| 003004
-	jsr	(sub_0030EC,pc)	| 003008
+	jsr	(Demo_DrawStartText,pc)	| 003008
 	nop	| 00300C
 	subq.w	#0x1,0x78(a4)	| 00300E
 	bne.w	loc_003044	| 003012
-	addq.b	#0x1,(ram_108096-A5_BASE,a5)	| 003016
-	bclr.b	#0x2,(ram_108028-A5_BASE,a5)	| 00301A
+	addq.b	#0x1,(Demo_Number-A5_BASE,a5)	| 003016
+	bclr.b	#0x2,(Play_Flags-A5_BASE,a5)	| 00301A
 	move.w	#0x4,d0	| 003020
-	jsr	(sub_00BECA).l	| 003024
+	jsr	(Sound_Queue).l	| 003024
 	move.w	#0xE,d0	| 00302A
-	jsr	(sub_00BD42).l	| 00302E
+	jsr	(Palette_FreeSlot).l	| 00302E
 	move.l	a4,-(a7)	| 003034
-	movea.l	#ram_104104,a4	| 003036
-	move.l	#loc_01AC1A,(a4)	| 00303C
+	movea.l	#GameState,a4	| 003036
+	move.l	#State_RankingSetup,(a4)	| 00303C
 	movea.l	(a7)+,a4	| 003042
 loc_003044:
 	rts	| 003044
-	btst.b	#0x5,(ram_108027-A5_BASE,a5)	| 003046
+| Demo_Record [I] unused: writes the pads in the demo recordings, for a program in RAM; also writes MCT at $2A0000
+Demo_Record:
+	btst.b	#0x5,(Game_Flags-A5_BASE,a5)	| 003046
 	bne.w	loc_00309C	| 00304C
 	move.l	#0x4D435420,(0x2A0000).l	| 003050
 	cmpi.w	#0x4B0,0x7E(a4)	| 00305A
 	beq.w	loc_00309C	| 003060
-	move.b	(ram_108096-A5_BASE,a5),d0	| 003064
+	move.b	(Demo_Number-A5_BASE,a5),d0	| 003064
 	andi.l	#0x3,d0	| 003068
 	lsl.w	#0x2,d0	| 00306E
 	movea.l	#0x2E46,a0	| 003070
 	movea.l	(a0,d0.w),a0	| 003076
 	move.w	0x7E(a4),d0	| 00307A
 	lsl.w	#0x2,d0	| 00307E
-	move.b	(ram_108034-A5_BASE,a5),(a0,d0.w)	| 003080
-	move.b	(ram_108035-A5_BASE,a5),0x1(a0,d0.w)	| 003086
-	move.b	(ram_108036-A5_BASE,a5),0x2(a0,d0.w)	| 00308C
-	move.b	(ram_108037-A5_BASE,a5),0x3(a0,d0.w)	| 003092
+	move.b	(Pad1_Current-A5_BASE,a5),(a0,d0.w)	| 003080
+	move.b	(Pad2_Current-A5_BASE,a5),0x1(a0,d0.w)	| 003086
+	move.b	(Pad1_Pressed-A5_BASE,a5),0x2(a0,d0.w)	| 00308C
+	move.b	(Pad2_Pressed-A5_BASE,a5),0x3(a0,d0.w)	| 003092
 	addq.w	#0x1,0x7E(a4)	| 003098
 loc_00309C:
 	rts	| 00309C
-sub_00309E:
-	btst.b	#0x5,(ram_108027-A5_BASE,a5)	| 00309E
+| Demo_Replay [C] replaces the pads by the demo recording
+Demo_Replay:
+	btst.b	#0x5,(Game_Flags-A5_BASE,a5)	| 00309E
 	beq.w	loc_0030EA	| 0030A4
 	cmpi.w	#0x4B0,0x7E(a4)	| 0030A8
 	beq.w	loc_0030EA	| 0030AE
-	move.b	(ram_108096-A5_BASE,a5),d0	| 0030B2
+	move.b	(Demo_Number-A5_BASE,a5),d0	| 0030B2
 	andi.l	#0x3,d0	| 0030B6
 	lsl.w	#0x2,d0	| 0030BC
 	movea.l	#0x2E46,a0	| 0030BE
 	movea.l	(a0,d0.w),a0	| 0030C4
 	move.w	0x7E(a4),d0	| 0030C8
 	lsl.w	#0x2,d0	| 0030CC
-	move.b	(a0,d0.w),(ram_108034-A5_BASE,a5)	| 0030CE
-	move.b	0x1(a0,d0.w),(ram_108035-A5_BASE,a5)	| 0030D4
-	move.b	0x2(a0,d0.w),(ram_108036-A5_BASE,a5)	| 0030DA
-	move.b	0x3(a0,d0.w),(ram_108037-A5_BASE,a5)	| 0030E0
+	move.b	(a0,d0.w),(Pad1_Current-A5_BASE,a5)	| 0030CE
+	move.b	0x1(a0,d0.w),(Pad2_Current-A5_BASE,a5)	| 0030D4
+	move.b	0x2(a0,d0.w),(Pad1_Pressed-A5_BASE,a5)	| 0030DA
+	move.b	0x3(a0,d0.w),(Pad2_Pressed-A5_BASE,a5)	| 0030E0
 	addq.w	#0x1,0x7E(a4)	| 0030E6
 loc_0030EA:
 	rts	| 0030EA
-sub_0030EC:
+| Demo_DrawStartText [C] PUSH START BUTTON or INSERT COIN during the demo
+Demo_DrawStartText:
 	movea.l	#0x2F5FE,a6	| 0030EC
 	move.b	#0x1,(BIOS_CREDIT_DEC1-A5_BASE,a5)	| 0030F2
 	movem.l	a4-a6,-(a7)	| 0030F8
@@ -2838,37 +2897,38 @@ sub_0030EC:
 loc_003130:
 	movea.l	a6,a0	| 003130
 	move.w	#0xEC00,d5	| 003132
-	jsr	(sub_036432).l	| 003136
+	jsr	(Text_Draw).l	| 003136
 	rts	| 00313C
-loc_00313E:
-	move.w	#0x0,(ram_105398-A5_BASE,a5)	| 00313E
-	move.w	#0x0,(ram_1053A0-A5_BASE,a5)	| 003144
-	move.w	#0x0,(ram_1063A8-A5_BASE,a5)	| 00314A
-	move.w	#0x0,(ram_1063B0-A5_BASE,a5)	| 003150
-	move.w	#0x0,(ram_1073B8-A5_BASE,a5)	| 003156
-	move.w	#0x0,(ram_1073C0-A5_BASE,a5)	| 00315C
+| State_StageClear [C] game state: boss beaten, colours go to white
+State_StageClear:
+	move.w	#0x0,(Scroll1_DeltaX-A5_BASE,a5)	| 00313E
+	move.w	#0x0,(Scroll1_DeltaY-A5_BASE,a5)	| 003144
+	move.w	#0x0,(Scroll2_DeltaX-A5_BASE,a5)	| 00314A
+	move.w	#0x0,(Scroll2_DeltaY-A5_BASE,a5)	| 003150
+	move.w	#0x0,(Scroll3_DeltaX-A5_BASE,a5)	| 003156
+	move.w	#0x0,(Scroll3_DeltaY-A5_BASE,a5)	| 00315C
 	move.l	a4,-(a7)	| 003162
-	movea.l	#ram_104104,a4	| 003164
+	movea.l	#GameState,a4	| 003164
 	move.l	#0x31CA,(a4)	| 00316A
 	movea.l	(a7)+,a4	| 003170
 	move.w	#0xD,d0	| 003172
-	jsr	(sub_00BECA).l	| 003176
+	jsr	(Sound_Queue).l	| 003176
 	movea.l	0x40(a4),a6	| 00317C
 	movea.l	0x22(a6),a6	| 003180
 	move.w	#0x20,d6	| 003184
-	tst.w	(ram_107DFA-A5_BASE,a5)	| 003188
+	tst.w	(Loop_Number-A5_BASE,a5)	| 003188
 	beq.w	loc_0031B0	| 00318C
-	cmpi.w	#0x4,(ram_107DF6-A5_BASE,a5)	| 003190
+	cmpi.w	#0x4,(Stage_Number-A5_BASE,a5)	| 003190
 	bne.w	loc_0031B0	| 003196
-	cmpi.w	#0x1,(ram_107DF8-A5_BASE,a5)	| 00319A
+	cmpi.w	#0x1,(Area_Number-A5_BASE,a5)	| 00319A
 	bne.w	loc_0031B0	| 0031A0
-	move.b	#0x2,(ram_10803A-A5_BASE,a5)	| 0031A4
-	move.b	#0x2,(ram_10803B-A5_BASE,a5)	| 0031AA
+	move.b	#0x2,(Player1_StartState-A5_BASE,a5)	| 0031A4
+	move.b	#0x2,(Player2_StartState-A5_BASE,a5)	| 0031AA
 loc_0031B0:
 	move.w	(a6,d6.w),d1	| 0031B0
 	move.w	(a6,d6.w),d2	| 0031B4
 	beq.w	loc_0031CA	| 0031B8
-	jsr	(sub_00BCF0).l	| 0031BC
+	jsr	(Palette_LoadSlot).l	| 0031BC
 	addq.w	#0x2,d6	| 0031C2
 	btst.b	#0x6,d6	| 0031C4
 	beq.b	loc_0031B0	| 0031C8
@@ -2883,36 +2943,37 @@ loc_0031DE:
 	beq.w	loc_0031FA	| 0031E2
 	clr.l	d2	| 0031E6
 	move.w	#0x7,d1	| 0031E8
-	jsr	(sub_00BE22).l	| 0031EC
+	jsr	(Palette_FadeTo).l	| 0031EC
 	addq.w	#0x2,d6	| 0031F2
 	btst.b	#0x6,d6	| 0031F4
 	beq.b	loc_0031DE	| 0031F8
 loc_0031FA:
 	move.w	#0x80,0x70(a4)	| 0031FA
 	move.l	a4,-(a7)	| 003200
-	movea.l	#ram_104104,a4	| 003202
-	move.l	#loc_003212,(a4)	| 003208
+	movea.l	#GameState,a4	| 003202
+	move.l	#State_StageClearText,(a4)	| 003208
 	movea.l	(a7)+,a4	| 00320E
 loc_003210:
 	rts	| 003210
-loc_003212:
+| State_StageClearText [C] game state: end of stage music and text
+State_StageClearText:
 	subq.w	#0x1,0x70(a4)	| 003212
 	bne.w	loc_003282	| 003216
-	btst.b	#0x0,(ram_10802C-A5_BASE,a5)	| 00321A
-	bclr.b	#0x4,(ram_108028-A5_BASE,a5)	| 003220
-	bset.b	#0x6,(ram_108028-A5_BASE,a5)	| 003226
+	btst.b	#0x0,(Players_StageEndFlags-A5_BASE,a5)	| 00321A
+	bclr.b	#0x4,(Play_Flags-A5_BASE,a5)	| 003220
+	bset.b	#0x6,(Play_Flags-A5_BASE,a5)	| 003226
 	move.w	#0x45,d0	| 00322C
-	cmpi.w	#0x4,(ram_107DF6-A5_BASE,a5)	| 003230
+	cmpi.w	#0x4,(Stage_Number-A5_BASE,a5)	| 003230
 	bne.w	loc_00323E	| 003236
 	move.w	#0x46,d0	| 00323A
 loc_00323E:
-	jsr	(sub_00BECA).l	| 00323E
-	jsr	(sub_003420,pc)	| 003244
+	jsr	(Sound_Queue).l	| 00323E
+	jsr	(StageClear_DrawText,pc)	| 003244
 	nop	| 003248
 	move.w	#0x40,0x70(a4)	| 00324A
 	move.l	a4,-(a7)	| 003250
-	movea.l	#ram_104104,a4	| 003252
-	move.l	#loc_003284,(a4)	| 003258
+	movea.l	#GameState,a4	| 003252
+	move.l	#State_StageClearBonus,(a4)	| 003258
 	movea.l	(a7)+,a4	| 00325E
 	movea.l	0x40(a4),a6	| 003260
 	movea.l	0x22(a6),a6	| 003264
@@ -2920,233 +2981,242 @@ loc_00323E:
 loc_00326C:
 	move.w	(a6,d6.w),d0	| 00326C
 	beq.w	loc_003282	| 003270
-	jsr	(sub_00BD42).l	| 003274
+	jsr	(Palette_FreeSlot).l	| 003274
 	addq.w	#0x2,d6	| 00327A
 	btst.b	#0x6,d6	| 00327C
 	beq.b	loc_00326C	| 003280
 loc_003282:
 	rts	| 003282
-loc_003284:
+| State_StageClearBonus [C] game state: waits while the bonus is counted
+State_StageClearBonus:
 	subq.w	#0x1,0x70(a4)	| 003284
 	bne.w	loc_0032FA	| 003288
 	move.w	#0x2710,0x70(a4)	| 00328C
 	move.w	#0x0,0x74(a4)	| 003292
-	bset.b	#0x1,(ram_10802C-A5_BASE,a5)	| 003298
-	jsr	(sub_00BDFE).l	| 00329E
+	bset.b	#0x1,(Players_StageEndFlags-A5_BASE,a5)	| 003298
+	jsr	(Palette_FreeAllSlots).l	| 00329E
 	move.w	#0xB,d1	| 0032A4
 	move.w	#0xB,d2	| 0032A8
-	jsr	(sub_00BCF0).l	| 0032AC
+	jsr	(Palette_LoadSlot).l	| 0032AC
 	move.w	#0xC,d1	| 0032B2
 	move.w	#0xC,d2	| 0032B6
-	jsr	(sub_00BCF0).l	| 0032BA
+	jsr	(Palette_LoadSlot).l	| 0032BA
 	move.w	#0xD,d1	| 0032C0
 	move.w	#0xD,d2	| 0032C4
-	jsr	(sub_00BCF0).l	| 0032C8
+	jsr	(Palette_LoadSlot).l	| 0032C8
 	move.w	#0xE,d1	| 0032CE
 	move.w	#0xE,d2	| 0032D2
-	jsr	(sub_00BCF0).l	| 0032D6
+	jsr	(Palette_LoadSlot).l	| 0032D6
 	move.w	#0xF,d1	| 0032DC
 	move.w	#0xF,d2	| 0032E0
-	jsr	(sub_00BCF0).l	| 0032E4
+	jsr	(Palette_LoadSlot).l	| 0032E4
 	move.l	a4,-(a7)	| 0032EA
-	movea.l	#ram_104104,a4	| 0032EC
-	move.l	#loc_0032FC,(a4)	| 0032F2
+	movea.l	#GameState,a4	| 0032EC
+	move.l	#State_StageClearFade,(a4)	| 0032F2
 	movea.l	(a7)+,a4	| 0032F8
 loc_0032FA:
 	rts	| 0032FA
-loc_0032FC:
-	btst.b	#0x1,(ram_10802C-A5_BASE,a5)	| 0032FC
+| State_StageClearFade [C] game state: bonus counted, colours fade out
+State_StageClearFade:
+	btst.b	#0x1,(Players_StageEndFlags-A5_BASE,a5)	| 0032FC
 	bne.w	loc_003376	| 003302
 	move.w	#0xB,d0	| 003306
 	move.w	#0x0,d2	| 00330A
 	move.w	#0x7,d1	| 00330E
-	jsr	(sub_00BE22).l	| 003312
+	jsr	(Palette_FadeTo).l	| 003312
 	move.w	#0xC,d0	| 003318
 	move.w	#0x0,d2	| 00331C
 	move.w	#0x7,d1	| 003320
-	jsr	(sub_00BE22).l	| 003324
+	jsr	(Palette_FadeTo).l	| 003324
 	move.w	#0xD,d0	| 00332A
 	move.w	#0x0,d2	| 00332E
 	move.w	#0x7,d1	| 003332
-	jsr	(sub_00BE22).l	| 003336
+	jsr	(Palette_FadeTo).l	| 003336
 	move.w	#0xE,d0	| 00333C
 	move.w	#0x0,d2	| 003340
 	move.w	#0x7,d1	| 003344
-	jsr	(sub_00BE22).l	| 003348
+	jsr	(Palette_FadeTo).l	| 003348
 	move.w	#0xF,d0	| 00334E
 	move.w	#0x0,d2	| 003352
 	move.w	#0x7,d1	| 003356
-	jsr	(sub_00BE22).l	| 00335A
+	jsr	(Palette_FadeTo).l	| 00335A
 	move.w	#0x80,0x70(a4)	| 003360
 	move.l	a4,-(a7)	| 003366
-	movea.l	#ram_104104,a4	| 003368
-	move.l	#loc_003378,(a4)	| 00336E
+	movea.l	#GameState,a4	| 003368
+	move.l	#State_NextStage,(a4)	| 00336E
 	movea.l	(a7)+,a4	| 003374
 loc_003376:
 	rts	| 003376
-loc_003378:
+| State_NextStage [C] game state: next stage, or the ending after the fifth
+State_NextStage:
 	subq.w	#0x1,0x70(a4)	| 003378
 	bne.w	loc_00341E	| 00337C
 	move.l	a4,-(a7)	| 003380
-	movea.l	#ram_104104,a4	| 003382
+	movea.l	#GameState,a4	| 003382
 	move.l	#0x3390,(a4)	| 003388
 	movea.l	(a7)+,a4	| 00338E
-	btst.b	#0x0,(ram_10802C-A5_BASE,a5)	| 003390
+	btst.b	#0x0,(Players_StageEndFlags-A5_BASE,a5)	| 003390
 	bne.w	loc_00341E	| 003396
-	addq.w	#0x1,(ram_107DF6-A5_BASE,a5)	| 00339A
-	move.w	#0x0,(ram_107DF8-A5_BASE,a5)	| 00339E
-	move.w	#0x0,(ram_107DDC-A5_BASE,a5)	| 0033A4
-	bclr.b	#0x6,(ram_108027-A5_BASE,a5)	| 0033AA
-	bclr.b	#0x6,(ram_108028-A5_BASE,a5)	| 0033B0
+	addq.w	#0x1,(Stage_Number-A5_BASE,a5)	| 00339A
+	move.w	#0x0,(Area_Number-A5_BASE,a5)	| 00339E
+	move.w	#0x0,(Stage_ObjectIndex-A5_BASE,a5)	| 0033A4
+	bclr.b	#0x6,(Game_Flags-A5_BASE,a5)	| 0033AA
+	bclr.b	#0x6,(Play_Flags-A5_BASE,a5)	| 0033B0
 	move.w	#0xFFFF,0x68(a4)	| 0033B6
 	move.l	a4,-(a7)	| 0033BC
-	movea.l	#ram_104104,a4	| 0033BE
-	move.l	#loc_003542,(a4)	| 0033C4
+	movea.l	#GameState,a4	| 0033BE
+	move.l	#State_ReadySetup,(a4)	| 0033C4
 	movea.l	(a7)+,a4	| 0033CA
-	cmpi.w	#0x5,(ram_107DF6-A5_BASE,a5)	| 0033CC
+	cmpi.w	#0x5,(Stage_Number-A5_BASE,a5)	| 0033CC
 	bne.w	loc_0033EC	| 0033D2
-	bset.b	#0x3,(ram_108027-A5_BASE,a5)	| 0033D6
+	bset.b	#0x3,(Game_Flags-A5_BASE,a5)	| 0033D6
 	move.l	a4,-(a7)	| 0033DC
-	movea.l	#ram_104104,a4	| 0033DE
-	move.l	#loc_0035E0,(a4)	| 0033E4
+	movea.l	#GameState,a4	| 0033DE
+	move.l	#State_EndingSetup,(a4)	| 0033E4
 	movea.l	(a7)+,a4	| 0033EA
 loc_0033EC:
 	move.w	#0xB,d0	| 0033EC
-	jsr	(sub_00BD42).l	| 0033F0
+	jsr	(Palette_FreeSlot).l	| 0033F0
 	move.w	#0xC,d0	| 0033F6
-	jsr	(sub_00BD42).l	| 0033FA
+	jsr	(Palette_FreeSlot).l	| 0033FA
 	move.w	#0xD,d0	| 003400
-	jsr	(sub_00BD42).l	| 003404
+	jsr	(Palette_FreeSlot).l	| 003404
 	move.w	#0xE,d0	| 00340A
-	jsr	(sub_00BD42).l	| 00340E
+	jsr	(Palette_FreeSlot).l	| 00340E
 	move.w	#0xF,d0	| 003414
-	jsr	(sub_00BD42).l	| 003418
+	jsr	(Palette_FreeSlot).l	| 003418
 loc_00341E:
 	rts	| 00341E
-sub_003420:
+| StageClear_DrawText [C] large letters of the end of stage, with the number of the stage
+StageClear_DrawText:
 	movea.l	#0x2A7DA,a0	| 003420
 	move.w	#0x8,d0	| 003426
 	move.w	#0x8,d1	| 00342A
 	move.w	#0xE600,d5	| 00342E
-	jsr	(sub_00A3AA).l	| 003432
+	jsr	(Text_DrawAt).l	| 003432
 	movea.l	#0x2A7E5,a0	| 003438
 	move.w	#0x8,d0	| 00343E
 	move.w	#0x9,d1	| 003442
 	move.w	#0xE600,d5	| 003446
-	jsr	(sub_00A3AA).l	| 00344A
+	jsr	(Text_DrawAt).l	| 00344A
 	movea.l	#0x2A7F0,a0	| 003450
 	move.w	#0x18,d0	| 003456
 	move.w	#0x8,d1	| 00345A
 	move.w	#0xE600,d5	| 00345E
-	jsr	(sub_00A3AA).l	| 003462
+	jsr	(Text_DrawAt).l	| 003462
 	movea.l	#0x2A7FC,a0	| 003468
 	move.w	#0x18,d0	| 00346E
 	move.w	#0x9,d1	| 003472
 	move.w	#0xE600,d5	| 003476
-	jsr	(sub_00A3AA).l	| 00347A
+	jsr	(Text_DrawAt).l	| 00347A
 	movea.l	#0x2A28C,a1	| 003480
-	move.w	(ram_107DF6-A5_BASE,a5),d6	| 003486
+	move.w	(Stage_Number-A5_BASE,a5),d6	| 003486
 	lsl.w	#0x3,d6	| 00348A
 	movea.l	(a1,d6.w),a0	| 00348C
 	move.w	#0x14,d0	| 003490
 	move.w	#0x8,d1	| 003494
 	move.w	#0xE600,d5	| 003498
-	jsr	(sub_00A3AA).l	| 00349C
+	jsr	(Text_DrawAt).l	| 00349C
 	movea.l	0x4(a1,d6.w),a0	| 0034A2
 	move.w	#0x14,d0	| 0034A6
 	move.w	#0x9,d1	| 0034AA
 	move.w	#0xE600,d5	| 0034AE
-	jsr	(sub_00A3AA).l	| 0034B2
+	jsr	(Text_DrawAt).l	| 0034B2
 	rts	| 0034B8
-loc_0034BA:
-	bclr.b	#0x7,(ram_108020-A5_BASE,a5)	| 0034BA
-	bclr.b	#0x6,(ram_108020-A5_BASE,a5)	| 0034C0
-	bclr.b	#0x5,(ram_108020-A5_BASE,a5)	| 0034C6
-	bclr.b	#0x7,(ram_108027-A5_BASE,a5)	| 0034CC
+| State_GameOverSetup [C] game state: clears the screen, goes to State_GameOver
+State_GameOverSetup:
+	bclr.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 0034BA
+	bclr.b	#0x6,(Scroll_ShowFlags-A5_BASE,a5)	| 0034C0
+	bclr.b	#0x5,(Scroll_ShowFlags-A5_BASE,a5)	| 0034C6
+	bclr.b	#0x7,(Game_Flags-A5_BASE,a5)	| 0034CC
 	movea.w	#0x7002,a0	| 0034D2
 	move.w	#0xFF,d0	| 0034D6
 	move.w	#0x26,d1	| 0034DA
 	move.w	#0x1B,d2	| 0034DE
-	jsr	(sub_00B828).l	| 0034E2
-	move.l	#0x0,(ram_105394-A5_BASE,a5)	| 0034E8
-	move.l	#0x0,(ram_1063A4-A5_BASE,a5)	| 0034F0
-	move.l	#0x0,(ram_1073B4-A5_BASE,a5)	| 0034F8
-	move.l	#0x0,(ram_10539C-A5_BASE,a5)	| 003500
-	move.l	#0x0,(ram_1063AC-A5_BASE,a5)	| 003508
-	move.l	#0x0,(ram_1063AC-A5_BASE,a5)	| 003510
-	bclr.b	#0x7,(ram_108028-A5_BASE,a5)	| 003518
-	jsr	(sub_00BDFE).l	| 00351E
-	bset.b	#0x6,(ram_108028-A5_BASE,a5)	| 003524
+	jsr	(Fix_Fill).l	| 0034E2
+	move.l	#0x0,(Scroll1_X-A5_BASE,a5)	| 0034E8
+	move.l	#0x0,(Scroll2_X-A5_BASE,a5)	| 0034F0
+	move.l	#0x0,(Scroll3_X-A5_BASE,a5)	| 0034F8
+	move.l	#0x0,(Scroll1_Y-A5_BASE,a5)	| 003500
+	move.l	#0x0,(Scroll2_Y-A5_BASE,a5)	| 003508
+	move.l	#0x0,(Scroll2_Y-A5_BASE,a5)	| 003510
+	bclr.b	#0x7,(Play_Flags-A5_BASE,a5)	| 003518
+	jsr	(Palette_FreeAllSlots).l	| 00351E
+	bset.b	#0x6,(Play_Flags-A5_BASE,a5)	| 003524
 	move.w	#0xFFFF,0x68(a4)	| 00352A
 	move.l	a4,-(a7)	| 003530
-	movea.l	#ram_104104,a4	| 003532
-	move.l	#loc_01A126,(a4)	| 003538
+	movea.l	#GameState,a4	| 003532
+	move.l	#State_GameOver,(a4)	| 003538
 	movea.l	(a7)+,a4	| 00353E
 	rts	| 003540
-loc_003542:
-	bclr.b	#0x7,(ram_108020-A5_BASE,a5)	| 003542
-	bclr.b	#0x6,(ram_108020-A5_BASE,a5)	| 003548
-	bclr.b	#0x5,(ram_108020-A5_BASE,a5)	| 00354E
+| State_ReadySetup [C] game state: clears the screen, goes to State_LaunchOrReady
+State_ReadySetup:
+	bclr.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 003542
+	bclr.b	#0x6,(Scroll_ShowFlags-A5_BASE,a5)	| 003548
+	bclr.b	#0x5,(Scroll_ShowFlags-A5_BASE,a5)	| 00354E
 	move.w	#0x80,0x50(a4)	| 003554
 	movea.w	#0x7002,a0	| 00355A
 	move.w	#0xFF,d0	| 00355E
 	move.w	#0x26,d1	| 003562
 	move.w	#0x1B,d2	| 003566
-	jsr	(sub_00B828).l	| 00356A
-	jsr	(sub_00BDFE).l	| 003570
+	jsr	(Fix_Fill).l	| 00356A
+	jsr	(Palette_FreeAllSlots).l	| 003570
 	move.w	#0xFFFF,0x68(a4)	| 003576
 	move.l	a4,-(a7)	| 00357C
-	movea.l	#ram_104104,a4	| 00357E
-	move.l	#loc_01A552,(a4)	| 003584
+	movea.l	#GameState,a4	| 00357E
+	move.l	#State_LaunchOrReady,(a4)	| 003584
 	movea.l	(a7)+,a4	| 00358A
 	rts	| 00358C
-loc_00358E:
-	bclr.b	#0x7,(ram_108020-A5_BASE,a5)	| 00358E
-	bclr.b	#0x6,(ram_108020-A5_BASE,a5)	| 003594
-	bclr.b	#0x5,(ram_108020-A5_BASE,a5)	| 00359A
-	bclr.b	#0x7,(ram_108027-A5_BASE,a5)	| 0035A0
+| State_ContinueSetup [C] game state: clears the screen, goes to State_Continue
+State_ContinueSetup:
+	bclr.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 00358E
+	bclr.b	#0x6,(Scroll_ShowFlags-A5_BASE,a5)	| 003594
+	bclr.b	#0x5,(Scroll_ShowFlags-A5_BASE,a5)	| 00359A
+	bclr.b	#0x7,(Game_Flags-A5_BASE,a5)	| 0035A0
 	move.w	#0x80,0x50(a4)	| 0035A6
 	movea.w	#0x7002,a0	| 0035AC
 	move.w	#0xFF,d0	| 0035B0
 	move.w	#0x26,d1	| 0035B4
 	move.w	#0x1B,d2	| 0035B8
-	jsr	(sub_00B828).l	| 0035BC
-	jsr	(sub_00BDFE).l	| 0035C2
+	jsr	(Fix_Fill).l	| 0035BC
+	jsr	(Palette_FreeAllSlots).l	| 0035C2
 	move.w	#0xFFFF,0x68(a4)	| 0035C8
 	move.l	a4,-(a7)	| 0035CE
-	movea.l	#ram_104104,a4	| 0035D0
-	move.l	#loc_019D22,(a4)	| 0035D6
+	movea.l	#GameState,a4	| 0035D0
+	move.l	#State_Continue,(a4)	| 0035D6
 	movea.l	(a7)+,a4	| 0035DC
 	rts	| 0035DE
-loc_0035E0:
-	bclr.b	#0x7,(ram_108020-A5_BASE,a5)	| 0035E0
-	bclr.b	#0x6,(ram_108020-A5_BASE,a5)	| 0035E6
-	bclr.b	#0x5,(ram_108020-A5_BASE,a5)	| 0035EC
+| State_EndingSetup [C] game state: clears the screen, goes to State_Ending
+State_EndingSetup:
+	bclr.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 0035E0
+	bclr.b	#0x6,(Scroll_ShowFlags-A5_BASE,a5)	| 0035E6
+	bclr.b	#0x5,(Scroll_ShowFlags-A5_BASE,a5)	| 0035EC
 	move.w	#0x80,0x50(a4)	| 0035F2
 	movea.w	#0x7002,a0	| 0035F8
 	move.w	#0xFF,d0	| 0035FC
 	move.w	#0x26,d1	| 003600
 	move.w	#0x1B,d2	| 003604
-	jsr	(sub_00B828).l	| 003608
-	jsr	(sub_00BDFE).l	| 00360E
+	jsr	(Fix_Fill).l	| 003608
+	jsr	(Palette_FreeAllSlots).l	| 00360E
 	move.l	a4,-(a7)	| 003614
-	movea.l	#ram_104104,a4	| 003616
-	move.l	#loc_01AEA2,(a4)	| 00361C
+	movea.l	#GameState,a4	| 003616
+	move.l	#State_Ending,(a4)	| 00361C
 	movea.l	(a7)+,a4	| 003622
 	rts	| 003624
-sub_003626:
-	move.l	(ram_105394).l,d0	| 003626
+| Stage_CheckArea [C] next area of the stage when the scroll reaches its end
+Stage_CheckArea:
+	move.l	(Scroll1_X).l,d0	| 003626
 	movea.l	0x44(a4),a6	| 00362C
 	cmp.l	0x4(a6),d0	| 003630
 	bcs.w	loc_003668	| 003634
-	cmpi.w	#0x2,(ram_107DF8-A5_BASE,a5)	| 003638
+	cmpi.w	#0x2,(Area_Number-A5_BASE,a5)	| 003638
 	beq.w	loc_003668	| 00363E
-	addq.w	#0x1,(ram_107DF8-A5_BASE,a5)	| 003642
-	move.w	(ram_107DF6-A5_BASE,a5),d0	| 003646
+	addq.w	#0x1,(Area_Number-A5_BASE,a5)	| 003642
+	move.w	(Stage_Number-A5_BASE,a5),d0	| 003646
 	lsl.w	#0x2,d0	| 00364A
 	movea.l	#0x37C3E,a6	| 00364C
 	movea.l	(a6,d0.w),a6	| 003652
-	move.w	(ram_107DF8-A5_BASE,a5),d0	| 003656
+	move.w	(Area_Number-A5_BASE,a5),d0	| 003656
 	lsl.w	#0x2,d0	| 00365A
 	move.l	0x10(a6,d0.w),0x44(a4)	| 00365C
 	ori.b	#0x1,ccr	| 003662
@@ -3154,37 +3224,39 @@ sub_003626:
 loc_003668:
 	andi.b	#0xFE,ccr	| 003668
 	rts	| 00366C
-sub_00366E:
-	move.l	a0,(ram_10800A-A5_BASE,a5)	| 00366E
-	move.l	#0x0,(ram_10800E-A5_BASE,a5)	| 003672
+| Palette_RequestCopy [C] a0 = palettes to copy at the next vertical blank
+Palette_RequestCopy:
+	move.l	a0,(Palette_Source-A5_BASE,a5)	| 00366E
+	move.l	#0x0,(Palette_Source2-A5_BASE,a5)	| 003672
 	rts	| 00367A
-sub_00367C:
-	btst.b	#0x4,(ram_108028-A5_BASE,a5)	| 00367C
+| Stage_CheckEnd [C] leaves the play: boss beaten, or no player left (table $3774 by BIOS_PLAYER_MOD)
+Stage_CheckEnd:
+	btst.b	#0x4,(Play_Flags-A5_BASE,a5)	| 00367C
 	beq.w	loc_003714	| 003682
-	move.b	(ram_108029-A5_BASE,a5),d0	| 003686
+	move.b	(Players_Flags-A5_BASE,a5),d0	| 003686
 	andi.w	#0x3,d0	| 00368A
 	cmpi.w	#0x3,d0	| 00368E
 	beq.w	loc_0036A6	| 003692
-	move.b	(ram_10802C-A5_BASE,a5),-(a7)	| 003696
+	move.b	(Players_StageEndFlags-A5_BASE,a5),-(a7)	| 003696
 	andi.b	#0xC,(a7)+	| 00369A
 	bne.w	loc_003714	| 00369E
 	bra.w	loc_0036B6	| 0036A2
 loc_0036A6:
-	move.b	(ram_10802C-A5_BASE,a5),d0	| 0036A6
+	move.b	(Players_StageEndFlags-A5_BASE,a5),d0	| 0036A6
 	andi.b	#0xC,d0	| 0036AA
 	cmpi.b	#0xC,d0	| 0036AE
 	beq.w	loc_003714	| 0036B2
 loc_0036B6:
-	bclr.b	#0x2,(ram_108028-A5_BASE,a5)	| 0036B6
-	bset.b	#0x6,(ram_108027-A5_BASE,a5)	| 0036BC
+	bclr.b	#0x2,(Play_Flags-A5_BASE,a5)	| 0036B6
+	bset.b	#0x6,(Game_Flags-A5_BASE,a5)	| 0036BC
 	move.w	#0xA0,0x70(a4)	| 0036C2
 	move.w	#0xA30,d0	| 0036C8
-	jsr	(sub_00BECA).l	| 0036CC
+	jsr	(Sound_Queue).l	| 0036CC
 	move.w	#0xD,d0	| 0036D2
-	jsr	(sub_00BECA).l	| 0036D6
+	jsr	(Sound_Queue).l	| 0036D6
 	move.l	a4,-(a7)	| 0036DC
-	movea.l	#ram_104104,a4	| 0036DE
-	move.l	#loc_00313E,(a4)	| 0036E4
+	movea.l	#GameState,a4	| 0036DE
+	move.l	#State_StageClear,(a4)	| 0036E4
 	movea.l	(a7)+,a4	| 0036EA
 	movea.l	0x40(a4),a6	| 0036EC
 	movea.l	0x22(a6),a6	| 0036F0
@@ -3193,16 +3265,16 @@ loc_0036F8:
 	move.w	(a6,d6.w),d1	| 0036F8
 	move.w	(a6,d6.w),d2	| 0036FC
 	beq.w	loc_003714	| 003700
-	jsr	(sub_00BCF0).l	| 003704
+	jsr	(Palette_LoadSlot).l	| 003704
 	addq.w	#0x2,d6	| 00370A
 	btst.b	#0x5,d6	| 00370C
 	beq.b	loc_0036F8	| 003710
 	rts	| 003712
 loc_003714:
-	move.b	(ram_108028-A5_BASE,a5),d0	| 003714
+	move.b	(Play_Flags-A5_BASE,a5),d0	| 003714
 	andi.l	#0x3,d0	| 003718
 	beq.w	loc_003772	| 00371E
-	move.b	(ram_108029-A5_BASE,a5),d1	| 003722
+	move.b	(Players_Flags-A5_BASE,a5),d1	| 003722
 	andi.l	#0x3,d1	| 003726
 	cmpi.b	#0x3,d1	| 00372C
 	bne.w	loc_003752	| 003730
@@ -3233,80 +3305,82 @@ tbl_003774:
 	dc.l	loc_003802
 	dc.l	loc_0037E4
 loc_003784:
-	jsr	(sub_00B2BA).l	| 003784
-	bclr.b	#0x2,(ram_108028-A5_BASE,a5)	| 00378A
+	jsr	(Objects_Init).l	| 003784
+	bclr.b	#0x2,(Play_Flags-A5_BASE,a5)	| 00378A
 	cmpi.b	#0x1,(BIOS_PLAYER_MOD1-A5_BASE,a5)	| 003790
 	bne.w	loc_0037A0	| 003796
-	bclr.b	#0x0,(ram_108028-A5_BASE,a5)	| 00379A
+	bclr.b	#0x0,(Play_Flags-A5_BASE,a5)	| 00379A
 loc_0037A0:
 	cmpi.b	#0x1,(BIOS_PLAYER_MOD2-A5_BASE,a5)	| 0037A0
 	bne.w	loc_0037B0	| 0037A6
-	bclr.b	#0x1,(ram_108028-A5_BASE,a5)	| 0037AA
+	bclr.b	#0x1,(Play_Flags-A5_BASE,a5)	| 0037AA
 loc_0037B0:
 	move.l	a4,-(a7)	| 0037B0
-	movea.l	#ram_104104,a4	| 0037B2
-	move.l	#loc_003542,(a4)	| 0037B8
+	movea.l	#GameState,a4	| 0037B2
+	move.l	#State_ReadySetup,(a4)	| 0037B8
 	movea.l	(a7)+,a4	| 0037BE
 	rts	| 0037C0
 loc_0037C2:
 	cmpi.b	#0x1,(BIOS_PLAYER_MOD1-A5_BASE,a5)	| 0037C2
 	bne.w	loc_0037D2	| 0037C8
-	bclr.b	#0x0,(ram_108028-A5_BASE,a5)	| 0037CC
+	bclr.b	#0x0,(Play_Flags-A5_BASE,a5)	| 0037CC
 loc_0037D2:
 	cmpi.b	#0x1,(BIOS_PLAYER_MOD2-A5_BASE,a5)	| 0037D2
 	bne.w	loc_0037E2	| 0037D8
-	bclr.b	#0x1,(ram_108028-A5_BASE,a5)	| 0037DC
+	bclr.b	#0x1,(Play_Flags-A5_BASE,a5)	| 0037DC
 loc_0037E2:
 	rts	| 0037E2
 loc_0037E4:
-	jsr	(sub_00B2BA).l	| 0037E4
-	bclr.b	#0x2,(ram_108028-A5_BASE,a5)	| 0037EA
+	jsr	(Objects_Init).l	| 0037E4
+	bclr.b	#0x2,(Play_Flags-A5_BASE,a5)	| 0037EA
 	move.l	a4,-(a7)	| 0037F0
-	movea.l	#ram_104104,a4	| 0037F2
-	move.l	#loc_0034BA,(a4)	| 0037F8
+	movea.l	#GameState,a4	| 0037F2
+	move.l	#State_GameOverSetup,(a4)	| 0037F8
 	movea.l	(a7)+,a4	| 0037FE
 	rts	| 003800
 loc_003802:
-	jsr	(sub_00B2BA).l	| 003802
-	bclr.b	#0x2,(ram_108028-A5_BASE,a5)	| 003808
+	jsr	(Objects_Init).l	| 003802
+	bclr.b	#0x2,(Play_Flags-A5_BASE,a5)	| 003808
 	move.l	a4,-(a7)	| 00380E
-	movea.l	#ram_104104,a4	| 003810
-	move.l	#loc_00358E,(a4)	| 003816
+	movea.l	#GameState,a4	| 003810
+	move.l	#State_ContinueSetup,(a4)	| 003816
 	movea.l	(a7)+,a4	| 00381C
 	rts	| 00381E
-sub_003820:
-	move.w	#0x0,(ram_107DFC-A5_BASE,a5)	| 003820
-	btst.b	#0x0,(ram_108029-A5_BASE,a5)	| 003826
+| Difficulty_Update [C] difficulty rank: soft DIP or 3 in the demo or 7 in the second loop, plus the weapon level of the best equipped player
+Difficulty_Update:
+	move.w	#0x0,(Difficulty_Rank-A5_BASE,a5)	| 003820
+	btst.b	#0x0,(Players_Flags-A5_BASE,a5)	| 003826
 	beq.w	loc_00383C	| 00382C
-	movea.l	#ram_104204,a0	| 003830
-	move.w	0x60(a0),(ram_107DFC-A5_BASE,a5)	| 003836
+	movea.l	#Player1_Object,a0	| 003830
+	move.w	0x60(a0),(Difficulty_Rank-A5_BASE,a5)	| 003836
 loc_00383C:
-	btst.b	#0x1,(ram_108029-A5_BASE,a5)	| 00383C
+	btst.b	#0x1,(Players_Flags-A5_BASE,a5)	| 00383C
 	beq.w	loc_003854	| 003842
-	movea.l	#ram_104284,a0	| 003846
+	movea.l	#Player2_Object,a0	| 003846
 	move.w	0x60(a0),d0	| 00384C
-	add.w	d0,(ram_107DFC-A5_BASE,a5)	| 003850
+	add.w	d0,(Difficulty_Rank-A5_BASE,a5)	| 003850
 loc_003854:
-	move.b	(ram_10FD8C).l,d0	| 003854
+	move.b	(SoftDip_Difficulty).l,d0	| 003854
 	andi.w	#0xFF,d0	| 00385A
-	btst.b	#0x5,(ram_108027-A5_BASE,a5)	| 00385E
+	btst.b	#0x5,(Game_Flags-A5_BASE,a5)	| 00385E
 	beq.w	loc_003870	| 003864
 	move.w	#0x3,d0	| 003868
 	bra.w	loc_00387C	| 00386C
 loc_003870:
-	tst.w	(ram_107DFA-A5_BASE,a5)	| 003870
+	tst.w	(Loop_Number-A5_BASE,a5)	| 003870
 	beq.w	loc_00387C	| 003874
 	move.w	#0x7,d0	| 003878
 loc_00387C:
 	andi.w	#0xF,d0	| 00387C
-	add.w	d0,(ram_107DFC-A5_BASE,a5)	| 003880
+	add.w	d0,(Difficulty_Rank-A5_BASE,a5)	| 003880
 	rts	| 003884
 tbl_003886:
 	dc.l	loc_0038EE
 	dc.l	loc_003A3C
 	dc.l	loc_003B76
 	dc.l	loc_003C98
-sub_003896:
+| Panel_Draw [C] score, lives, high score and messages of both players
+Panel_Draw:
 	movea.l	a4,a6	| 003896
 	adda.l	#0x80,a6	| 003898
 	moveq	#0x0,d0	| 00389E
@@ -3335,7 +3409,7 @@ loc_0038EE:
 	tst.b	(BIOS_MVS_FLAG-A5_BASE,a5)	| 0038EE
 	beq.w	loc_003974	| 0038F2
 	move.w	(a6),d0	| 0038F6
-	movea.l	#ram_10802E,a0	| 0038F8
+	movea.l	#Player1_Continues,a0	| 0038F8
 	tst.b	(a0,d0.w)	| 0038FE
 	bmi.w	loc_0039C4	| 003902
 	movea.l	#BIOS_CREDIT_DEC1,a0	| 003906
@@ -3351,7 +3425,7 @@ loc_0038EE:
 	bne.w	loc_003974	| 003930
 	tst.w	0x8(a6)	| 003934
 	bne.w	loc_003A04	| 003938
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 00393C
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 00393C
 	andi.w	#0x1F,(a7)+	| 003940
 	bne.w	loc_00394E	| 003944
 	eori.w	#0xFFFF,0x8(a6)	| 003948
@@ -3359,20 +3433,20 @@ loc_00394E:
 	movea.l	0x10(a6),a0	| 00394E
 	movea.l	0xC(a0),a0	| 003952
 	move.w	#0xF500,d5	| 003956
-	jsr	(sub_036432).l	| 00395A
+	jsr	(Text_Draw).l	| 00395A
 	movea.l	0x10(a6),a0	| 003960
 	movea.l	0x10(a0),a0	| 003964
 	move.w	#0xF500,d5	| 003968
-	jsr	(sub_036432).l	| 00396C
+	jsr	(Text_Draw).l	| 00396C
 	rts	| 003972
 loc_003974:
 	move.w	(a6),d0	| 003974
-	movea.l	#ram_10802E,a0	| 003976
+	movea.l	#Player1_Continues,a0	| 003976
 	tst.b	(a0,d0.w)	| 00397C
 	bmi.w	loc_0039C4	| 003980
 	tst.w	0x8(a6)	| 003984
 	bne.w	loc_003A04	| 003988
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 00398C
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 00398C
 	andi.w	#0x1F,(a7)+	| 003990
 	bne.w	loc_00399E	| 003994
 	eori.w	#0xFFFF,0x8(a6)	| 003998
@@ -3380,16 +3454,16 @@ loc_00399E:
 	movea.l	0x10(a6),a0	| 00399E
 	movea.l	0x14(a0),a0	| 0039A2
 	move.w	#0xF500,d5	| 0039A6
-	jsr	(sub_036432).l	| 0039AA
+	jsr	(Text_Draw).l	| 0039AA
 	movea.l	0x10(a6),a0	| 0039B0
 	movea.l	0x18(a0),a0	| 0039B4
 	move.w	#0xF500,d5	| 0039B8
-	jsr	(sub_036432).l	| 0039BC
+	jsr	(Text_Draw).l	| 0039BC
 	rts	| 0039C2
 loc_0039C4:
 	tst.w	0x8(a6)	| 0039C4
 	bne.w	loc_003A04	| 0039C8
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 0039CC
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 0039CC
 	andi.w	#0x1F,(a7)+	| 0039D0
 	bne.w	loc_0039DE	| 0039D4
 	eori.w	#0xFFFF,0x8(a6)	| 0039D8
@@ -3397,14 +3471,14 @@ loc_0039DE:
 	movea.l	0x10(a6),a0	| 0039DE
 	movea.l	0x1C(a0),a0	| 0039E2
 	move.w	#0xFB00,d5	| 0039E6
-	jsr	(sub_036432).l	| 0039EA
+	jsr	(Text_Draw).l	| 0039EA
 	movea.l	0x10(a6),a0	| 0039F0
 	movea.l	0x20(a0),a0	| 0039F4
 	move.w	#0xFB00,d5	| 0039F8
-	jsr	(sub_036432).l	| 0039FC
+	jsr	(Text_Draw).l	| 0039FC
 	rts	| 003A02
 loc_003A04:
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 003A04
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 003A04
 	andi.w	#0x1F,(a7)+	| 003A08
 	bne.w	loc_003A16	| 003A0C
 	eori.w	#0xFFFF,0x8(a6)	| 003A10
@@ -3412,11 +3486,11 @@ loc_003A16:
 	movea.l	0x10(a6),a0	| 003A16
 	movea.l	0x28(a0),a0	| 003A1A
 	move.w	#0xF500,d5	| 003A1E
-	jsr	(sub_036432).l	| 003A22
+	jsr	(Text_Draw).l	| 003A22
 	movea.l	0x10(a6),a0	| 003A28
 	movea.l	0x2C(a0),a0	| 003A2C
 	move.w	#0xF500,d5	| 003A30
-	jsr	(sub_036432).l	| 003A34
+	jsr	(Text_Draw).l	| 003A34
 	rts	| 003A3A
 loc_003A3C:
 	move.w	(a6),d0	| 003A3C
@@ -3430,16 +3504,16 @@ loc_003A50:
 	movea.l	0x10(a6),a0	| 003A5C
 	movea.l	(a0),a0	| 003A60
 	move.w	#0xF500,d5	| 003A62
-	jsr	(sub_036432).l	| 003A66
+	jsr	(Text_Draw).l	| 003A66
 	movea.l	0x10(a6),a0	| 003A6C
 	movea.l	0x4(a0),a0	| 003A70
 	move.w	#0xF500,d5	| 003A74
-	jsr	(sub_036432).l	| 003A78
+	jsr	(Text_Draw).l	| 003A78
 	movea.l	#0x2A77D,a0	| 003A7E
 	move.w	#0x10,d0	| 003A84
 	move.w	#0x2,d1	| 003A88
 	move.w	#0xF500,d5	| 003A8C
-	jsr	(sub_00A3AA).l	| 003A90
+	jsr	(Text_DrawAt).l	| 003A90
 	movea.l	0x10(a6),a0	| 003A96
 	movea.l	0x30(a0),a0	| 003A9A
 	move.w	#0xBB00,d5	| 003A9E
@@ -3447,15 +3521,15 @@ loc_003A50:
 	beq.w	loc_003AAC	| 003AA4
 	move.w	#0xCB00,d5	| 003AA8
 loc_003AAC:
-	jsr	(sub_036432).l	| 003AAC
+	jsr	(Text_Draw).l	| 003AAC
 	movea.l	#0x2A781,a0	| 003AB2
 	move.w	#0x13,d0	| 003AB8
 	move.w	#0x3,d1	| 003ABC
 	move.w	#0xF500,d5	| 003AC0
-	jsr	(sub_00A3AA).l	| 003AC4
+	jsr	(Text_DrawAt).l	| 003AC4
 loc_003ACA:
 	moveq	#0x0,d2	| 003ACA
-	movea.l	#ram_108030,a0	| 003ACC
+	movea.l	#Player1_Lives,a0	| 003ACC
 	move.w	(a6),d7	| 003AD2
 	move.b	(a0,d7.w),d2	| 003AD4
 	andi.l	#0xFF,d2	| 003AD8
@@ -3475,30 +3549,30 @@ loc_003B04:
 	move.w	#0x3,d1	| 003B04
 	move.w	#0x2,d3	| 003B08
 	move.w	#0xF500,d5	| 003B0C
-	jsr	(sub_00ABCA).l	| 003B10
-	movea.l	#ram_10806A,a0	| 003B16
+	jsr	(Text_DrawNumber).l	| 003B10
+	movea.l	#HiScore_Names,a0	| 003B16
 	move.w	#0x16,d0	| 003B1C
 	move.w	#0x3,d1	| 003B20
 	move.w	#0x3,d2	| 003B24
 	move.w	#0xF500,d5	| 003B28
-	jsr	(sub_00AC2A).l	| 003B2C
+	jsr	(Text_DrawChars).l	| 003B2C
 	move.w	#0xC,d0	| 003B32
-	move.l	(ram_108018-A5_BASE,a5),d2	| 003B36
+	move.l	(Player1_Score-A5_BASE,a5),d2	| 003B36
 	tst.w	(a6)	| 003B3A
 	beq.w	loc_003B48	| 003B3C
 	move.w	#0x23,d0	| 003B40
-	move.l	(ram_10801C-A5_BASE,a5),d2	| 003B44
+	move.l	(Player2_Score-A5_BASE,a5),d2	| 003B44
 loc_003B48:
 	move.w	#0x6,d3	| 003B48
 	move.w	#0x2,d1	| 003B4C
 	move.w	#0xF500,d5	| 003B50
-	jsr	(sub_00ABCA).l	| 003B54
-	move.l	(ram_108092-A5_BASE,a5),d2	| 003B5A
+	jsr	(Text_DrawNumber).l	| 003B54
+	move.l	(HiScore_Best-A5_BASE,a5),d2	| 003B5A
 	move.w	#0x6,d3	| 003B5E
 	move.w	#0x19,d0	| 003B62
 	move.w	#0x2,d1	| 003B66
 	move.w	#0xF500,d5	| 003B6A
-	jsr	(sub_00ABCA).l	| 003B6E
+	jsr	(Text_DrawNumber).l	| 003B6E
 	rts	| 003B74
 loc_003B76:
 	move.w	(a6),d0	| 003B76
@@ -3509,7 +3583,7 @@ loc_003B76:
 	move.w	#0x2,0x2(a6)	| 003B8A
 	tst.b	(BIOS_MVS_FLAG-A5_BASE,a5)	| 003B90
 	bne.w	loc_003BA8	| 003B94
-	movea.l	#ram_10802E,a0	| 003B98
+	movea.l	#Player1_Continues,a0	| 003B98
 	move.w	(a6),d0	| 003B9E
 	tst.b	(a0,d0.w)	| 003BA0
 	bmi.w	loc_003C98	| 003BA4
@@ -3517,11 +3591,11 @@ loc_003BA8:
 	movea.l	0x10(a6),a0	| 003BA8
 	movea.l	0x8(a0),a0	| 003BAC
 	move.w	#0xF500,d5	| 003BB0
-	jsr	(sub_036432).l	| 003BB4
+	jsr	(Text_Draw).l	| 003BB4
 	movea.l	0x10(a6),a0	| 003BBA
 	movea.l	0x2C(a0),a0	| 003BBE
 	move.w	#0xF500,d5	| 003BC2
-	jsr	(sub_036432).l	| 003BC6
+	jsr	(Text_Draw).l	| 003BC6
 	move.w	#0x9,0x20(a6)	| 003BCC
 	move.w	#0x3C,0x22(a6)	| 003BD2
 	tst.b	(BIOS_MVS_FLAG-A5_BASE,a5)	| 003BD8
@@ -3529,18 +3603,18 @@ loc_003BA8:
 	movea.l	0x10(a6),a0	| 003BE0
 	movea.l	0x38(a0),a0	| 003BE4
 	move.w	#0xF500,d5	| 003BE8
-	jsr	(sub_036432).l	| 003BEC
+	jsr	(Text_Draw).l	| 003BEC
 	movea.l	0x10(a6),a0	| 003BF2
 	move.w	0x3E(a0),d0	| 003BF6
 	moveq	#0x0,d2	| 003BFA
 	move.w	(a6),d2	| 003BFC
-	movea.l	#ram_10802E,a0	| 003BFE
+	movea.l	#Player1_Continues,a0	| 003BFE
 	move.b	(a0,d2.w),d2	| 003C04
 	addq.b	#0x1,d2	| 003C08
 	move.w	#0x1,d3	| 003C0A
 	move.w	#0x3,d1	| 003C0E
 	move.w	#0xF500,d5	| 003C12
-	jsr	(sub_00ABCA).l	| 003C16
+	jsr	(Text_DrawNumber).l	| 003C16
 loc_003C1C:
 	movea.l	0x10(a6),a0	| 003C1C
 	move.w	0x3C(a0),d0	| 003C20
@@ -3548,7 +3622,7 @@ loc_003C1C:
 	move.w	#0x2,d3	| 003C28
 	move.w	#0x2,d1	| 003C2C
 	move.w	#0xF500,d5	| 003C30
-	jsr	(sub_00ABCA).l	| 003C34
+	jsr	(Text_DrawNumber).l	| 003C34
 loc_003C3A:
 	tst.w	0x22(a6)	| 003C3A
 	bne.w	loc_003C76	| 003C3E
@@ -3562,14 +3636,14 @@ loc_003C50:
 	move.w	(a6),d0	| 003C5E
 	move.b	#0x3,(a0,d0.w)	| 003C60
 	move.w	(a6),d0	| 003C66
-	bclr.b	d0,(ram_108028-A5_BASE,a5)	| 003C68
-	bclr.b	d0,(ram_108029-A5_BASE,a5)	| 003C6C
+	bclr.b	d0,(Play_Flags-A5_BASE,a5)	| 003C68
+	bclr.b	d0,(Players_Flags-A5_BASE,a5)	| 003C6C
 	addq.w	#0x2,d0	| 003C70
-	bclr.b	d0,(ram_10802C-A5_BASE,a5)	| 003C72
+	bclr.b	d0,(Players_StageEndFlags-A5_BASE,a5)	| 003C72
 loc_003C76:
 	subq.w	#0x1,0x22(a6)	| 003C76
 	move.w	(a6),d0	| 003C7A
-	movea.l	#ram_108036,a0	| 003C7C
+	movea.l	#Pad1_Pressed,a0	| 003C7C
 	move.b	(a0,d0.w),d0	| 003C82
 	move.b	d0,-(a7)	| 003C86
 	andi.b	#0xF0,(a7)+	| 003C88
@@ -3583,19 +3657,19 @@ loc_003C98:
 	cmpi.w	#0x5,0x2(a6)	| 003CA2
 	beq.w	loc_003D32	| 003CA8
 	move.w	(a6),d0	| 003CAC
-	btst.l	d0,(ram_10802A-A5_BASE,a5)	| 003CAE
+	btst.l	d0,(Players_RankFlags-A5_BASE,a5)	| 003CAE
 	beq.w	loc_003D1A	| 003CB2
 	movea.l	0x10(a6),a0	| 003CB6
 	movea.l	0x24(a0),a0	| 003CBA
 	move.w	#0xF500,d5	| 003CBE
-	jsr	(sub_036432).l	| 003CC2
+	jsr	(Text_Draw).l	| 003CC2
 	movea.l	0x10(a6),a0	| 003CC8
 	movea.l	0x2C(a0),a0	| 003CCC
 	move.w	#0xF500,d5	| 003CD0
-	jsr	(sub_036432).l	| 003CD4
-	movea.l	#loc_0364FC,a0	| 003CDA
+	jsr	(Text_Draw).l	| 003CD4
+	movea.l	#NameEntry_Start,a0	| 003CDA
 	move.w	#0xFF00,d0	| 003CE0
-	jsr	(sub_00B362).l	| 003CE4
+	jsr	(Object_Create).l	| 003CE4
 	bcs.w	loc_003D18	| 003CEA
 	move.w	(a6),0x6A(a1)	| 003CEE
 	movea.l	0x10(a6),a0	| 003CF2
@@ -3616,12 +3690,12 @@ loc_003D32:
 	subq.w	#0x1,0xC(a6)	| 003D32
 	bne.w	loc_0039C4	| 003D36
 	move.w	(a6),d0	| 003D3A
-	bclr.b	d0,(ram_108028-A5_BASE,a5)	| 003D3C
-	bclr.b	d0,(ram_108029-A5_BASE,a5)	| 003D40
+	bclr.b	d0,(Play_Flags-A5_BASE,a5)	| 003D3C
+	bclr.b	d0,(Players_Flags-A5_BASE,a5)	| 003D40
 	movea.l	#BIOS_PLAYER_MOD1,a0	| 003D44
 	move.b	#0x0,(a0,d0.w)	| 003D4A
 	addq.w	#0x2,d0	| 003D50
-	bclr.b	d0,(ram_10802C-A5_BASE,a5)	| 003D52
+	bclr.b	d0,(Players_StageEndFlags-A5_BASE,a5)	| 003D52
 	rts	| 003D56
 loc_003D58:
 	move.w	(a6),d0	| 003D58
@@ -3632,23 +3706,24 @@ loc_003D58:
 loc_003D6A:
 	move.w	(a6),d0	| 003D6A
 	move.w	#0x0,0x2(a6)	| 003D6C
-	bclr.b	d0,(ram_108028-A5_BASE,a5)	| 003D72
-	bclr.b	d0,(ram_108029-A5_BASE,a5)	| 003D76
+	bclr.b	d0,(Play_Flags-A5_BASE,a5)	| 003D72
+	bclr.b	d0,(Players_Flags-A5_BASE,a5)	| 003D76
 	movea.l	#BIOS_PLAYER_MOD1,a0	| 003D7A
 	move.b	#0x0,(a0,d0.w)	| 003D80
 	addq.w	#0x2,d0	| 003D86
-	bclr.b	d0,(ram_10802C-A5_BASE,a5)	| 003D88
+	bclr.b	d0,(Players_StageEndFlags-A5_BASE,a5)	| 003D88
 loc_003D8C:
 	rts	| 003D8C
-sub_003D8E:
+| Gauge_Draw [C] power gauges of the unit for both players
+Gauge_Draw:
 	movea.l	#0x2F626,a0	| 003D8E
-	btst.b	#0x0,(ram_108029-A5_BASE,a5)	| 003D94
+	btst.b	#0x0,(Players_Flags-A5_BASE,a5)	| 003D94
 	beq.w	loc_003E32	| 003D9A
 	move.w	#0x6FE2,d0	| 003D9E
 	addi.w	#0x1A,d0	| 003DA2
 	addi.w	#0xA0,d0	| 003DA6
 	move.w	d0,(REG_VRAMADDR).l	| 003DAA
-	movea.l	#ram_104204,a0	| 003DB0
+	movea.l	#Player1_Object,a0	| 003DB0
 	move.w	0x46(a0),d1	| 003DB6
 	lsr.w	#0x8,d1	| 003DBA
 	andi.l	#0xFFFF,d1	| 003DBC
@@ -3678,16 +3753,16 @@ loc_003DFE:
 	bra.w	loc_003E3C	| 003E2E
 loc_003E32:
 	move.w	#0xF500,d5	| 003E32
-	jsr	(sub_036432).l	| 003E36
+	jsr	(Text_Draw).l	| 003E36
 loc_003E3C:
 	movea.l	#0x2F63D,a0	| 003E3C
-	btst.b	#0x1,(ram_108029-A5_BASE,a5)	| 003E42
+	btst.b	#0x1,(Players_Flags-A5_BASE,a5)	| 003E42
 	beq.w	loc_003EDE	| 003E48
 	move.w	#0x6FE2,d0	| 003E4C
 	addi.w	#0x1A,d0	| 003E50
 	addi.w	#0x320,d0	| 003E54
 	move.w	d0,(REG_VRAMADDR).l	| 003E58
-	movea.l	#ram_104284,a0	| 003E5E
+	movea.l	#Player2_Object,a0	| 003E5E
 	move.w	0x46(a0),d1	| 003E64
 	lsr.w	#0x8,d1	| 003E68
 	andi.l	#0xFFFF,d1	| 003E6A
@@ -3717,7 +3792,7 @@ loc_003EAC:
 	rts	| 003EDC
 loc_003EDE:
 	move.w	#0xF500,d5	| 003EDE
-	jsr	(sub_036432).l	| 003EE2
+	jsr	(Text_Draw).l	| 003EE2
 	rts	| 003EE8
 	dc.b	0x01,0x0E,0x01,0x0E,0x01,0x0E,0x01,0x0E,0x01,0x0E,0x01,0x0E,0x01,0x0E,0x01,0x0E
 	dc.b	0x00,0x96,0x00,0x96,0x00,0x96,0x00,0x96,0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x5A
@@ -3741,7 +3816,7 @@ loc_003EDE:
 loc_00401A:
 	move.w	#0x69,d1	| 00401A
 	move.w	#0x6D,d2	| 00401E
-	jsr	(sub_00BCF0).l	| 004022
+	jsr	(Palette_LoadSlot).l	| 004022
 	move.w	#0x100,0x14(a4)	| 004028
 	move.w	#0xA0,0x10(a4)	| 00402E
 	move.w	#0x1800,0xA(a4)	| 004034
@@ -3758,11 +3833,11 @@ loc_00401A:
 	move.w	#0xA,0x6A(a4)	| 004078
 	move.w	#0x21,0x6C(a4)	| 00407E
 	move.l	#0x408A,(a4)	| 004084
-	cmpi.b	#0x4,(ram_108024-A5_BASE,a5)	| 00408A
+	cmpi.b	#0x4,(Object_FreeCount-A5_BASE,a5)	| 00408A
 	bcs.w	loc_0041AA	| 004090
 	movea.l	#loc_0046B2,a0	| 004094
 	move.w	#0x9000,d0	| 00409A
-	jsr	(sub_00B342).l	| 00409E
+	jsr	(Object_CreateAtSelf).l	| 00409E
 	move.l	a1,0x60(a4)	| 0040A4
 	move.l	#0x2F730,0x40(a1)	| 0040A8
 	move.l	#0x2F828,0x44(a1)	| 0040B0
@@ -3773,7 +3848,7 @@ loc_00401A:
 	move.w	#0x0,0x52(a1)	| 0040D4
 	movea.l	#loc_0046B2,a0	| 0040DA
 	move.w	#0x9000,d0	| 0040E0
-	jsr	(sub_00B342).l	| 0040E4
+	jsr	(Object_CreateAtSelf).l	| 0040E4
 	move.l	a1,0x64(a4)	| 0040EA
 	move.l	#0x2F790,0x40(a1)	| 0040EE
 	move.l	#0x2F838,0x44(a1)	| 0040F6
@@ -3784,8 +3859,8 @@ loc_00401A:
 	move.w	#0x0,0x52(a1)	| 00411A
 	move.l	#0x8000,0x3C(a4)	| 004120
 	movea.l	#0x2F714,a0	| 004128
-	jsr	(sub_00AA10).l	| 00412E
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 004134
+	jsr	(Anim_Start).l	| 00412E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 004134
 	movea.l	#0x3F7A,a0	| 004138
 	move.b	(a0,d0.w),0x4C(a4)	| 00413E
 	move.b	(a0,d0.w),0x4D(a4)	| 004144
@@ -3804,12 +3879,12 @@ loc_00401A:
 	move.w	#0x80,0x58(a4)	| 00418E
 	move.w	#0x80,0x5A(a4)	| 004194
 	move.w	#0x1884,d0	| 00419A
-	jsr	(sub_00BECA).l	| 00419E
+	jsr	(Sound_Queue).l	| 00419E
 	move.l	#loc_0041AC,(a4)	| 0041A4
 loc_0041AA:
 	rts	| 0041AA
 loc_0041AC:
-	jsr	(sub_00A95A).l	| 0041AC
+	jsr	(Object_MoveY).l	| 0041AC
 	cmpi.w	#0x1A0,0x14(a4)	| 0041B2
 	bcs.w	loc_0041EE	| 0041B8
 	move.w	#0x8000,0xA(a4)	| 0041BC
@@ -3820,7 +3895,7 @@ loc_0041AC:
 	move.w	#0x69,d0	| 0041D6
 	move.w	#0x69,d2	| 0041DA
 	move.w	#0x4,d1	| 0041DE
-	jsr	(sub_00BE22).l	| 0041E2
+	jsr	(Palette_FadeTo).l	| 0041E2
 	move.l	#loc_0041F6,(a4)	| 0041E8
 loc_0041EE:
 	jsr	(sub_004282,pc)	| 0041EE
@@ -3844,7 +3919,7 @@ loc_0041F6:
 loc_00422A:
 	rts	| 00422A
 loc_00422C:
-	jsr	(sub_00A950).l	| 00422C
+	jsr	(Object_MoveX).l	| 00422C
 	jsr	(sub_004404,pc)	| 004232
 	nop	| 004236
 	jsr	(sub_00437A,pc)	| 004238
@@ -3854,22 +3929,22 @@ loc_00422C:
 	jsr	(sub_004282,pc)	| 004244
 	nop	| 004248
 	move.l	#0x2F850,0x1C(a4)	| 00424A
-	jsr	(sub_00A44E).l	| 004252
+	jsr	(Object_CheckOffscreen).l	| 004252
 	bcc.w	loc_004280	| 004258
 	movea.l	0x60(a4),a0	| 00425C
 	move.b	#0xFF,0x27(a0)	| 004260
 	movea.l	0x64(a4),a0	| 004266
 	move.b	#0xFF,0x27(a0)	| 00426A
 	move.w	#0x1484,d0	| 004270
-	jsr	(sub_00BECA).l	| 004274
-	jsr	(loc_00B3EE).l	| 00427A
+	jsr	(Sound_Queue).l	| 004274
+	jsr	(Object_Delete).l	| 00427A
 loc_004280:
 	rts	| 004280
 sub_004282:
 	move.w	#0x6900,0x1A(a4)	| 004282
 	move.l	#0x2FB64,0xC(a4)	| 004288
 	move.w	0x24(a4),-(a7)	| 004290
-	jsr	(sub_00B43E).l	| 004294
+	jsr	(Sprite_Queue).l	| 004294
 	move.w	(a7)+,0x24(a4)	| 00429A
 	move.l	#0x2FB80,0xC(a4)	| 00429E
 	btst.b	#0x1,0x26(a4)	| 0042A6
@@ -3877,19 +3952,19 @@ sub_004282:
 	move.l	#0x2FB94,0xC(a4)	| 0042B0
 loc_0042B8:
 	move.w	0x24(a4),-(a7)	| 0042B8
-	jsr	(sub_00B43E).l	| 0042BC
+	jsr	(Sprite_Queue).l	| 0042BC
 	move.w	(a7)+,0x24(a4)	| 0042C2
 	move.l	#0x2FCF0,0xC(a4)	| 0042C6
 	btst.b	#0x0,0x26(a4)	| 0042CE
 	beq.w	loc_0042E0	| 0042D4
 	move.l	#0x2FD04,0xC(a4)	| 0042D8
 loc_0042E0:
-	jsr	(sub_00B43E).l	| 0042E0
+	jsr	(Sprite_Queue).l	| 0042E0
 	move.w	#0x6800,0x1A(a4)	| 0042E6
 	movea.l	#0x2F718,a0	| 0042EC
 	move.w	0x24(a4),-(a7)	| 0042F2
 	move.w	#0x0,0x24(a4)	| 0042F6
-	jsr	(sub_00AAA8).l	| 0042FC
+	jsr	(Anim_DrawAndStep).l	| 0042FC
 	move.w	(a7)+,0x24(a4)	| 004302
 	rts	| 004306
 sub_004308:
@@ -3900,7 +3975,7 @@ sub_004308:
 loc_00431C:
 	btst.b	#0x5,0x26(a4)	| 00431C
 	bne.w	loc_004350	| 004322
-	jsr	(sub_00A950).l	| 004326
+	jsr	(Object_MoveX).l	| 004326
 	move.w	#0x70,d0	| 00432C
 	cmp.w	0x10(a4),d0	| 004330
 	bcc.w	loc_004346	| 004334
@@ -3913,7 +3988,7 @@ loc_004346:
 	neg.l	0x38(a4)	| 00434A
 	rts	| 00434E
 loc_004350:
-	jsr	(sub_00A95A).l	| 004350
+	jsr	(Object_MoveY).l	| 004350
 	move.w	#0x170,d0	| 004356
 	cmp.w	0x14(a4),d0	| 00435A
 	bcc.w	loc_004370	| 00435E
@@ -3933,7 +4008,7 @@ sub_00437A:
 loc_00438C:
 	movea.l	#loc_004A48,a0	| 00438C
 	move.w	#0x8000,d0	| 004392
-	jsr	(sub_00B342).l	| 004396
+	jsr	(Object_CreateAtSelf).l	| 004396
 	bcs.w	loc_004402	| 00439C
 	move.w	d6,d0	| 0043A0
 	lsl.w	#0x1,d0	| 0043A2
@@ -3945,7 +4020,7 @@ loc_00438C:
 	move.w	0x2(a0,d0.w),0x52(a1)	| 0043BE
 	movea.l	#loc_0049DE,a0	| 0043C4
 	move.w	#0xFF00,d0	| 0043CA
-	jsr	(sub_00B342).l	| 0043CE
+	jsr	(Object_CreateAtSelf).l	| 0043CE
 	bcs.w	loc_004402	| 0043D4
 	movea.l	#0x2F8FC,a0	| 0043D8
 	move.w	d6,d0	| 0043DE
@@ -3972,9 +4047,9 @@ loc_004422:
 	bne.w	loc_00445A	| 004426
 	movea.l	#loc_0048B4,a0	| 00442A
 	move.w	#0x9000,d0	| 004430
-	jsr	(sub_00B342).l	| 004434
+	jsr	(Object_CreateAtSelf).l	| 004434
 	bcs.w	loc_004474	| 00443A
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00443E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00443E
 	lsl.w	#0x2,d0	| 004442
 	movea.l	#0x3F8A,a0	| 004444
 	move.l	(a0,d0.w),d0	| 00444A
@@ -4011,14 +4086,14 @@ loc_00449E:
 	bra.w	loc_0044EA	| 0044AC
 loc_0044B0:
 	move.w	0x68(a4),0x20(a4)	| 0044B0
-	jsr	(sub_00A4EA).l	| 0044B6
-	jsr	(sub_00A5CA).l	| 0044BC
+	jsr	(Collision_WithShots).l	| 0044B6
+	jsr	(Collision_WithPlayers).l	| 0044BC
 	move.w	0x20(a4),0x68(a4)	| 0044C2
 	bne.w	loc_0044EA	| 0044C8
 	bset.b	#0x1,0x26(a4)	| 0044CC
 	movea.l	#0xAD30,a0	| 0044D2
 	move.w	#0xFF00,d0	| 0044D8
-	jsr	(sub_00B342).l	| 0044DC
+	jsr	(Object_CreateAtSelf).l	| 0044DC
 	bcs.w	loc_0044EA	| 0044E2
 	addq.w	#0x8,0x14(a1)	| 0044E6
 loc_0044EA:
@@ -4031,22 +4106,22 @@ loc_004506:
 	tst.w	0x6A(a4)	| 004506
 	beq.w	sub_00454A	| 00450A
 	move.w	0x6A(a4),0x20(a4)	| 00450E
-	jsr	(sub_00A4EA).l	| 004514
-	jsr	(sub_00A5CA).l	| 00451A
+	jsr	(Collision_WithShots).l	| 004514
+	jsr	(Collision_WithPlayers).l	| 00451A
 	move.w	0x20(a4),0x6A(a4)	| 004520
 	bne.w	loc_004548	| 004526
 	bset.b	#0x0,0x26(a4)	| 00452A
 	movea.l	#0xAD30,a0	| 004530
 	move.w	#0xFF00,d0	| 004536
-	jsr	(sub_00B342).l	| 00453A
+	jsr	(Object_CreateAtSelf).l	| 00453A
 	bcs.b	loc_0044EA	| 004540
 	addi.w	#0xFFF8,0x14(a1)	| 004542
 loc_004548:
 	rts	| 004548
 sub_00454A:
 	move.w	0x6C(a4),0x20(a4)	| 00454A
-	jsr	(sub_00A4EA).l	| 004550
-	jsr	(sub_00A5CA).l	| 004556
+	jsr	(Collision_WithShots).l	| 004550
+	jsr	(Collision_WithPlayers).l	| 004556
 	move.w	0x20(a4),0x6C(a4)	| 00455C
 	bne.w	loc_004598	| 004562
 	movea.l	0x60(a4),a0	| 004566
@@ -4070,8 +4145,8 @@ loc_004598:
 loc_0045C0:
 	rts	| 0045C0
 loc_0045C2:
-	jsr	(sub_00A492).l	| 0045C2
-	jsr	(sub_00A95A).l	| 0045C8
+	jsr	(Object_ScrollLayer1).l	| 0045C2
+	jsr	(Object_MoveY).l	| 0045C8
 	jsr	(sub_004282,pc)	| 0045CE
 	move.l	0x50(a4),d0	| 0045D2
 	add.l	d0,0x3C(a4)	| 0045D6
@@ -4080,25 +4155,25 @@ loc_0045C2:
 	move.w	#0x0,0x78(a4)	| 0045E4
 	movea.l	#loc_010D3C,a0	| 0045EA
 	move.w	#0xFF00,d0	| 0045F0
-	jsr	(sub_00B342).l	| 0045F4
+	jsr	(Object_CreateAtSelf).l	| 0045F4
 	bcs.w	loc_004658	| 0045FA
 	addi.w	#0x16,0x10(a1)	| 0045FE
 	addi.w	#0x10,0x14(a1)	| 004604
 	movea.l	#loc_010D3C,a0	| 00460A
 	move.w	#0xFF00,d0	| 004610
-	jsr	(sub_00B342).l	| 004614
+	jsr	(Object_CreateAtSelf).l	| 004614
 	bcs.w	loc_004658	| 00461A
 	subi.w	#0x14,0x10(a1)	| 00461E
 	addi.w	#0x14,0x14(a1)	| 004624
 	movea.l	#loc_010D3C,a0	| 00462A
 	move.w	#0xFF00,d0	| 004630
-	jsr	(sub_00B342).l	| 004634
+	jsr	(Object_CreateAtSelf).l	| 004634
 	bcs.w	loc_004658	| 00463A
 	subq.w	#0x8,0x10(a1)	| 00463E
 	subi.w	#0x14,0x14(a1)	| 004642
 	movea.l	#loc_010D3C,a0	| 004648
 	move.w	#0xFF00,d0	| 00464E
-	jsr	(sub_00B342).l	| 004652
+	jsr	(Object_CreateAtSelf).l	| 004652
 loc_004658:
 	cmpi.w	#0x138,0x14(a4)	| 004658
 	bcc.w	loc_0046AC	| 00465E
@@ -4106,15 +4181,15 @@ loc_004658:
 	move.w	#0x0,0x42(a4)	| 004668
 	move.l	#0x2F800,0x1C(a4)	| 00466E
 	move.w	#0x1484,d0	| 004676
-	jsr	(sub_00BECA).l	| 00467A
+	jsr	(Sound_Queue).l	| 00467A
 	move.l	#0x1000,d0	| 004680
-	jsr	(sub_00A738).l	| 004686
-	movea.l	#loc_00B236,a0	| 00468C
+	jsr	(Score_Add).l	| 004686
+	movea.l	#ScoreItem_Popup,a0	| 00468C
 	move.w	#0xFF00,d0	| 004692
-	jsr	(sub_00B342).l	| 004696
-	move.l	#loc_00AE18,(a4)	| 00469C
+	jsr	(Object_CreateAtSelf).l	| 004696
+	move.l	#Explosion_Series,(a4)	| 00469C
 	move.w	#0x69,d0	| 0046A2
-	jsr	(sub_00BD42).l	| 0046A6
+	jsr	(Palette_FreeSlot).l	| 0046A6
 loc_0046AC:
 	addq.w	#0x1,0x78(a4)	| 0046AC
 	rts	| 0046B0
@@ -4130,11 +4205,11 @@ loc_0046B2:
 	move.b	#0x0,0x27(a4)	| 0046E4
 	move.w	#0xFFFF,0x22(a4)	| 0046EA
 	movea.l	#0x2F710,a0	| 0046F0
-	jsr	(sub_00AA10).l	| 0046F6
+	jsr	(Anim_Start).l	| 0046F6
 	move.l	#loc_004704,(a4)	| 0046FC
 	rts	| 004702
 loc_004704:
-	jsr	(sub_00A93E).l	| 004704
+	jsr	(Object_CopyParentPos).l	| 004704
 	move.w	0x50(a4),d0	| 00470A
 	add.w	d0,0x10(a4)	| 00470E
 	move.w	0x52(a4),d0	| 004712
@@ -4149,10 +4224,10 @@ loc_004730:
 	movea.l	0x28(a4),a0	| 004730
 	move.w	0x24(a0),0x24(a4)	| 004734
 	movea.l	0x40(a4),a0	| 00473A
-	jsr	(sub_00AAA8).l	| 00473E
+	jsr	(Anim_DrawAndStep).l	| 00473E
 	tst.b	0x27(a4)	| 004744
 	beq.w	loc_004752	| 004748
-	jmp	(loc_00B3EE).l	| 00474C
+	jmp	(Object_Delete).l	| 00474C
 loc_004752:
 	tst.b	0x26(a4)	| 004752
 	beq.w	loc_0047E2	| 004756
@@ -4163,7 +4238,7 @@ loc_004752:
 	move.w	#0xFFF8,d6	| 004774
 	movea.l	#0xAD30,a0	| 004778
 	move.w	#0xFF00,d0	| 00477E
-	jsr	(sub_00B342).l	| 004782
+	jsr	(Object_CreateAtSelf).l	| 004782
 	bcs.w	loc_0047E2	| 004788
 	move.w	0x54(a4),d0	| 00478C
 	add.w	d0,0x10(a1)	| 004790
@@ -4171,7 +4246,7 @@ loc_004752:
 	addq.w	#0x8,d6	| 004798
 	movea.l	#0xAD30,a0	| 00479A
 	move.w	#0xFF00,d0	| 0047A0
-	jsr	(sub_00B342).l	| 0047A4
+	jsr	(Object_CreateAtSelf).l	| 0047A4
 	bcs.w	loc_0047E2	| 0047AA
 	move.w	0x54(a4),d0	| 0047AE
 	add.w	d0,0x10(a1)	| 0047B2
@@ -4179,7 +4254,7 @@ loc_004752:
 	addq.w	#0x8,d6	| 0047BA
 	movea.l	#0xAD30,a0	| 0047BC
 	move.w	#0xFF00,d0	| 0047C2
-	jsr	(sub_00B342).l	| 0047C6
+	jsr	(Object_CreateAtSelf).l	| 0047C6
 	bcs.w	loc_0047E2	| 0047CC
 	move.w	0x54(a4),d0	| 0047D0
 	add.w	d0,0x10(a1)	| 0047D4
@@ -4188,37 +4263,37 @@ loc_004752:
 loc_0047E2:
 	rts	| 0047E2
 loc_0047E4:
-	jsr	(sub_00A492).l	| 0047E4
-	jsr	(sub_00A950).l	| 0047EA
-	jsr	(sub_00A95A).l	| 0047F0
+	jsr	(Object_ScrollLayer1).l	| 0047E4
+	jsr	(Object_MoveX).l	| 0047EA
+	jsr	(Object_MoveY).l	| 0047F0
 	move.l	0x50(a4),d0	| 0047F6
 	add.l	d0,0x3C(a4)	| 0047FA
 	movea.l	0x40(a4),a0	| 0047FE
-	jsr	(sub_00AAA8).l	| 004802
+	jsr	(Anim_DrawAndStep).l	| 004802
 	cmpi.w	#0xA,0x44(a4)	| 004808
 	bne.w	loc_00488A	| 00480E
 	move.w	#0x0,0x44(a4)	| 004812
 	movea.l	#loc_010D3C,a0	| 004818
 	move.w	#0xFF00,d0	| 00481E
-	jsr	(sub_00B342).l	| 004822
+	jsr	(Object_CreateAtSelf).l	| 004822
 	bcs.w	loc_00488A	| 004828
 	addi.w	#0x16,0x10(a1)	| 00482C
 	addi.w	#0x10,0x14(a1)	| 004832
 	movea.l	#loc_010D3C,a0	| 004838
 	move.w	#0xFF00,d0	| 00483E
-	jsr	(sub_00B342).l	| 004842
+	jsr	(Object_CreateAtSelf).l	| 004842
 	bcs.w	loc_00488A	| 004848
 	subi.w	#0x18,0x10(a1)	| 00484C
 	addi.w	#0x18,0x14(a1)	| 004852
 	movea.l	#loc_010D3C,a0	| 004858
 	move.w	#0xFF00,d0	| 00485E
-	jsr	(sub_00B342).l	| 004862
+	jsr	(Object_CreateAtSelf).l	| 004862
 	bcs.w	loc_00488A	| 004868
 	subq.w	#0x8,0x10(a1)	| 00486C
 	subi.w	#0x18,0x14(a1)	| 004870
 	movea.l	#loc_010D3C,a0	| 004876
 	move.w	#0xFF00,d0	| 00487C
-	jsr	(sub_00B342).l	| 004880
+	jsr	(Object_CreateAtSelf).l	| 004880
 	bcs.w	loc_00488A	| 004886
 loc_00488A:
 	addq.w	#0x1,0x44(a4)	| 00488A
@@ -4227,7 +4302,7 @@ loc_00488A:
 	move.l	#0x2F848,0x1C(a4)	| 004898
 	move.w	#0x10,0x40(a4)	| 0048A0
 	move.w	#0x0,0x42(a4)	| 0048A6
-	move.l	#loc_00AE18,(a4)	| 0048AC
+	move.l	#Explosion_Series,(a4)	| 0048AC
 loc_0048B2:
 	rts	| 0048B2
 loc_0048B4:
@@ -4242,55 +4317,55 @@ loc_0048B4:
 	move.w	#0x1,0x20(a4)	| 0048E6
 	move.l	#0x2F7F0,0x1C(a4)	| 0048EC
 	movea.l	#0x2F700,a0	| 0048F4
-	jsr	(sub_00AA10).l	| 0048FA
+	jsr	(Anim_Start).l	| 0048FA
 	movea.l	#0x3FCA,a0	| 004900
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 004906
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 004906
 	lsl.w	#0x1,d0	| 00490A
 	move.w	(a0,d0.w),0x50(a4)	| 00490C
 	move.l	#loc_00491A,(a4)	| 004912
 	rts	| 004918
 loc_00491A:
-	jsr	(sub_00A95A).l	| 00491A
+	jsr	(Object_MoveY).l	| 00491A
 	movea.l	#0x2F858,a0	| 004920
-	jsr	(sub_00AAD8).l	| 004926
+	jsr	(Anim_DrawUntilEnd).l	| 004926
 	subq.w	#0x1,0x50(a4)	| 00492C
 	bne.w	loc_004972	| 004930
-	jsr	(sub_00A3A0).l	| 004934
+	jsr	(Direction32_ToPlayer).l	| 004934
 	move.w	d0,0x40(a4)	| 00493A
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00493E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00493E
 	movea.l	#0x3FEA,a0	| 004942
 	move.b	(a0,d0.w),d0	| 004948
 	andi.w	#0xFF,d0	| 00494C
 	movea.l	#0x4B000,a0	| 004950
 	movea.l	(a0,d0.w),a0	| 004956
-	jsr	(sub_00B090).l	| 00495A
+	jsr	(Object_SetVelocity).l	| 00495A
 	movea.l	#0x2F704,a0	| 004960
-	jsr	(sub_00AA10).l	| 004966
+	jsr	(Anim_Start).l	| 004966
 	move.l	#loc_004992,(a4)	| 00496C
 loc_004972:
-	jsr	(sub_00A44E).l	| 004972
-	bcs.w	loc_00ACB0	| 004978
-	jsr	(sub_00A4EA).l	| 00497C
-	jsr	(sub_00A5CA).l	| 004982
+	jsr	(Object_CheckOffscreen).l	| 004972
+	bcs.w	Object_DeleteAndReturn	| 004978
+	jsr	(Collision_WithShots).l	| 00497C
+	jsr	(Collision_WithPlayers).l	| 004982
 	tst.w	0x20(a4)	| 004988
 	beq.w	loc_0049CA	| 00498C
 	rts	| 004990
 loc_004992:
-	jsr	(sub_00A950).l	| 004992
-	jsr	(sub_00A95A).l	| 004998
-	jsr	(sub_00A44E).l	| 00499E
-	bcs.w	loc_00ACB0	| 0049A4
-	jsr	(sub_00A4EA).l	| 0049A8
-	jsr	(sub_00A5CA).l	| 0049AE
+	jsr	(Object_MoveX).l	| 004992
+	jsr	(Object_MoveY).l	| 004998
+	jsr	(Object_CheckOffscreen).l	| 00499E
+	bcs.w	Object_DeleteAndReturn	| 0049A4
+	jsr	(Collision_WithShots).l	| 0049A8
+	jsr	(Collision_WithPlayers).l	| 0049AE
 	tst.w	0x20(a4)	| 0049B4
 	beq.w	loc_0049CA	| 0049B8
 	movea.l	#0x2F868,a0	| 0049BC
-	jsr	(sub_00AAA8).l	| 0049C2
+	jsr	(Anim_DrawAndStep).l	| 0049C2
 	rts	| 0049C8
 loc_0049CA:
 	move.l	#0x100,d0	| 0049CA
-	jsr	(sub_00A738).l	| 0049D0
-	move.l	#loc_00AD10,(a4)	| 0049D6
+	jsr	(Score_Add).l	| 0049D0
+	move.l	#Explosion_Start,(a4)	| 0049D6
 	rts	| 0049DC
 loc_0049DE:
 	move.w	#0xC000,0xA(a4)	| 0049DE
@@ -4301,17 +4376,17 @@ loc_0049DE:
 	move.w	#0x0,0x24(a4)	| 0049FE
 	move.w	#0x0,0x36(a4)	| 004A04
 	movea.l	#0x2F70C,a0	| 004A0A
-	jsr	(sub_00AA10).l	| 004A10
+	jsr	(Anim_Start).l	| 004A10
 	move.l	#0x4A1C,(a4)	| 004A16
-	jsr	(sub_00A93E).l	| 004A1C
+	jsr	(Object_CopyParentPos).l	| 004A1C
 	move.w	0x50(a4),d0	| 004A22
 	add.w	d0,0x10(a4)	| 004A26
 	move.w	0x52(a4),d0	| 004A2A
 	add.w	d0,0x14(a4)	| 004A2E
 	movea.l	0x40(a4),a0	| 004A32
-	jsr	(sub_00AAA8).l	| 004A36
+	jsr	(Anim_DrawAndStep).l	| 004A36
 	bcc.w	loc_004A46	| 004A3C
-	jmp	(loc_00B3EE).l	| 004A40
+	jmp	(Object_Delete).l	| 004A40
 loc_004A46:
 	rts	| 004A46
 loc_004A48:
@@ -4326,9 +4401,9 @@ loc_004A48:
 	move.w	#0x1,0x20(a4)	| 004A7A
 	move.l	#0x2F7F8,0x1C(a4)	| 004A80
 	movea.l	#0x2F708,a0	| 004A88
-	jsr	(sub_00AA10).l	| 004A8E
+	jsr	(Anim_Start).l	| 004A8E
 	move.l	#loc_004ABA,(a4)	| 004A94
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 004A9A
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 004A9A
 	movea.l	#0x3F0A,a0	| 004A9E
 	move.b	(a0,d0.w),0x5A(a4)	| 004AA4
 	movea.l	#0x3F1A,a0	| 004AAA
@@ -4336,30 +4411,30 @@ loc_004A48:
 	move.w	(a0,d0.w),0x58(a4)	| 004AB2
 	rts	| 004AB8
 loc_004ABA:
-	jsr	(sub_00A93E).l	| 004ABA
+	jsr	(Object_CopyParentPos).l	| 004ABA
 	move.w	0x50(a4),d0	| 004AC0
 	add.w	d0,0x10(a4)	| 004AC4
 	move.w	0x52(a4),d0	| 004AC8
 	add.w	d0,0x14(a4)	| 004ACC
 	movea.l	#0x2F87C,a0	| 004AD0
-	jsr	(sub_00AAA8).l	| 004AD6
+	jsr	(Anim_DrawAndStep).l	| 004AD6
 	move.w	#0x18,0x56(a4)	| 004ADC
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 004AE2
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 004AE2
 	movea.l	#0x3F0A,a0	| 004AE6
 	move.b	(a0,d0.w),d0	| 004AEC
 	andi.w	#0xFF,d0	| 004AF0
 	movea.l	#0x4B000,a0	| 004AF4
 	movea.l	(a0,d0.w),a0	| 004AFA
-	jsr	(sub_00B090).l	| 004AFE
+	jsr	(Object_SetVelocity).l	| 004AFE
 	move.l	#loc_004B0C,(a4)	| 004B04
 	rts	| 004B0A
 loc_004B0C:
-	jsr	(sub_00A950).l	| 004B0C
-	jsr	(sub_00A95A).l	| 004B12
+	jsr	(Object_MoveX).l	| 004B0C
+	jsr	(Object_MoveY).l	| 004B12
 	movea.l	#0x2F87C,a0	| 004B18
-	jsr	(sub_00AAA8).l	| 004B1E
-	jsr	(sub_00A5CA).l	| 004B24
-	jsr	(sub_00A4EA).l	| 004B2A
+	jsr	(Anim_DrawAndStep).l	| 004B1E
+	jsr	(Collision_WithPlayers).l	| 004B24
+	jsr	(Collision_WithShots).l	| 004B2A
 	tst.w	0x20(a4)	| 004B30
 	beq.w	loc_004BCA	| 004B34
 	subq.w	#0x1,0x56(a4)	| 004B38
@@ -4372,7 +4447,7 @@ loc_004B0C:
 loc_004B5A:
 	rts	| 004B5A
 loc_004B5C:
-	jsr	(sub_00A3A0).l	| 004B5C
+	jsr	(Direction32_ToPlayer).l	| 004B5C
 	lsl.w	#0x1,d0	| 004B62
 	move.w	0x40(a4),d1	| 004B64
 	lsl.w	#0x6,d1	| 004B68
@@ -4382,28 +4457,28 @@ loc_004B5C:
 	add.w	d0,0x40(a4)	| 004B76
 	andi.w	#0x1F,0x40(a4)	| 004B7A
 	movea.l	0x60(a4),a0	| 004B80
-	jsr	(sub_00B090).l	| 004B84
-	jsr	(sub_00A950).l	| 004B8A
-	jsr	(sub_00A95A).l	| 004B90
+	jsr	(Object_SetVelocity).l	| 004B84
+	jsr	(Object_MoveX).l	| 004B8A
+	jsr	(Object_MoveY).l	| 004B90
 	movea.l	#0x2F87C,a0	| 004B96
-	jsr	(sub_00AAA8).l	| 004B9C
-	jsr	(sub_00A5CA).l	| 004BA2
-	jsr	(sub_00A4EA).l	| 004BA8
+	jsr	(Anim_DrawAndStep).l	| 004B9C
+	jsr	(Collision_WithPlayers).l	| 004BA2
+	jsr	(Collision_WithShots).l	| 004BA8
 	tst.w	0x20(a4)	| 004BAE
 	beq.w	loc_004BCA	| 004BB2
-	jsr	(sub_00A44E).l	| 004BB6
+	jsr	(Object_CheckOffscreen).l	| 004BB6
 	bcs.w	loc_004BCA	| 004BBC
 	subq.w	#0x1,0x58(a4)	| 004BC0
 	beq.w	loc_004BCA	| 004BC4
 	rts	| 004BC8
 loc_004BCA:
 	movea.l	#0x2F708,a0	| 004BCA
-	jsr	(sub_00AA10).l	| 004BD0
+	jsr	(Anim_Start).l	| 004BD0
 	move.l	#0x4BDC,(a4)	| 004BD6
 	movea.l	#0x2F89C,a0	| 004BDC
-	jsr	(sub_00AAA8).l	| 004BE2
+	jsr	(Anim_DrawAndStep).l	| 004BE2
 	bcc.w	loc_004BF2	| 004BE8
-	jsr	(loc_00B3EE).l	| 004BEC
+	jsr	(Object_Delete).l	| 004BEC
 loc_004BF2:
 	rts	| 004BF2
 	dc.b	0x02,0x02,0x02,0x02,0x02,0x02,0x03,0x03,0x03,0x03,0x03,0x03,0x04,0x04,0x05,0x05
@@ -4413,9 +4488,11 @@ loc_004BF2:
 	dc.b	0x00,0x04,0xB7,0x40,0x00,0x04,0xB8,0x40,0x00,0x04,0xB8,0x40,0x00,0x04,0xB8,0x40
 	dc.b	0x00,0x04,0xB8,0x40,0x00,0x04,0xB9,0x40,0x00,0x04,0xB9,0x40,0x00,0x04,0xB9,0x40
 	dc.b	0x00,0x04,0xBB,0x40,0x00,0x04,0xBB,0x40,0x00,0x04,0xBB,0x40,0x00,0x04,0xBB,0x40
+| UnusedObject_4C64 [I] complete object that nothing creates
+UnusedObject_4C64:
 	move.b	#0x0,0x26(a4)	| 004C64
 	movea.l	#0x4BF4,a0	| 004C6A
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 004C70
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 004C70
 	move.b	(a0,d0.w),d6	| 004C74
 	andi.w	#0xFF,d6	| 004C78
 	move.w	d6,0x50(a4)	| 004C7C
@@ -4423,17 +4500,17 @@ loc_004BF2:
 loc_004C82:
 	movea.l	#loc_004CDA,a0	| 004C82
 	move.w	#0xA000,d0	| 004C88
-	jsr	(sub_00B342).l	| 004C8C
+	jsr	(Object_CreateAtSelf).l	| 004C8C
 	bcs.w	loc_004CA0	| 004C92
 	dbra	d6,loc_004C82	| 004C96
 	move.l	#0x4CA0,(a4)	| 004C9A
 loc_004CA0:
 	tst.w	0x50(a4)	| 004CA0
 	bne.w	loc_004CB0	| 004CA4
-	jsr	(loc_00B3EE).l	| 004CA8
+	jsr	(Object_Delete).l	| 004CA8
 	rts	| 004CAE
 loc_004CB0:
-	move.w	(ram_105394-A5_BASE,a5),d0	| 004CB0
+	move.w	(Scroll1_X-A5_BASE,a5),d0	| 004CB0
 	cmp.w	0x22(a4),d0	| 004CB4
 	bcs.w	loc_004CC8	| 004CB8
 	move.b	#0xFF,0x26(a4)	| 004CBC
@@ -4443,7 +4520,7 @@ loc_004CC8:
 loc_004CCA:
 	tst.w	0x50(a4)	| 004CCA
 	bne.w	loc_004CD8	| 004CCE
-	jsr	(loc_00B3EE).l	| 004CD2
+	jsr	(Object_Delete).l	| 004CD2
 loc_004CD8:
 	rts	| 004CD8
 loc_004CDA:
@@ -4459,37 +4536,37 @@ loc_004CDA:
 	move.w	#0x5,0x22(a4)	| 004D12
 	move.l	#0x2FEE0,0x1C(a4)	| 004D18
 	movea.l	#0x2FE94,a0	| 004D20
-	jsr	(sub_00AA10).l	| 004D26
+	jsr	(Anim_Start).l	| 004D26
 	move.w	#0x1885,d0	| 004D2C
 	move.w	#0x1886,d1	| 004D30
 	move.w	#0x1887,d2	| 004D34
-	jsr	(sub_0363A2).l	| 004D38
+	jsr	(Sound_QueueByX).l	| 004D38
 	move.l	#0x4D4A,(a4)	| 004D3E
 	jsr	(sub_004F8E,pc)	| 004D44
 	nop	| 004D48
 	move.w	#0x3100,0x1A(a4)	| 004D4A
 	movea.l	0x50(a4),a0	| 004D50
-	jsr	(sub_00AAA8).l	| 004D54
+	jsr	(Anim_DrawAndStep).l	| 004D54
 	bcc.w	loc_004D76	| 004D5A
 	move.w	#0x40,0x42(a4)	| 004D5E
 	movea.l	#0x2FE90,a0	| 004D64
-	jsr	(sub_00AA10).l	| 004D6A
+	jsr	(Anim_Start).l	| 004D6A
 	move.l	#loc_004D78,(a4)	| 004D70
 loc_004D76:
 	rts	| 004D76
 loc_004D78:
-	jsr	(sub_00A4EA).l	| 004D78
-	jsr	(sub_00A5CA).l	| 004D7E
+	jsr	(Collision_WithShots).l	| 004D78
+	jsr	(Collision_WithPlayers).l	| 004D7E
 	tst.w	0x20(a4)	| 004D84
 	bne.w	loc_004DA4	| 004D88
 	move.l	#0x500,d0	| 004D8C
-	jsr	(sub_00A738).l	| 004D92
+	jsr	(Score_Add).l	| 004D92
 	movea.l	0x28(a4),a0	| 004D98
 	subq.w	#0x1,0x50(a0)	| 004D9C
-	bra.w	loc_00AD10	| 004DA0
+	bra.w	Explosion_Start	| 004DA0
 loc_004DA4:
 	move.w	#0x3800,0x1A(a4)	| 004DA4
-	jsr	(sub_00A3A0).l	| 004DAA
+	jsr	(Direction32_ToPlayer).l	| 004DAA
 	movea.l	a0,a6	| 004DB0
 	move.w	d0,0x40(a4)	| 004DB2
 	move.l	#0x2FEF0,0x50(a4)	| 004DB6
@@ -4499,12 +4576,12 @@ loc_004DA4:
 	move.l	#0x2FF00,0x50(a4)	| 004DC8
 loc_004DD0:
 	movea.l	0x50(a4),a0	| 004DD0
-	jsr	(sub_00AAA8).l	| 004DD4
+	jsr	(Anim_DrawAndStep).l	| 004DD4
 	subq.w	#0x1,0x42(a4)	| 004DDA
 	bne.w	loc_004E2A	| 004DDE
 	movea.l	#loc_004F7E,a0	| 004DE2
 	move.w	#0x7000,d0	| 004DE8
-	jsr	(sub_00B342).l	| 004DEC
+	jsr	(Object_CreateAtSelf).l	| 004DEC
 	bcs.w	loc_004E2A	| 004DF2
 	move.l	a1,0x60(a4)	| 004DF6
 	movea.l	a6,a0	| 004DFA
@@ -4520,19 +4597,19 @@ loc_004E2A:
 	rts	| 004E2A
 loc_004E2C:
 	movea.l	0x60(a4),a0	| 004E2C
-	jsr	(sub_00A646).l	| 004E30
+	jsr	(Collision_BoxOverlap).l	| 004E30
 	bcc.w	loc_004E90	| 004E36
 	movea.l	0x60(a4),a0	| 004E3A
 	move.w	#0xFFFF,0x40(a0)	| 004E3E
 	movea.l	#0x2FE98,a0	| 004E44
-	jsr	(sub_00AA10).l	| 004E4A
+	jsr	(Anim_Start).l	| 004E4A
 	move.w	#0x3100,0x1A(a4)	| 004E50
 	move.w	#0x1885,d0	| 004E56
 	move.w	#0x1886,d1	| 004E5A
 	move.w	#0x1887,d2	| 004E5E
-	jsr	(sub_0363A2).l	| 004E62
+	jsr	(Sound_QueueByX).l	| 004E62
 	move.l	#0x30090,0x54(a4)	| 004E68
-	jsr	(sub_00A3A0).l	| 004E70
+	jsr	(Direction32_ToPlayer).l	| 004E70
 	addq.w	#0x8,d0	| 004E76
 	andi.w	#0x10,d0	| 004E78
 	beq.w	loc_004E88	| 004E7C
@@ -4542,36 +4619,36 @@ loc_004E88:
 	rts	| 004E8E
 loc_004E90:
 	movea.l	0x60(a4),a0	| 004E90
-	jsr	(sub_00A150).l	| 004E94
+	jsr	(Direction32_To).l	| 004E94
 	move.w	d0,0x40(a4)	| 004E9A
 	movea.l	#0x4C24,a0	| 004E9E
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 004EA4
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 004EA4
 	lsl.w	#0x2,d0	| 004EA8
 	movea.l	(a0,d0.w),a0	| 004EAA
-	jsr	(sub_00B090).l	| 004EAE
-	jsr	(sub_00A950).l	| 004EB4
-	jsr	(sub_00A95A).l	| 004EBA
-	jsr	(sub_00A4EA).l	| 004EC0
-	jsr	(sub_00A5CA).l	| 004EC6
+	jsr	(Object_SetVelocity).l	| 004EAE
+	jsr	(Object_MoveX).l	| 004EB4
+	jsr	(Object_MoveY).l	| 004EBA
+	jsr	(Collision_WithShots).l	| 004EC0
+	jsr	(Collision_WithPlayers).l	| 004EC6
 	tst.w	0x20(a4)	| 004ECC
 	bne.w	loc_004EF6	| 004ED0
 	move.l	#0x500,d0	| 004ED4
-	jsr	(sub_00A738).l	| 004EDA
+	jsr	(Score_Add).l	| 004EDA
 	movea.l	0x28(a4),a0	| 004EE0
 	subq.w	#0x1,0x50(a0)	| 004EE4
 	movea.l	0x60(a4),a0	| 004EE8
 	move.w	#0xFFFF,0x40(a0)	| 004EEC
-	bra.w	loc_00AD10	| 004EF2
+	bra.w	Explosion_Start	| 004EF2
 loc_004EF6:
 	movea.l	0x50(a4),a0	| 004EF6
-	jsr	(sub_00AAA8).l	| 004EFA
+	jsr	(Anim_DrawAndStep).l	| 004EFA
 	rts	| 004F00
 loc_004F02:
 	movea.l	0x54(a4),a0	| 004F02
-	jsr	(sub_00AAA8).l	| 004F06
+	jsr	(Anim_DrawAndStep).l	| 004F06
 	bcc.w	loc_004F48	| 004F0C
 	movea.l	#0x4C04,a0	| 004F10
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 004F16
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 004F16
 	lsl.w	#0x1,d0	| 004F1A
 	move.w	(a0,d0.w),0x46(a4)	| 004F1C
 	movea.l	0x28(a4),a0	| 004F22
@@ -4580,7 +4657,7 @@ loc_004F02:
 	subq.w	#0x1,0x50(a0)	| 004F2E
 	movea.l	0x60(a4),a0	| 004F32
 	move.w	#0xFFFF,0x40(a0)	| 004F36
-	jsr	(loc_00B3EE).l	| 004F3C
+	jsr	(Object_Delete).l	| 004F3C
 loc_004F42:
 	move.l	#loc_004F4A,(a4)	| 004F42
 loc_004F48:
@@ -4591,22 +4668,22 @@ loc_004F4A:
 	jsr	(sub_004F8E,pc)	| 004F52
 	nop	| 004F56
 	movea.l	#0x2FE94,a0	| 004F58
-	jsr	(sub_00AA10).l	| 004F5E
+	jsr	(Anim_Start).l	| 004F5E
 	move.w	#0x1885,d0	| 004F64
 	move.w	#0x1886,d1	| 004F68
 	move.w	#0x1887,d2	| 004F6C
-	jsr	(sub_0363A2).l	| 004F70
+	jsr	(Sound_QueueByX).l	| 004F70
 	move.l	#0x4D4A,(a4)	| 004F76
 loc_004F7C:
 	rts	| 004F7C
 loc_004F7E:
 	tst.w	0x40(a4)	| 004F7E
 	beq.w	loc_004F8C	| 004F82
-	jsr	(loc_00B3EE).l	| 004F86
+	jsr	(Object_Delete).l	| 004F86
 loc_004F8C:
 	rts	| 004F8C
 sub_004F8E:
-	jsr	(sub_00A71C).l	| 004F8E
+	jsr	(Random_Next).l	| 004F8E
 	andi.w	#0xF,d0	| 004F94
 	asl.w	#0x1,d0	| 004F98
 	movea.l	#0x2FE9C,a0	| 004F9A
@@ -4621,7 +4698,7 @@ sub_004F8E:
 	move.w	(a0,d0.w),0x10(a4)	| 004FC2
 	move.w	0x2(a0,d0.w),0x14(a4)	| 004FC8
 	move.l	#0x2FF90,0x50(a4)	| 004FCE
-	jsr	(sub_00A3A0).l	| 004FD6
+	jsr	(Direction32_ToPlayer).l	| 004FD6
 	addq.w	#0x8,d0	| 004FDC
 	andi.w	#0x10,d0	| 004FDE
 	beq.w	loc_004FEE	| 004FE2
@@ -4643,7 +4720,7 @@ loc_005070:
 	movea.l	#loc_005234,a6	| 00507E
 loc_005084:
 	movea.l	#0x4FF0,a0	| 005084
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00508A
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00508A
 	lsl.w	#0x1,d0	| 00508E
 	move.w	(a0,d0.w),0x40(a4)	| 005090
 	move.w	#0x0,0x42(a4)	| 005096
@@ -4652,7 +4729,7 @@ loc_005084:
 loc_0050A6:
 	movea.l	a6,a0	| 0050A6
 	move.w	#0x9000,d0	| 0050A8
-	jsr	(sub_00B342).l	| 0050AC
+	jsr	(Object_CreateAtSelf).l	| 0050AC
 	bcs.w	loc_0050CC	| 0050B2
 	move.w	0x42(a4),0x40(a1)	| 0050B6
 	move.w	0x40(a4),d0	| 0050BC
@@ -4665,7 +4742,7 @@ loc_0050CC:
 	rts	| 0050D8
 loc_0050DA:
 	tst.w	0x44(a4)	| 0050DA
-	beq.w	loc_00B3EE	| 0050DE
+	beq.w	Object_Delete	| 0050DE
 	rts	| 0050E2
 loc_0050E4:
 	move.w	#0x0,0x60(a4)	| 0050E4
@@ -4675,7 +4752,7 @@ loc_0050EE:
 loc_0050F4:
 	move.w	#0x3A00,0x1A(a4)	| 0050F4
 	move.w	#0x800,0xA(a4)	| 0050FA
-	tst.w	(ram_107DF6-A5_BASE,a5)	| 005100
+	tst.w	(Stage_Number-A5_BASE,a5)	| 005100
 	beq.w	loc_005114	| 005104
 	move.w	#0x6C00,0x1A(a4)	| 005108
 	move.w	#0x8000,0xA(a4)	| 00510E
@@ -4688,9 +4765,9 @@ loc_005114:
 	move.w	#0x0,0x10(a4)	| 005132
 	move.l	#0x306C4,0x1C(a4)	| 005138
 	movea.l	#0x306BC,a0	| 005140
-	jsr	(sub_00AA10).l	| 005146
+	jsr	(Anim_Start).l	| 005146
 	movea.l	#0x5050,a0	| 00514C
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 005152
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 005152
 	move.b	(a0,d0.w),d0	| 005156
 	andi.w	#0xFF,d0	| 00515A
 	movea.l	#0x4B000,a0	| 00515E
@@ -4705,10 +4782,10 @@ loc_005182:
 	subq.w	#0x1,0x40(a4)	| 005182
 	rts	| 005186
 loc_005188:
-	jsr	(sub_00A950).l	| 005188
+	jsr	(Object_MoveX).l	| 005188
 	movea.l	#0x30688,a0	| 00518E
-	jsr	(sub_00AAA8).l	| 005194
-	jsr	(sub_00A44E).l	| 00519A
+	jsr	(Anim_DrawAndStep).l	| 005194
+	jsr	(Object_CheckOffscreen).l	| 00519A
 	bcc.w	loc_0051BC	| 0051A0
 	move.w	#0x1E,0x40(a4)	| 0051A4
 	move.w	#0x8000,0xA(a4)	| 0051AA
@@ -4720,7 +4797,7 @@ loc_0051BE:
 	subq.w	#0x1,0x40(a4)	| 0051BE
 	bne.w	loc_0051F6	| 0051C2
 	movea.l	#0x5040,a0	| 0051C6
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0051CC
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0051CC
 	move.b	(a0,d0.w),d0	| 0051D0
 	andi.w	#0xFF,d0	| 0051D4
 	movea.l	#0x4B000,a0	| 0051D8
@@ -4732,13 +4809,13 @@ loc_0051BE:
 loc_0051F6:
 	rts	| 0051F6
 loc_0051F8:
-	jsr	(sub_00A950).l	| 0051F8
+	jsr	(Object_MoveX).l	| 0051F8
 	movea.l	#0x30670,a0	| 0051FE
-	jsr	(sub_00AAA8).l	| 005204
-	jsr	(sub_00A44E).l	| 00520A
+	jsr	(Anim_DrawAndStep).l	| 005204
+	jsr	(Object_CheckOffscreen).l	| 00520A
 	bcs.w	loc_005390	| 005210
-	jsr	(sub_00A4EA).l	| 005214
-	jsr	(sub_00A5CA).l	| 00521A
+	jsr	(Collision_WithShots).l	| 005214
+	jsr	(Collision_WithPlayers).l	| 00521A
 	tst.w	0x20(a4)	| 005220
 	beq.w	loc_0053AE	| 005224
 	rts	| 005228
@@ -4748,7 +4825,7 @@ loc_005234:
 	move.w	#0x8000,0xA(a4)	| 00523A
 	move.w	#0x4040,0x18(a4)	| 005240
 	move.w	#0x3A00,0x1A(a4)	| 005246
-	tst.w	(ram_107DF6-A5_BASE,a5)	| 00524C
+	tst.w	(Stage_Number-A5_BASE,a5)	| 00524C
 	beq.w	loc_005114	| 005250
 	move.w	#0x6C00,0x1A(a4)	| 005254
 	move.w	#0x0,0x24(a4)	| 00525A
@@ -4757,9 +4834,9 @@ loc_005234:
 	move.w	#0x1,0x20(a4)	| 00526C
 	move.l	#0x306C4,0x1C(a4)	| 005272
 	movea.l	#0x306C0,a0	| 00527A
-	jsr	(sub_00AA10).l	| 005280
+	jsr	(Anim_Start).l	| 005280
 	movea.l	#0x5060,a0	| 005286
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00528C
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00528C
 	move.b	(a0,d0.w),d0	| 005290
 	andi.w	#0xFF,d0	| 005294
 	movea.l	#0x4B000,a0	| 005298
@@ -4776,8 +4853,8 @@ loc_0052C8:
 	subq.w	#0x1,0x40(a4)	| 0052C8
 	rts	| 0052CC
 loc_0052CE:
-	jsr	(sub_00A950).l	| 0052CE
-	jsr	(sub_00B43E).l	| 0052D4
+	jsr	(Object_MoveX).l	| 0052CE
+	jsr	(Sprite_Queue).l	| 0052D4
 	cmpi.w	#0x30,0x10(a4)	| 0052DA
 	bcc.w	loc_0052EA	| 0052E0
 	move.l	#loc_0052EC,(a4)	| 0052E4
@@ -4787,17 +4864,17 @@ loc_0052EC:
 	jsr	(sub_005374,pc)	| 0052EC
 	nop	| 0052F0
 	movea.l	#0x306A0,a0	| 0052F2
-	jsr	(sub_00AAA8).l	| 0052F8
+	jsr	(Anim_DrawAndStep).l	| 0052F8
 	bcc.w	loc_00533A	| 0052FE
 	movea.l	#0x5040,a0	| 005302
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 005308
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 005308
 	move.b	(a0,d0.w),d0	| 00530C
 	andi.w	#0xFF,d0	| 005310
 	movea.l	#0x4B000,a0	| 005314
 	movea.l	(a0,d0.w),a0	| 00531A
 	move.l	(a0),0x38(a4)	| 00531E
 	movea.l	#0x306BC,a0	| 005322
-	jsr	(sub_00AA10).l	| 005328
+	jsr	(Anim_Start).l	| 005328
 	move.w	#0x3F00,0x1A(a4)	| 00532E
 	move.l	#loc_00533C,(a4)	| 005334
 loc_00533A:
@@ -4805,13 +4882,13 @@ loc_00533A:
 loc_00533C:
 	jsr	(sub_005374,pc)	| 00533C
 	nop	| 005340
-	jsr	(sub_00A950).l	| 005342
+	jsr	(Object_MoveX).l	| 005342
 	movea.l	#0x30688,a0	| 005348
-	jsr	(sub_00AAA8).l	| 00534E
-	jsr	(sub_00A44E).l	| 005354
+	jsr	(Anim_DrawAndStep).l	| 00534E
+	jsr	(Object_CheckOffscreen).l	| 005354
 	bcs.w	loc_005390	| 00535A
-	jsr	(sub_00A4EA).l	| 00535E
-	jsr	(sub_00A5CA).l	| 005364
+	jsr	(Collision_WithShots).l	| 00535E
+	jsr	(Collision_WithPlayers).l	| 005364
 	tst.w	0x20(a4)	| 00536A
 	beq.w	loc_0053AE	| 00536E
 	rts	| 005372
@@ -4830,11 +4907,11 @@ loc_005390:
 	move.w	#0xFFFF,0x40(a0)	| 00539C
 	subq.w	#0x1,0x44(a0)	| 0053A2
 loc_0053A6:
-	jsr	(loc_00B3EE).l	| 0053A6
+	jsr	(Object_Delete).l	| 0053A6
 	rts	| 0053AC
 loc_0053AE:
 	move.l	#0x100,d0	| 0053AE
-	jsr	(sub_00A738).l	| 0053B4
+	jsr	(Score_Add).l	| 0053B4
 	tst.w	0x60(a4)	| 0053BA
 	beq.w	loc_0053E4	| 0053BE
 	movea.l	0x28(a4),a0	| 0053C2
@@ -4846,10 +4923,10 @@ loc_0053AE:
 	move.l	#0x90C4,(a4)	| 0053DC
 	rts	| 0053E2
 loc_0053E4:
-	movea.l	#loc_00B236,a0	| 0053E4
+	movea.l	#ScoreItem_Popup,a0	| 0053E4
 	move.w	#0xFF00,d0	| 0053EA
-	jsr	(sub_00B342).l	| 0053EE
-	jmp	(loc_00AD10).l	| 0053F4
+	jsr	(Object_CreateAtSelf).l	| 0053EE
+	jmp	(Explosion_Start).l	| 0053F4
 	dc.b	0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x10,0x10,0x10,0x10
 	dc.b	0x02,0x1C,0x02,0x1C,0x02,0x1C,0x02,0x1C,0x02,0x1C,0x02,0x1C,0x02,0x1C,0x00,0x2A
 	dc.b	0x00,0x2A,0x00,0x2A,0x00,0x2A,0x00,0x12,0x00,0x12,0x00,0x12,0x00,0x12,0x00,0x12
@@ -4862,7 +4939,7 @@ loc_00546A:
 loc_00546E:
 	movea.l	#loc_0054A6,a0	| 00546E
 	move.w	#0x5010,d0	| 005474
-	jsr	(sub_00B342).l	| 005478
+	jsr	(Object_CreateAtSelf).l	| 005478
 	bcs.w	loc_00549A	| 00547E
 	move.w	d6,d0	| 005482
 	lsl.w	#0x2,d0	| 005484
@@ -4872,13 +4949,13 @@ loc_00546E:
 	add.w	d0,0x14(a1)	| 005496
 loc_00549A:
 	dbra	d6,loc_00546E	| 00549A
-	jsr	(loc_00B3EE).l	| 00549E
+	jsr	(Object_Delete).l	| 00549E
 	rts	| 0054A4
 loc_0054A6:
 	move.w	#0x1001,0xA(a4)	| 0054A6
 	move.w	#0x8080,0x18(a4)	| 0054AC
 	move.w	#0x6200,0x1A(a4)	| 0054B2
-	tst.w	(ram_107DF6-A5_BASE,a5)	| 0054B8
+	tst.w	(Stage_Number-A5_BASE,a5)	| 0054B8
 	beq.w	loc_0054C6	| 0054BC
 	move.w	#0x5000,0x1A(a4)	| 0054C0
 loc_0054C6:
@@ -4888,7 +4965,7 @@ loc_0054C6:
 	move.l	#0x307D8,0x1C(a4)	| 0054D8
 	move.l	#0x30938,0xC(a4)	| 0054E0
 	movea.l	#0x540A,a0	| 0054E8
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0054EE
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0054EE
 	lsl.w	#0x1,d0	| 0054F2
 	move.w	(a0,d0.w),0x50(a4)	| 0054F4
 	move.l	#0x5500,(a4)	| 0054FA
@@ -4898,28 +4975,28 @@ loc_0054C6:
 loc_00550E:
 	rts	| 00550E
 loc_005510:
-	move.w	(ram_105398-A5_BASE,a5),d0	| 005510
+	move.w	(Scroll1_DeltaX-A5_BASE,a5),d0	| 005510
 	add.w	d0,0x10(a4)	| 005514
-	jsr	(sub_00A44E).l	| 005518
+	jsr	(Object_CheckOffscreen).l	| 005518
 	bcs.w	loc_005544	| 00551E
 	movea.l	#0x307E0,a0	| 005522
-	jsr	(sub_00AA10).l	| 005528
+	jsr	(Anim_Start).l	| 005528
 	move.l	#0xFFFC0000,0x38(a4)	| 00552E
 	move.l	#0x900,0x40(a4)	| 005536
 	move.l	#loc_005546,(a4)	| 00553E
 loc_005544:
 	rts	| 005544
 loc_005546:
-	move.w	(ram_105398-A5_BASE,a5),d0	| 005546
+	move.w	(Scroll1_DeltaX-A5_BASE,a5),d0	| 005546
 	add.w	d0,0x10(a4)	| 00554A
-	jsr	(sub_00A950).l	| 00554E
+	jsr	(Object_MoveX).l	| 00554E
 	cmpi.l	#0xFFFE0000,0x38(a4)	| 005554
 	bcc.w	loc_00556A	| 00555C
-	jsr	(sub_00B43E).l	| 005560
+	jsr	(Sprite_Queue).l	| 005560
 	bra.w	loc_005576	| 005566
 loc_00556A:
 	movea.l	#0x30824,a0	| 00556A
-	jsr	(sub_00AAD8).l	| 005570
+	jsr	(Anim_DrawUntilEnd).l	| 005570
 loc_005576:
 	move.l	0x40(a4),d0	| 005576
 	add.l	d0,0x38(a4)	| 00557A
@@ -4927,9 +5004,9 @@ loc_005576:
 	move.l	#0x0,0x38(a4)	| 005582
 	move.l	#0x4000,0x40(a4)	| 00558A
 	movea.l	#0x307E0,a0	| 005592
-	jsr	(sub_00AA10).l	| 005598
+	jsr	(Anim_Start).l	| 005598
 	move.w	#0x18D2,d0	| 00559E
-	jsr	(sub_00BECA).l	| 0055A2
+	jsr	(Sound_Queue).l	| 0055A2
 	move.l	#loc_0055B0,(a4)	| 0055A8
 loc_0055AE:
 	rts	| 0055AE
@@ -4941,8 +5018,8 @@ loc_0055B0:
 	move.l	#0x60000,0x38(a4)	| 0055C4
 	move.l	#0x55D2,(a4)	| 0055CC
 loc_0055D2:
-	jsr	(sub_00A950).l	| 0055D2
-	jsr	(sub_00B43E).l	| 0055D8
+	jsr	(Object_MoveX).l	| 0055D2
+	jsr	(Sprite_Queue).l	| 0055D8
 	cmpi.w	#0x54,0x10(a4)	| 0055DE
 	bcs.w	loc_0055F6	| 0055E4
 	move.l	#loc_0055F8,(a4)	| 0055E8
@@ -4959,43 +5036,43 @@ loc_0055F8:
 	move.l	#loc_00563E,(a4)	| 005618
 	move.w	#0x40,0x44(a4)	| 00561E
 loc_005624:
-	jsr	(sub_00A950).l	| 005624
+	jsr	(Object_MoveX).l	| 005624
 	movea.l	#0x307E4,a0	| 00562A
-	jsr	(sub_00AAD8).l	| 005630
+	jsr	(Anim_DrawUntilEnd).l	| 005630
 	jsr	(sub_005794,pc)	| 005636
 	nop	| 00563A
 	rts	| 00563C
 loc_00563E:
-	jsr	(sub_00B43E).l	| 00563E
+	jsr	(Sprite_Queue).l	| 00563E
 	subq.w	#0x1,0x44(a4)	| 005644
 	bne.w	loc_00568A	| 005648
 	move.l	#loc_0056C2,(a4)	| 00564C
 	move.w	#0x1888,d0	| 005652
-	jsr	(sub_00BECA).l	| 005656
+	jsr	(Sound_Queue).l	| 005656
 	move.l	#0xFFFFC000,0x40(a4)	| 00565C
 	movea.l	#loc_00B1A8,a0	| 005664
 	move.w	#0xF000,d0	| 00566A
-	jsr	(sub_00B342).l	| 00566E
+	jsr	(Object_CreateAtSelf).l	| 00566E
 	bcs.w	loc_00568A	| 005674
 	move.w	#0x1800,0x1A(a1)	| 005678
 	move.w	#0xFFFF,0x44(a1)	| 00567E
 	addi.w	#0x10,0x46(a1)	| 005684
 loc_00568A:
-	jsr	(sub_00A5CA).l	| 00568A
-	jsr	(sub_00A4EA).l	| 005690
+	jsr	(Collision_WithPlayers).l	| 00568A
+	jsr	(Collision_WithShots).l	| 005690
 	tst.w	0x20(a4)	| 005696
 	bne.w	loc_0056C0	| 00569A
 	move.l	#0x100,d0	| 00569E
-	jsr	(sub_00A738).l	| 0056A4
-	movea.l	#loc_00B236,a0	| 0056AA
+	jsr	(Score_Add).l	| 0056A4
+	movea.l	#ScoreItem_Popup,a0	| 0056AA
 	move.w	#0xFF00,d0	| 0056B0
-	jsr	(sub_00B342).l	| 0056B4
-	move.l	#loc_00AD10,(a4)	| 0056BA
+	jsr	(Object_CreateAtSelf).l	| 0056B4
+	move.l	#Explosion_Start,(a4)	| 0056BA
 loc_0056C0:
 	rts	| 0056C0
 loc_0056C2:
 	movea.l	#0x542A,a0	| 0056C2
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0056C8
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0056C8
 	lsl.w	#0x2,d0	| 0056CC
 	move.l	(a0,d0.w),0x40(a4)	| 0056CE
 	move.l	#0xFFFFC000,0x44(a4)	| 0056D4
@@ -5009,35 +5086,35 @@ loc_0056C2:
 	move.l	d0,0x38(a4)	| 0056FE
 	move.l	#0x5708,(a4)	| 005702
 loc_005708:
-	jsr	(sub_00A950).l	| 005708
-	jsr	(sub_00B43E).l	| 00570E
-	jsr	(sub_00A44E).l	| 005714
-	bcs.w	loc_00ACB0	| 00571A
+	jsr	(Object_MoveX).l	| 005708
+	jsr	(Sprite_Queue).l	| 00570E
+	jsr	(Object_CheckOffscreen).l	| 005714
+	bcs.w	Object_DeleteAndReturn	| 00571A
 	subq.w	#0x1,0x50(a4)	| 00571E
 	bne.w	loc_00575C	| 005722
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 005726
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 005726
 	movea.l	#0x53FA,a0	| 00572A
 	move.b	(a0,d0.w),d0	| 005730
 	andi.w	#0xFF,d0	| 005734
 	movea.l	#0x4B000,a0	| 005738
 	movea.l	(a0,d0.w),a6	| 00573E
 	moveq	#0x0,d0	| 005742
-	jsr	(sub_00B202).l	| 005744
+	jsr	(EnemyShot_Create).l	| 005744
 	movea.l	#0x540A,a0	| 00574A
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 005750
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 005750
 	lsl.w	#0x1,d0	| 005754
 	move.w	(a0,d0.w),0x50(a4)	| 005756
 loc_00575C:
-	jsr	(sub_00A5CA).l	| 00575C
-	jsr	(sub_00A4EA).l	| 005762
+	jsr	(Collision_WithPlayers).l	| 00575C
+	jsr	(Collision_WithShots).l	| 005762
 	tst.w	0x20(a4)	| 005768
 	bne.w	loc_005792	| 00576C
 	move.l	#0x100,d0	| 005770
-	jsr	(sub_00A738).l	| 005776
-	movea.l	#loc_00B236,a0	| 00577C
+	jsr	(Score_Add).l	| 005776
+	movea.l	#ScoreItem_Popup,a0	| 00577C
 	move.w	#0xFF00,d0	| 005782
-	jsr	(sub_00B342).l	| 005786
-	move.l	#loc_00AD10,(a4)	| 00578C
+	jsr	(Object_CreateAtSelf).l	| 005786
+	move.l	#Explosion_Start,(a4)	| 00578C
 loc_005792:
 	rts	| 005792
 sub_005794:
@@ -5048,23 +5125,25 @@ loc_0057A4:
 	rts	| 0057A4
 	dc.b	0x00,0x6C,0x00,0x6C,0x00,0x6C,0x00,0x6C,0x00,0x6C,0x00,0x6C,0x00,0x4E,0x00,0x4E
 	dc.b	0x00,0x4E,0x00,0x30,0x00,0x30,0x00,0x30,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0057C6
+| UnusedObject_57C6 [I] complete object that nothing creates: makes the object $1526E at regular intervals
+UnusedObject_57C6:
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0057C6
 	lsl.w	#0x1,d0	| 0057CA
 	movea.l	#0x57A6,a0	| 0057CC
 	move.w	(a0,d0.w),0x40(a4)	| 0057D2
 	move.w	(a0,d0.w),0x42(a4)	| 0057D8
 	move.l	#0x57E4,(a4)	| 0057DE
-	jsr	(sub_00A492).l	| 0057E4
+	jsr	(Object_ScrollLayer1).l	| 0057E4
 	tst.w	0x10(a4)	| 0057EA
 	bpl.w	loc_0057F8	| 0057EE
-	jmp	(loc_00B3EE).l	| 0057F2
+	jmp	(Object_Delete).l	| 0057F2
 loc_0057F8:
 	subq.w	#0x1,0x40(a4)	| 0057F8
 	bne.w	loc_005820	| 0057FC
 	move.w	0x42(a4),0x40(a4)	| 005800
 	movea.l	#0x1526E,a0	| 005806
 	move.w	#0xF000,d0	| 00580C
-	jsr	(sub_00B342).l	| 005810
+	jsr	(Object_CreateAtSelf).l	| 005810
 	bcs.w	loc_005820	| 005816
 	move.w	#0x4000,0xA(a1)	| 00581A
 loc_005820:
@@ -5086,8 +5165,9 @@ loc_005820:
 	dc.b	0xFF,0xFB,0x55,0x56,0xFF,0xFB,0x00,0x01,0xFF,0xFB,0x00,0x01,0xFF,0xFB,0x00,0x01
 	dc.b	0xFF,0xFB,0x00,0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x02,0x02,0x02,0x03,0x03,0x03
 	dc.b	0x03,0x03,0x03,0x03
-loc_005926:
-	move.w	#0x1C20,(ram_108016-A5_BASE,a5)	| 005926
+| Stage1Boss_Start [C] object: boss of stage 1, 7200 frames at most
+Stage1Boss_Start:
+	move.w	#0x1C20,(Boss_Timer-A5_BASE,a5)	| 005926
 	move.w	#0xA0,0x10(a4)	| 00592C
 	move.w	#0x140,0x14(a4)	| 005932
 	move.w	#0xC000,0xA(a4)	| 005938
@@ -5102,16 +5182,16 @@ loc_005926:
 	move.w	#0x32,0x22(a4)	| 005972
 	move.b	#0x0,0x26(a4)	| 005978
 	movea.l	#0x30AC0,a0	| 00597E
-	jsr	(sub_00AA10).l	| 005984
+	jsr	(Anim_Start).l	| 005984
 	move.l	#0x20000,0x3C(a4)	| 00598A
 	move.l	#0x5998,(a4)	| 005992
-	jsr	(sub_00A95A).l	| 005998
+	jsr	(Object_MoveY).l	| 005998
 	cmpi.w	#0x180,0x14(a4)	| 00599E
 	bcs.w	loc_0059AE	| 0059A4
 	move.w	#0x180,0x14(a4)	| 0059A8
 loc_0059AE:
 	movea.l	#0x30BC4,a0	| 0059AE
-	jsr	(sub_00AAA8).l	| 0059B4
+	jsr	(Anim_DrawAndStep).l	| 0059B4
 	bcc.w	loc_0059D8	| 0059BA
 	move.w	#0x8080,0x18(a4)	| 0059BE
 	move.l	#0x313FA,0xC(a4)	| 0059C4
@@ -5125,13 +5205,13 @@ loc_0059DA:
 	lsl.w	#0x3,d0	| 0059E2
 	movea.l	#0x4B040,a0	| 0059E4
 	move.l	(a0,d0.w),0x3C(a4)	| 0059EA
-	jsr	(sub_00A95A).l	| 0059F0
-	jsr	(sub_00B43E).l	| 0059F6
+	jsr	(Object_MoveY).l	| 0059F0
+	jsr	(Sprite_Queue).l	| 0059F6
 	addq.w	#0x1,0x40(a4)	| 0059FC
 	cmpi.w	#0x80,0x40(a4)	| 005A00
 	bne.w	loc_005A2A	| 005A06
 	move.w	#0x18D0,d0	| 005A0A
-	jsr	(sub_00BECA).l	| 005A0E
+	jsr	(Sound_Queue).l	| 005A0E
 	move.l	#0x10000,0x38(a4)	| 005A14
 	move.l	#0xFFFF8000,0x3C(a4)	| 005A1C
 	move.l	#loc_005A2C,(a4)	| 005A24
@@ -5142,27 +5222,27 @@ loc_005A2C:
 	bcc.w	loc_005A3C	| 005A32
 	move.w	#0xFFFF,0x18(a4)	| 005A36
 loc_005A3C:
-	jsr	(sub_00A950).l	| 005A3C
-	jsr	(sub_00A95A).l	| 005A42
+	jsr	(Object_MoveX).l	| 005A3C
+	jsr	(Object_MoveY).l	| 005A42
 	subq.w	#0x1,0x50(a4)	| 005A48
 	bne.w	loc_005A62	| 005A4C
 	move.w	#0x0,0x50(a4)	| 005A50
 	move.w	#0x0,0x52(a4)	| 005A56
 	move.l	#loc_005A6A,(a4)	| 005A5C
 loc_005A62:
-	jsr	(sub_00B43E).l	| 005A62
+	jsr	(Sprite_Queue).l	| 005A62
 	rts	| 005A68
 loc_005A6A:
 	jsr	(sub_006808,pc)	| 005A6A
 	nop	| 005A6E
 	movea.l	#0x30AD4,a0	| 005A70
-	jsr	(sub_00AA10).l	| 005A76
+	jsr	(Anim_Start).l	| 005A76
 	move.w	#0x0,0x50(a4)	| 005A7C
 	move.l	#loc_005AA0,(a4)	| 005A82
-	jsr	(sub_00B43E).l	| 005A88
+	jsr	(Sprite_Queue).l	| 005A88
 	move.l	#0x3112C,0xC(a4)	| 005A8E
 	rts	| 005A96
-	jsr	(sub_00B43E).l	| 005A98
+	jsr	(Sprite_Queue).l	| 005A98
 	rts	| 005A9E
 loc_005AA0:
 	move.w	0x50(a4),d0	| 005AA0
@@ -5180,8 +5260,8 @@ loc_005AC4:
 	move.w	#0xFFFF,0x20(a4)	| 005ACE
 	move.w	#0xFFFF,0x22(a4)	| 005AD4
 	move.l	#0x30A78,0x1C(a4)	| 005ADA
-	jsr	(sub_00A5CA).l	| 005AE2
-	jsr	(sub_00A4EA).l	| 005AE8
+	jsr	(Collision_WithPlayers).l	| 005AE2
+	jsr	(Collision_WithShots).l	| 005AE8
 	move.w	(a7)+,0x22(a4)	| 005AEE
 	move.w	(a7)+,0x20(a4)	| 005AF2
 	tst.w	0x70(a4)	| 005AF6
@@ -5191,15 +5271,15 @@ loc_005AC4:
 	move.w	#0xFFFF,0x20(a4)	| 005B06
 	move.w	#0xFFFF,0x22(a4)	| 005B0C
 	move.l	#0x30A70,0x1C(a4)	| 005B12
-	jsr	(sub_00A5CA).l	| 005B1A
-	jsr	(sub_00A4EA).l	| 005B20
+	jsr	(Collision_WithPlayers).l	| 005B1A
+	jsr	(Collision_WithShots).l	| 005B20
 	move.w	(a7)+,0x22(a4)	| 005B26
 	move.w	(a7)+,0x20(a4)	| 005B2A
 	bra.w	loc_005B46	| 005B2E
 loc_005B32:
 	move.l	#0x30A70,0x1C(a4)	| 005B32
-	jsr	(sub_00A5CA).l	| 005B3A
-	jsr	(sub_00A4EA).l	| 005B40
+	jsr	(Collision_WithPlayers).l	| 005B3A
+	jsr	(Collision_WithShots).l	| 005B40
 loc_005B46:
 	btst.b	#0x3,0x26(a4)	| 005B46
 	bne.w	loc_005B72	| 005B4C
@@ -5209,33 +5289,33 @@ loc_005B46:
 	lsl.w	#0x3,d0	| 005B5A
 	movea.l	#0x4B140,a0	| 005B5C
 	move.l	(a0,d0.w),0x3C(a4)	| 005B62
-	jsr	(sub_00A95A).l	| 005B68
+	jsr	(Object_MoveY).l	| 005B68
 	addq.w	#0x1,0x60(a4)	| 005B6E
 loc_005B72:
 	movea.l	#0x30B7C,a0	| 005B72
 	move.w	0x70(a4),d0	| 005B78
 	lsl.w	#0x2,d0	| 005B7C
 	move.l	(a0,d0.w),0xC(a4)	| 005B7E
-	jsr	(sub_00B43E).l	| 005B84
+	jsr	(Sprite_Queue).l	| 005B84
 	tst.w	0x20(a4)	| 005B8A
 	beq.w	loc_005B9C	| 005B8E
-	subq.w	#0x1,(ram_108016-A5_BASE,a5)	| 005B92
+	subq.w	#0x1,(Boss_Timer-A5_BASE,a5)	| 005B92
 	beq.w	loc_005BA8	| 005B96
 	rts	| 005B9A
 loc_005B9C:
 	move.l	#0x5000,d0	| 005B9C
-	jsr	(sub_00A738).l	| 005BA2
+	jsr	(Score_Add).l	| 005BA2
 loc_005BA8:
-	movea.l	#loc_00AEA4,a0	| 005BA8
+	movea.l	#Explosion_Boss,a0	| 005BA8
 	move.w	#0xF000,d0	| 005BAE
-	jsr	(sub_00B342).l	| 005BB2
+	jsr	(Object_CreateAtSelf).l	| 005BB2
 	move.w	#0x20,0x40(a1)	| 005BB8
 	move.l	#0x30AB0,0x1C(a1)	| 005BBE
 	move.l	#loc_005BD4,(a4)	| 005BC6
-	bset.b	#0x4,(ram_108028-A5_BASE,a5)	| 005BCC
+	bset.b	#0x4,(Play_Flags-A5_BASE,a5)	| 005BCC
 	rts	| 005BD2
 loc_005BD4:
-	jsr	(sub_00B43E).l	| 005BD4
+	jsr	(Sprite_Queue).l	| 005BD4
 	rts	| 005BDA
 loc_005BDC:
 	subq.w	#0x1,0x52(a4)	| 005BDC
@@ -5244,7 +5324,7 @@ loc_005BDC:
 loc_005BE8:
 	rts	| 005BE8
 loc_005BEA:
-	jsr	(sub_00AA5E).l	| 005BEA
+	jsr	(Anim_Step).l	| 005BEA
 	cmpi.w	#0x5,0x70(a4)	| 005BF0
 	bne.w	loc_005C04	| 005BF6
 	move.w	#0x60,0x52(a4)	| 005BFA
@@ -5252,7 +5332,7 @@ loc_005BEA:
 loc_005C04:
 	rts	| 005C04
 loc_005C06:
-	jsr	(sub_00AA5E).l	| 005C06
+	jsr	(Anim_Step).l	| 005C06
 	bcc.w	loc_005C1A	| 005C0C
 	move.w	#0x30,0x52(a4)	| 005C10
 	addq.w	#0x1,0x50(a4)	| 005C16
@@ -5260,24 +5340,24 @@ loc_005C1A:
 	rts	| 005C1A
 loc_005C1C:
 	movea.l	#0x5916,a0	| 005C1C
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 005C22
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 005C22
 	move.b	(a0,d0.w),d6	| 005C26
 	andi.w	#0xFF,d6	| 005C2A
 	subq.w	#0x1,d6	| 005C2E
 	movea.l	#0x58B6,a0	| 005C30
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 005C36
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 005C36
 	lsl.w	#0x1,d0	| 005C3A
 	move.w	(a0,d0.w),d7	| 005C3C
 	move.w	d7,d5	| 005C40
 loc_005C42:
 	movea.l	#loc_005D76,a0	| 005C42
 	move.w	#0xE080,d0	| 005C48
-	jsr	(sub_00B342).l	| 005C4C
+	jsr	(Object_CreateAtSelf).l	| 005C4C
 	bcs.w	loc_005C78	| 005C52
 	move.w	d5,0x40(a1)	| 005C56
 	movea.l	#loc_005E26,a0	| 005C5A
 	move.w	#0xE000,d0	| 005C60
-	jsr	(sub_00B342).l	| 005C64
+	jsr	(Object_CreateAtSelf).l	| 005C64
 	bcs.w	loc_005C78	| 005C6A
 	move.w	d5,0x40(a1)	| 005C6E
 	add.w	d7,d5	| 005C72
@@ -5288,7 +5368,7 @@ loc_005C78:
 	addq.w	#0x1,0x50(a4)	| 005C82
 	rts	| 005C86
 loc_005C88:
-	jsr	(sub_00A3A0).l	| 005C88
+	jsr	(Direction32_ToPlayer).l	| 005C88
 	cmpi.w	#0xD,d0	| 005C8E
 	bcc.w	loc_005CA0	| 005C92
 	move.w	#0xC,0x40(a4)	| 005C96
@@ -5300,27 +5380,27 @@ loc_005CA0:
 	move.w	#0x10,0x40(a4)	| 005CAE
 loc_005CB4:
 	movea.l	#0x4BB40,a0	| 005CB4
-	jsr	(sub_00B090).l	| 005CBA
+	jsr	(Object_SetVelocity).l	| 005CBA
 	bset.b	#0x3,0x26(a4)	| 005CC0
 	move.w	#0x20,0x52(a4)	| 005CC6
 	addq.w	#0x1,0x50(a4)	| 005CCC
 	rts	| 005CD0
 loc_005CD2:
-	jsr	(sub_00A950).l	| 005CD2
-	jsr	(sub_00A95A).l	| 005CD8
+	jsr	(Object_MoveX).l	| 005CD2
+	jsr	(Object_MoveY).l	| 005CD8
 	subq.w	#0x1,0x52(a4)	| 005CDE
 	bne.w	loc_005D04	| 005CE2
 	move.w	#0x80,0x52(a4)	| 005CE6
 	movea.l	#0x4B240,a0	| 005CEC
-	jsr	(sub_00B090).l	| 005CF2
+	jsr	(Object_SetVelocity).l	| 005CF2
 	neg.l	0x38(a4)	| 005CF8
 	neg.l	0x3C(a4)	| 005CFC
 	addq.w	#0x1,0x50(a4)	| 005D00
 loc_005D04:
 	rts	| 005D04
 loc_005D06:
-	jsr	(sub_00A950).l	| 005D06
-	jsr	(sub_00A95A).l	| 005D0C
+	jsr	(Object_MoveX).l	| 005D06
+	jsr	(Object_MoveY).l	| 005D0C
 	subq.w	#0x1,0x52(a4)	| 005D12
 	bne.w	loc_005D24	| 005D16
 	addq.w	#0x1,0x50(a4)	| 005D1A
@@ -5361,33 +5441,33 @@ loc_005D76:
 	subq.w	#0x8,0x14(a4)	| 005D9A
 	move.l	#0x30AA8,0x1C(a4)	| 005D9E
 	movea.l	#0x30AE8,a0	| 005DA6
-	jsr	(sub_00AA10).l	| 005DAC
+	jsr	(Anim_Start).l	| 005DAC
 	movea.l	#0x58D6,a0	| 005DB2
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 005DB8
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 005DB8
 	lsl.w	#0x2,d0	| 005DBC
 	move.l	(a0,d0.w),0x38(a4)	| 005DBE
 	move.l	#loc_005DCC,(a4)	| 005DC4
 	rts	| 005DCA
 loc_005DCC:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 005DCC
-	bne.w	loc_00B3EE	| 005DD2
+	bne.w	Object_Delete	| 005DD2
 	subq.w	#0x1,0x40(a4)	| 005DD6
 	bne.w	loc_005DEE	| 005DDA
 	move.w	#0x182E,d0	| 005DDE
-	jsr	(sub_00BECA).l	| 005DE2
+	jsr	(Sound_Queue).l	| 005DE2
 	move.l	#loc_005DF0,(a4)	| 005DE8
 loc_005DEE:
 	rts	| 005DEE
 loc_005DF0:
-	jsr	(sub_00A950).l	| 005DF0
+	jsr	(Object_MoveX).l	| 005DF0
 	movea.l	#0x30C54,a0	| 005DF6
-	jsr	(sub_00AAA8).l	| 005DFC
+	jsr	(Anim_DrawAndStep).l	| 005DFC
 	move.w	#0xFFFF,0x20(a4)	| 005E02
 	move.w	#0xFFFF,0x22(a4)	| 005E08
-	jsr	(sub_00A5CA).l	| 005E0E
-	jsr	(sub_00A44E).l	| 005E14
+	jsr	(Collision_WithPlayers).l	| 005E0E
+	jsr	(Object_CheckOffscreen).l	| 005E14
 	bcc.w	loc_005E24	| 005E1A
-	jsr	(loc_00B3EE).l	| 005E1E
+	jsr	(Object_Delete).l	| 005E1E
 loc_005E24:
 	rts	| 005E24
 loc_005E26:
@@ -5397,24 +5477,24 @@ loc_005E26:
 	move.w	#0x0,0x24(a4)	| 005E38
 	move.w	#0x0,0x36(a4)	| 005E3E
 	movea.l	#0x30AEC,a0	| 005E44
-	jsr	(sub_00AA10).l	| 005E4A
+	jsr	(Anim_Start).l	| 005E4A
 	move.l	#loc_005E58,(a4)	| 005E50
 	rts	| 005E56
 loc_005E58:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 005E58
-	bne.w	loc_00B3EE	| 005E5E
+	bne.w	Object_Delete	| 005E5E
 	subq.w	#0x1,0x40(a4)	| 005E62
 	bne.w	loc_005E70	| 005E66
 	move.l	#loc_005E72,(a4)	| 005E6A
 loc_005E70:
 	rts	| 005E70
 loc_005E72:
-	jsr	(sub_00A93E).l	| 005E72
+	jsr	(Object_CopyParentPos).l	| 005E72
 	subq.w	#0x8,0x14(a4)	| 005E78
 	movea.l	#0x30C2C,a0	| 005E7C
-	jsr	(sub_00AAA8).l	| 005E82
+	jsr	(Anim_DrawAndStep).l	| 005E82
 	bcc.w	loc_005E92	| 005E88
-	jsr	(loc_00B3EE).l	| 005E8C
+	jsr	(Object_Delete).l	| 005E8C
 loc_005E92:
 	rts	| 005E92
 loc_005E94:
@@ -5425,11 +5505,11 @@ loc_005E94:
 	movea.l	#0x30ACC,a0	| 005EAC
 	move.w	#0x0,0x24(a4)	| 005EB2
 	move.w	#0x0,0x36(a4)	| 005EB8
-	jsr	(sub_00AA10).l	| 005EBE
+	jsr	(Anim_Start).l	| 005EBE
 	move.l	#loc_005ECC,(a4)	| 005EC4
 	rts	| 005ECA
 loc_005ECC:
-	jsr	(sub_00A93E).l	| 005ECC
+	jsr	(Object_CopyParentPos).l	| 005ECC
 	move.w	0x50(a4),d0	| 005ED2
 	add.w	d0,0x10(a4)	| 005ED6
 	move.w	0x52(a4),d0	| 005EDA
@@ -5440,8 +5520,8 @@ loc_005ECC:
 	move.w	#0xFFFF,0x20(a4)	| 005EEE
 	move.w	#0xFFFF,0x22(a4)	| 005EF4
 	move.l	#0x30A98,0x1C(a4)	| 005EFA
-	jsr	(sub_00A5CA).l	| 005F02
-	jsr	(sub_00A4EA).l	| 005F08
+	jsr	(Collision_WithPlayers).l	| 005F02
+	jsr	(Collision_WithShots).l	| 005F08
 	jsr	(sub_0068AC,pc)	| 005F0E
 	nop	| 005F12
 	rts	| 005F14
@@ -5453,11 +5533,11 @@ loc_005F16:
 	movea.l	#0x30AC8,a0	| 005F2E
 	move.w	#0x0,0x24(a4)	| 005F34
 	move.w	#0x0,0x36(a4)	| 005F3A
-	jsr	(sub_00AA10).l	| 005F40
+	jsr	(Anim_Start).l	| 005F40
 	move.l	#loc_005F4E,(a4)	| 005F46
 	rts	| 005F4C
 loc_005F4E:
-	jsr	(sub_00A93E).l	| 005F4E
+	jsr	(Object_CopyParentPos).l	| 005F4E
 	move.w	0x50(a4),d0	| 005F54
 	add.w	d0,0x10(a4)	| 005F58
 	move.w	0x52(a4),d0	| 005F5C
@@ -5468,13 +5548,13 @@ loc_005F4E:
 	move.w	#0xFFFF,0x20(a4)	| 005F70
 	move.w	#0xFFFF,0x22(a4)	| 005F76
 	move.l	#0x30A60,0x1C(a4)	| 005F7C
-	jsr	(sub_00A5CA).l	| 005F84
-	jsr	(sub_00A4EA).l	| 005F8A
+	jsr	(Collision_WithPlayers).l	| 005F84
+	jsr	(Collision_WithShots).l	| 005F8A
 	move.w	#0xFFFF,0x20(a4)	| 005F90
 	move.w	#0xFFFF,0x22(a4)	| 005F96
 	move.l	#0x30A68,0x1C(a4)	| 005F9C
-	jsr	(sub_00A5CA).l	| 005FA4
-	jsr	(sub_00A4EA).l	| 005FAA
+	jsr	(Collision_WithPlayers).l	| 005FA4
+	jsr	(Collision_WithShots).l	| 005FAA
 	jsr	(sub_0068AC,pc)	| 005FB0
 	nop	| 005FB4
 	rts	| 005FB6
@@ -5486,11 +5566,11 @@ loc_005FB8:
 	move.w	#0x0,0x24(a4)	| 005FD0
 	move.w	#0x0,0x36(a4)	| 005FD6
 	movea.l	#0x30AC4,a0	| 005FDC
-	jsr	(sub_00AA10).l	| 005FE2
+	jsr	(Anim_Start).l	| 005FE2
 	move.l	#loc_005FF0,(a4)	| 005FE8
 	rts	| 005FEE
 loc_005FF0:
-	jsr	(sub_00A93E).l	| 005FF0
+	jsr	(Object_CopyParentPos).l	| 005FF0
 	move.w	0x50(a4),d0	| 005FF6
 	add.w	d0,0x10(a4)	| 005FFA
 	move.w	0x52(a4),d0	| 005FFE
@@ -5501,8 +5581,8 @@ loc_005FF0:
 	move.w	#0xFFFF,0x20(a4)	| 006012
 	move.w	#0xFFFF,0x22(a4)	| 006018
 	move.l	#0x30A90,0x1C(a4)	| 00601E
-	jsr	(sub_00A5CA).l	| 006026
-	jsr	(sub_00A4EA).l	| 00602C
+	jsr	(Collision_WithPlayers).l	| 006026
+	jsr	(Collision_WithShots).l	| 00602C
 	jsr	(sub_0068AC,pc)	| 006032
 	nop	| 006036
 	rts	| 006038
@@ -5514,11 +5594,11 @@ loc_00603A:
 	move.w	#0x0,0x24(a4)	| 006052
 	move.w	#0x0,0x36(a4)	| 006058
 	movea.l	#0x30AE4,a0	| 00605E
-	jsr	(sub_00AA10).l	| 006064
+	jsr	(Anim_Start).l	| 006064
 	move.l	#loc_006072,(a4)	| 00606A
 	rts	| 006070
 loc_006072:
-	jsr	(sub_00A93E).l	| 006072
+	jsr	(Object_CopyParentPos).l	| 006072
 	move.w	0x50(a4),d0	| 006078
 	add.w	d0,0x10(a4)	| 00607C
 	move.w	0x52(a4),d0	| 006080
@@ -5540,14 +5620,14 @@ loc_0060BC:
 	jsr	(sub_006358,pc)	| 0060BC
 	nop	| 0060C0
 	move.l	#0x31228,0xC(a4)	| 0060C2
-	jsr	(sub_00B43E).l	| 0060CA
+	jsr	(Sprite_Queue).l	| 0060CA
 	movea.l	0x28(a4),a0	| 0060D0
 	btst.b	#0x0,0x26(a0)	| 0060D4
 	beq.w	loc_0060FA	| 0060DA
 	movea.l	#0x30AD0,a0	| 0060DE
-	jsr	(sub_00AA10).l	| 0060E4
+	jsr	(Anim_Start).l	| 0060E4
 	move.w	#0x18D7,d0	| 0060EA
-	jsr	(sub_00BECA).l	| 0060EE
+	jsr	(Sound_Queue).l	| 0060EE
 	move.l	#loc_006102,(a4)	| 0060F4
 loc_0060FA:
 	jsr	(sub_0068AC,pc)	| 0060FA
@@ -5557,12 +5637,12 @@ loc_006102:
 	jsr	(sub_006358,pc)	| 006102
 	nop	| 006106
 	movea.l	#0x30BA4,a0	| 006108
-	jsr	(sub_00AAA8).l	| 00610E
+	jsr	(Anim_DrawAndStep).l	| 00610E
 	cmpi.w	#0x5,0x70(a4)	| 006114
 	bne.w	loc_00613C	| 00611A
 	movea.l	#loc_006196,a0	| 00611E
 	move.w	#0xDF00,d0	| 006124
-	jsr	(sub_00B342).l	| 006128
+	jsr	(Object_CreateAtSelf).l	| 006128
 	bcs.b	loc_0060FA	| 00612E
 	move.b	#0x0,0x26(a4)	| 006130
 	move.l	#loc_006144,(a4)	| 006136
@@ -5573,7 +5653,7 @@ loc_00613C:
 loc_006144:
 	jsr	(sub_006358,pc)	| 006144
 	nop	| 006148
-	jsr	(sub_00B43E).l	| 00614A
+	jsr	(Sprite_Queue).l	| 00614A
 	btst.b	#0x0,0x26(a4)	| 006150
 	beq.w	loc_006160	| 006156
 	move.l	#loc_006168,(a4)	| 00615A
@@ -5585,7 +5665,7 @@ loc_006168:
 	jsr	(sub_006358,pc)	| 006168
 	nop	| 00616C
 	movea.l	#0x30BA4,a0	| 00616E
-	jsr	(sub_00AAA8).l	| 006174
+	jsr	(Anim_DrawAndStep).l	| 006174
 	bcc.w	loc_00618E	| 00617A
 	movea.l	0x28(a4),a0	| 00617E
 	bclr.b	#0x0,0x26(a0)	| 006182
@@ -5602,8 +5682,8 @@ loc_006196:
 	addi.w	#0x18,0x14(a4)	| 0061AE
 	addq.w	#0x8,0x10(a4)	| 0061B4
 	movea.l	#0x30AD8,a0	| 0061B8
-	jsr	(sub_00AA10).l	| 0061BE
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0061C4
+	jsr	(Anim_Start).l	| 0061BE
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0061C4
 	movea.l	#0x5842,a0	| 0061C8
 	move.b	(a0,d0.w),d6	| 0061CE
 	subq.w	#0x1,d6	| 0061D2
@@ -5618,7 +5698,7 @@ loc_006196:
 loc_0061F8:
 	movea.l	#loc_006260,a0	| 0061F8
 	move.w	#0xD000,d0	| 0061FE
-	jsr	(sub_00B342).l	| 006202
+	jsr	(Object_CreateAtSelf).l	| 006202
 	bcs.w	loc_006228	| 006208
 	movea.l	#0x30DC0,a0	| 00620C
 	move.l	(a0,d4.w),0x38(a1)	| 006212
@@ -5633,12 +5713,12 @@ loc_006228:
 	rts	| 006238
 loc_00623A:
 	movea.l	#0x30D28,a0	| 00623A
-	jsr	(sub_00AAA8).l	| 006240
+	jsr	(Anim_DrawAndStep).l	| 006240
 	subq.w	#0x1,0x40(a4)	| 006246
 	bne.w	loc_00625E	| 00624A
 	movea.l	0x28(a4),a0	| 00624E
 	bset.b	#0x0,0x26(a0)	| 006252
-	jsr	(loc_00B3EE).l	| 006258
+	jsr	(Object_Delete).l	| 006258
 loc_00625E:
 	rts	| 00625E
 loc_006260:
@@ -5651,53 +5731,53 @@ loc_006260:
 	move.w	#0x1,0x22(a4)	| 006284
 	move.l	#0x30AA0,0x1C(a4)	| 00628A
 	movea.l	#0x30ADC,a0	| 006292
-	jsr	(sub_00AA10).l	| 006298
+	jsr	(Anim_Start).l	| 006298
 	move.l	#0x62A4,(a4)	| 00629E
 	tst.b	0x50(a4)	| 0062A4
 	bne.w	loc_0062BE	| 0062A8
 	move.w	#0x188A,d0	| 0062AC
-	jsr	(sub_00BECA).l	| 0062B0
+	jsr	(Sound_Queue).l	| 0062B0
 	move.l	#loc_0062CE,(a4)	| 0062B6
 	rts	| 0062BC
 loc_0062BE:
 	subq.b	#0x1,0x50(a4)	| 0062BE
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 0062C2
-	bne.w	loc_00B3EE	| 0062C8
+	bne.w	Object_Delete	| 0062C8
 	rts	| 0062CC
 loc_0062CE:
 	addi.w	#0x404,0x18(a4)	| 0062CE
 	bcc.w	loc_0062DE	| 0062D4
 	move.w	#0xFFFF,0x18(a4)	| 0062D8
 loc_0062DE:
-	jsr	(sub_00A950).l	| 0062DE
-	jsr	(sub_00A95A).l	| 0062E4
+	jsr	(Object_MoveX).l	| 0062DE
+	jsr	(Object_MoveY).l	| 0062E4
 	move.l	0x52(a4),d0	| 0062EA
 	sub.l	d0,0x3C(a4)	| 0062EE
 	movea.l	#0x30C64,a0	| 0062F2
-	jsr	(sub_00AAA8).l	| 0062F8
-	jsr	(sub_00A4EA).l	| 0062FE
-	jsr	(sub_00A5CA).l	| 006304
+	jsr	(Anim_DrawAndStep).l	| 0062F8
+	jsr	(Collision_WithShots).l	| 0062FE
+	jsr	(Collision_WithPlayers).l	| 006304
 	tst.w	0x20(a4)	| 00630A
 	beq.w	loc_006324	| 00630E
-	jsr	(sub_00A44E).l	| 006312
+	jsr	(Object_CheckOffscreen).l	| 006312
 	bcc.w	loc_006322	| 006318
-	jsr	(loc_00B3EE).l	| 00631C
+	jsr	(Object_Delete).l	| 00631C
 loc_006322:
 	rts	| 006322
 loc_006324:
 	move.w	#0x18DB,d0	| 006324
-	jsr	(sub_00BECA).l	| 006328
+	jsr	(Sound_Queue).l	| 006328
 	movea.l	#0x30AE0,a0	| 00632E
-	jsr	(sub_00AA10).l	| 006334
+	jsr	(Anim_Start).l	| 006334
 	move.l	#0x6340,(a4)	| 00633A
 	movea.l	#0x30C84,a0	| 006340
-	jsr	(sub_00AAA8).l	| 006346
+	jsr	(Anim_DrawAndStep).l	| 006346
 	bcc.w	loc_006356	| 00634C
-	jmp	(loc_00B3EE).l	| 006350
+	jmp	(Object_Delete).l	| 006350
 loc_006356:
 	rts	| 006356
 sub_006358:
-	jsr	(sub_00A93E).l	| 006358
+	jsr	(Object_CopyParentPos).l	| 006358
 	move.w	0x50(a4),d0	| 00635E
 	add.w	d0,0x10(a4)	| 006362
 	move.w	0x52(a4),d0	| 006366
@@ -5705,13 +5785,13 @@ sub_006358:
 	move.w	#0xFFFF,0x20(a4)	| 00636E
 	move.w	#0xFFFF,0x22(a4)	| 006374
 	move.l	#0x30A80,0x1C(a4)	| 00637A
-	jsr	(sub_00A5CA).l	| 006382
-	jsr	(sub_00A4EA).l	| 006388
+	jsr	(Collision_WithPlayers).l	| 006382
+	jsr	(Collision_WithShots).l	| 006388
 	move.w	#0xFFFF,0x20(a4)	| 00638E
 	move.w	#0xFFFF,0x22(a4)	| 006394
 	move.l	#0x30A88,0x1C(a4)	| 00639A
-	jsr	(sub_00A5CA).l	| 0063A2
-	jsr	(sub_00A4EA).l	| 0063A8
+	jsr	(Collision_WithPlayers).l	| 0063A2
+	jsr	(Collision_WithShots).l	| 0063A8
 	rts	| 0063AE
 loc_0063B0:
 	move.w	#0xC000,0xA(a4)	| 0063B0
@@ -5728,7 +5808,7 @@ loc_0063EA:
 	movea.l	#loc_0064F2,a0	| 0063EA
 	move.w	#0x5100,d0	| 0063F0
 	sub.w	d6,d0	| 0063F4
-	jsr	(sub_00B342).l	| 0063F6
+	jsr	(Object_CreateAtSelf).l	| 0063F6
 	move.l	a6,0x28(a1)	| 0063FC
 	movea.l	a1,a6	| 006400
 	move.w	#0xC000,0xA(a1)	| 006402
@@ -5745,7 +5825,7 @@ loc_0063EA:
 	move.l	a1,0x50(a4)	| 006440
 	move.w	#0x80,0x44(a4)	| 006444
 	move.l	#0x6450,(a4)	| 00644A
-	jsr	(sub_00A93E).l	| 006450
+	jsr	(Object_CopyParentPos).l	| 006450
 	subi.w	#0x10,0x14(a4)	| 006456
 	addq.w	#0x1,0x44(a4)	| 00645C
 	andi.w	#0xFF,0x44(a4)	| 006460
@@ -5756,7 +5836,7 @@ loc_0063EA:
 	lsl.l	#0x2,d0	| 006476
 	move.l	d0,0x40(a4)	| 006478
 	addi.l	#0x10000,0x40(a4)	| 00647C
-	jsr	(sub_00B43E).l	| 006484
+	jsr	(Sprite_Queue).l	| 006484
 	cmpi.l	#0x80000,0x46(a4)	| 00648A
 	bcc.w	loc_00649E	| 006492
 	addi.l	#0x2000,0x46(a4)	| 006496
@@ -5767,7 +5847,7 @@ loc_00649E:
 	bclr.b	#0x1,0x26(a0)	| 0064AC
 	movea.l	#loc_006562,a0	| 0064B2
 	move.w	#0x6000,d0	| 0064B8
-	jsr	(sub_00B362).l	| 0064BC
+	jsr	(Object_Create).l	| 0064BC
 	movea.l	0x50(a4),a0	| 0064C2
 	move.l	0x10(a0),0x10(a1)	| 0064C6
 	move.l	0x14(a0),0x14(a1)	| 0064CC
@@ -5779,7 +5859,7 @@ loc_0064D2:
 loc_0064E8:
 	rts	| 0064E8
 loc_0064EA:
-	jsr	(loc_00B3EE).l	| 0064EA
+	jsr	(Object_Delete).l	| 0064EA
 	rts	| 0064F0
 loc_0064F2:
 	movea.l	0x50(a4),a0	| 0064F2
@@ -5800,15 +5880,15 @@ loc_0064F2:
 	move.l	(a0,d1.w),0xC(a4)	| 006524
 	movea.l	0x50(a4),a0	| 00652A
 	move.w	0x46(a0),d1	| 00652E
-	jsr	(sub_00A3D4).l	| 006532
-	jsr	(sub_00A93E).l	| 006538
+	jsr	(Math_SinCos).l	| 006532
+	jsr	(Object_CopyParentPos).l	| 006538
 	add.l	d2,0x14(a4)	| 00653E
 	add.l	d3,0x10(a4)	| 006542
-	jsr	(sub_00B43E).l	| 006546
+	jsr	(Sprite_Queue).l	| 006546
 	movea.l	0x50(a4),a0	| 00654C
 	btst.b	#0x0,0x26(a0)	| 006550
 	beq.w	loc_006560	| 006556
-	jsr	(loc_00B3EE).l	| 00655A
+	jsr	(Object_Delete).l	| 00655A
 loc_006560:
 	rts	| 006560
 loc_006562:
@@ -5825,7 +5905,7 @@ loc_006592:
 	movea.l	#loc_00679C,a0	| 006592
 	move.w	#0x6100,d0	| 006598
 	sub.w	d6,d0	| 00659C
-	jsr	(sub_00B342).l	| 00659E
+	jsr	(Object_CreateAtSelf).l	| 00659E
 	move.l	a6,0x28(a1)	| 0065A4
 	move.l	a4,0x58(a1)	| 0065A8
 	move.w	#0xFFFF,0xA(a1)	| 0065AC
@@ -5846,18 +5926,18 @@ loc_006592:
 	move.l	#0x30AB8,0x1C(a4)	| 0065F8
 	move.l	#0x31520,0xC(a4)	| 006600
 	move.w	#0x20,0x60(a4)	| 006608
-	jsr	(sub_00A3A0).l	| 00660E
-	jsr	(sub_00AB82).l	| 006614
+	jsr	(Direction32_ToPlayer).l	| 00660E
+	jsr	(Object_TurnToward).l	| 006614
 	move.w	d0,0x40(a4)	| 00661A
 	movea.l	#0x4B540,a0	| 00661E
-	jsr	(sub_00B090).l	| 006624
+	jsr	(Object_SetVelocity).l	| 006624
 	move.l	0xC(a4),0x44(a4)	| 00662A
 	move.l	#0x31520,0xC(a4)	| 006630
 	move.l	0x10(a4),0x50(a4)	| 006638
 	move.l	0x14(a4),0x54(a4)	| 00663E
-	jsr	(sub_00A950).l	| 006644
-	jsr	(sub_00A95A).l	| 00664A
-	jsr	(sub_00B43E).l	| 006650
+	jsr	(Object_MoveX).l	| 006644
+	jsr	(Object_MoveY).l	| 00664A
+	jsr	(Sprite_Queue).l	| 006650
 	subq.w	#0x1,0x60(a4)	| 006656
 	bne.w	loc_00666A	| 00665A
 	move.l	#loc_00667E,(a4)	| 00665E
@@ -5865,25 +5945,25 @@ loc_006592:
 loc_00666A:
 	move.w	#0xFFFF,0x20(a4)	| 00666A
 	move.w	#0xFFFF,0x22(a4)	| 006670
-	jsr	(sub_00A5CA).l	| 006676
+	jsr	(Collision_WithPlayers).l	| 006676
 	rts	| 00667C
 loc_00667E:
 	move.l	0xC(a4),0x44(a4)	| 00667E
 	move.l	#0x31520,0xC(a4)	| 006684
 	move.l	0x10(a4),0x50(a4)	| 00668C
 	move.l	0x14(a4),0x54(a4)	| 006692
-	jsr	(sub_00B43E).l	| 006698
+	jsr	(Sprite_Queue).l	| 006698
 	subq.w	#0x1,0x60(a4)	| 00669E
 	bne.w	loc_0066C0	| 0066A2
-	jsr	(sub_00A3A0).l	| 0066A6
+	jsr	(Direction32_ToPlayer).l	| 0066A6
 	move.w	d0,0x40(a4)	| 0066AC
 	move.w	#0x18A9,d0	| 0066B0
-	jsr	(sub_00BECA).l	| 0066B4
+	jsr	(Sound_Queue).l	| 0066B4
 	move.l	#loc_0066D4,(a4)	| 0066BA
 loc_0066C0:
 	move.w	#0xFFFF,0x20(a4)	| 0066C0
 	move.w	#0xFFFF,0x22(a4)	| 0066C6
-	jsr	(sub_00A5CA).l	| 0066CC
+	jsr	(Collision_WithPlayers).l	| 0066CC
 	rts	| 0066D2
 loc_0066D4:
 	move.w	0x40(a4),d0	| 0066D4
@@ -5900,23 +5980,23 @@ loc_0066D4:
 	move.l	(a0,d0.w),0xC(a4)	| 006704
 	move.l	0x10(a4),0x50(a4)	| 00670A
 	move.l	0x14(a4),0x54(a4)	| 006710
-	jsr	(sub_00A950).l	| 006716
-	jsr	(sub_00A95A).l	| 00671C
-	jsr	(sub_00B43E).l	| 006722
-	jsr	(sub_00A44E).l	| 006728
+	jsr	(Object_MoveX).l	| 006716
+	jsr	(Object_MoveY).l	| 00671C
+	jsr	(Sprite_Queue).l	| 006722
+	jsr	(Object_CheckOffscreen).l	| 006728
 	bcc.w	loc_006740	| 00672E
 	move.b	#0xFF,0x26(a4)	| 006732
-	move.l	#loc_00B3EE,(a4)	| 006738
+	move.l	#Object_Delete,(a4)	| 006738
 	rts	| 00673E
 loc_006740:
 	move.w	#0xFFFF,0x20(a4)	| 006740
 	move.w	#0xFFFF,0x22(a4)	| 006746
-	jsr	(sub_00A5CA).l	| 00674C
+	jsr	(Collision_WithPlayers).l	| 00674C
 	tst.b	0x27(a4)	| 006752
 	beq.w	loc_00679A	| 006756
-	jsr	(sub_00A4C8).l	| 00675A
+	jsr	(Collision_WithUnits).l	| 00675A
 	bcc.w	loc_00679A	| 006760
-	jsr	(sub_00A150).l	| 006764
+	jsr	(Direction32_To).l	| 006764
 	move.w	#0x10,d1	| 00676A
 	andi.w	#0xF,d0	| 00676E
 	cmpi.w	#0x4,d0	| 006772
@@ -5939,7 +6019,7 @@ loc_00679C:
 	move.l	0x54(a0),0x14(a4)	| 0067B2
 	move.l	0xC(a4),0x44(a4)	| 0067B8
 	move.l	0x44(a0),0xC(a4)	| 0067BE
-	jsr	(sub_00B43E).l	| 0067C4
+	jsr	(Sprite_Queue).l	| 0067C4
 	movea.l	0x58(a4),a0	| 0067CA
 	tst.b	0x26(a0)	| 0067CE
 	beq.w	loc_0067E2	| 0067D2
@@ -5951,48 +6031,48 @@ sub_0067E4:
 	movea.l	0x28(a4),a1	| 0067E4
 	tst.w	0x24(a1)	| 0067E8
 	bne.w	loc_0067F8	| 0067EC
-	jsr	(sub_00AAA8).l	| 0067F0
+	jsr	(Anim_DrawAndStep).l	| 0067F0
 	rts	| 0067F6
 loc_0067F8:
 	lsl.w	0x74(a4)	| 0067F8
-	jsr	(sub_00AAA8).l	| 0067FC
+	jsr	(Anim_DrawAndStep).l	| 0067FC
 	lsr.w	0x74(a4)	| 006802
 	rts	| 006806
 sub_006808:
 	movea.l	#loc_005E94,a0	| 006808
 	move.w	#0x5010,d0	| 00680E
-	jsr	(sub_00B342).l	| 006812
+	jsr	(Object_CreateAtSelf).l	| 006812
 	move.w	#0xFFF0,0x50(a1)	| 006818
 	move.w	#0x20,0x52(a1)	| 00681E
 	movea.l	#loc_005F16,a0	| 006824
 	move.w	#0x5010,d0	| 00682A
-	jsr	(sub_00B342).l	| 00682E
+	jsr	(Object_CreateAtSelf).l	| 00682E
 	move.w	#0xFFF0,0x50(a1)	| 006834
 	move.w	#0x18,0x52(a1)	| 00683A
 	movea.l	#loc_005FB8,a0	| 006840
 	move.w	#0x5010,d0	| 006846
-	jsr	(sub_00B342).l	| 00684A
+	jsr	(Object_CreateAtSelf).l	| 00684A
 	move.w	#0xFFE7,0x50(a1)	| 006850
 	move.w	#0x40,0x52(a1)	| 006856
 	movea.l	#loc_00609C,a0	| 00685C
 	move.w	#0x5010,d0	| 006862
-	jsr	(sub_00B342).l	| 006866
+	jsr	(Object_CreateAtSelf).l	| 006866
 	move.w	#0xFFF8,0x50(a1)	| 00686C
 	move.w	#0x38,0x52(a1)	| 006872
 	movea.l	#loc_00603A,a0	| 006878
 	move.w	#0x5010,d0	| 00687E
-	jsr	(sub_00B342).l	| 006882
+	jsr	(Object_CreateAtSelf).l	| 006882
 	move.w	#0xFFD7,0x50(a1)	| 006888
 	move.w	#0x20,0x52(a1)	| 00688E
 	movea.l	#loc_0063B0,a0	| 006894
 	move.w	#0x5080,d0	| 00689A
-	jsr	(sub_00B342).l	| 00689E
+	jsr	(Object_CreateAtSelf).l	| 00689E
 	subi.w	#0x10,0x14(a1)	| 0068A4
 	rts	| 0068AA
 sub_0068AC:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 0068AC
 	beq.w	loc_0068BC	| 0068B2
-	jsr	(loc_00B3EE).l	| 0068B6
+	jsr	(Object_Delete).l	| 0068B6
 loc_0068BC:
 	rts	| 0068BC
 	dc.b	0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x10,0x10,0x10,0x10,0x14,0x14,0x14,0x14,0x14
@@ -6010,8 +6090,8 @@ loc_0068CE:
 	move.w	#0x1,0x22(a4)	| 00690E
 	move.l	#0x318C0,0x1C(a4)	| 006914
 	movea.l	#0x318C8,a0	| 00691C
-	jsr	(sub_00AA10).l	| 006922
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 006928
+	jsr	(Anim_Start).l	| 006922
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 006928
 	movea.l	#0x68BE,a0	| 00692C
 	move.b	(a0,d0.w),d0	| 006932
 	movea.l	#0x4B000,a0	| 006936
@@ -6019,50 +6099,50 @@ loc_0068CE:
 	move.b	0x26(a4),d0	| 006940
 	andi.w	#0x1F,d0	| 006944
 	move.w	d0,0x40(a4)	| 006948
-	jsr	(sub_00B090).l	| 00694C
+	jsr	(Object_SetVelocity).l	| 00694C
 	move.l	#loc_00695A,(a4)	| 006952
 	rts	| 006958
 loc_00695A:
-	jsr	(sub_00A950).l	| 00695A
-	jsr	(sub_00A95A).l	| 006960
-	jsr	(sub_00A44E).l	| 006966
+	jsr	(Object_MoveX).l	| 00695A
+	jsr	(Object_MoveY).l	| 006960
+	jsr	(Object_CheckOffscreen).l	| 006966
 	bcs.w	loc_006980	| 00696C
 	move.w	#0x18DC,d0	| 006970
-	jsr	(sub_00BECA).l	| 006974
+	jsr	(Sound_Queue).l	| 006974
 	move.l	#loc_006982,(a4)	| 00697A
 loc_006980:
 	rts	| 006980
 loc_006982:
-	jsr	(sub_00A950).l	| 006982
-	jsr	(sub_00A95A).l	| 006988
-	jsr	(sub_00A44E).l	| 00698E
-	bcs.w	loc_00ACB0	| 006994
+	jsr	(Object_MoveX).l	| 006982
+	jsr	(Object_MoveY).l	| 006988
+	jsr	(Object_CheckOffscreen).l	| 00698E
+	bcs.w	Object_DeleteAndReturn	| 006994
 	movea.l	#0x318D0,a0	| 006998
-	jsr	(sub_00AAA8).l	| 00699E
-	jsr	(sub_00A5CA).l	| 0069A4
-	jsr	(sub_00A4EA).l	| 0069AA
+	jsr	(Anim_DrawAndStep).l	| 00699E
+	jsr	(Collision_WithPlayers).l	| 0069A4
+	jsr	(Collision_WithShots).l	| 0069AA
 	tst.w	0x20(a4)	| 0069B0
 	bne.w	loc_0069EA	| 0069B4
 	movea.l	#0x318CC,a0	| 0069B8
-	jsr	(sub_00AA10).l	| 0069BE
+	jsr	(Anim_Start).l	| 0069BE
 	move.w	#0x18A4,d0	| 0069C4
-	jsr	(sub_00BECA).l	| 0069C8
+	jsr	(Sound_Queue).l	| 0069C8
 	move.w	#0x14DC,d0	| 0069CE
-	jsr	(sub_00BECA).l	| 0069D2
+	jsr	(Sound_Queue).l	| 0069D2
 	move.l	#0x100,d0	| 0069D8
-	jsr	(sub_00A738).l	| 0069DE
+	jsr	(Score_Add).l	| 0069DE
 	move.l	#loc_0069EC,(a4)	| 0069E4
 loc_0069EA:
 	rts	| 0069EA
 loc_0069EC:
 	movea.l	#0x318F0,a0	| 0069EC
-	jsr	(sub_00AAA8).l	| 0069F2
+	jsr	(Anim_DrawAndStep).l	| 0069F2
 	bcc.w	loc_006A02	| 0069F8
-	jmp	(loc_00B3EE).l	| 0069FC
+	jmp	(Object_Delete).l	| 0069FC
 loc_006A02:
-	jsr	(sub_00A44E).l	| 006A02
+	jsr	(Object_CheckOffscreen).l	| 006A02
 	bcc.w	loc_006A12	| 006A08
-	jmp	(loc_00B3EE).l	| 006A0C
+	jmp	(Object_Delete).l	| 006A0C
 loc_006A12:
 	rts	| 006A12
 	dc.b	0x00,0x03,0x55,0x55,0x00,0x03,0x55,0x55,0x00,0x03,0x55,0x55,0x00,0x03,0x55,0x55
@@ -6095,7 +6175,7 @@ loc_006A98:
 	rts	| 006ADA
 loc_006ADC:
 	move.l	#0x6B02,(a4)	| 006ADC
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 006AE2
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 006AE2
 	lsl.w	#0x2,d0	| 006AE6
 	movea.l	#0x6A14,a0	| 006AE8
 	move.l	(a0,d0.w),0x38(a4)	| 006AEE
@@ -6103,46 +6183,46 @@ loc_006ADC:
 	bcs.w	loc_006B02	| 006AFA
 	neg.l	0x38(a4)	| 006AFE
 loc_006B02:
-	jsr	(sub_00A950).l	| 006B02
-	jsr	(sub_00A44E).l	| 006B08
+	jsr	(Object_MoveX).l	| 006B02
+	jsr	(Object_CheckOffscreen).l	| 006B08
 	bcs.w	loc_006B22	| 006B0E
 	move.w	#0x18DC,d0	| 006B12
-	jsr	(sub_00BECA).l	| 006B16
+	jsr	(Sound_Queue).l	| 006B16
 	move.l	#loc_006B24,(a4)	| 006B1C
 loc_006B22:
 	rts	| 006B22
 loc_006B24:
-	jsr	(sub_00A950).l	| 006B24
-	jsr	(sub_00A44E).l	| 006B2A
-	bcs.w	loc_00ACB0	| 006B30
-	jsr	(sub_00A5CA).l	| 006B34
-	jsr	(sub_00A4EA).l	| 006B3A
+	jsr	(Object_MoveX).l	| 006B24
+	jsr	(Object_CheckOffscreen).l	| 006B2A
+	bcs.w	Object_DeleteAndReturn	| 006B30
+	jsr	(Collision_WithPlayers).l	| 006B34
+	jsr	(Collision_WithShots).l	| 006B3A
 	tst.w	0x20(a4)	| 006B40
 	bne.w	loc_006B86	| 006B44
-	jsr	(sub_00AC8E).l	| 006B48
+	jsr	(Target_Release).l	| 006B48
 	movea.l	#0x31A70,a0	| 006B4E
-	jsr	(sub_00AA10).l	| 006B54
+	jsr	(Anim_Start).l	| 006B54
 	move.w	#0x0,0x24(a4)	| 006B5A
 	move.w	#0x18A4,d0	| 006B60
-	jsr	(sub_00BECA).l	| 006B64
+	jsr	(Sound_Queue).l	| 006B64
 	move.w	#0x14DC,d0	| 006B6A
-	jsr	(sub_00BECA).l	| 006B6E
+	jsr	(Sound_Queue).l	| 006B6E
 	move.l	#0x100,d0	| 006B74
-	jsr	(sub_00A738).l	| 006B7A
+	jsr	(Score_Add).l	| 006B7A
 	move.l	#loc_006B8E,(a4)	| 006B80
 loc_006B86:
-	jsr	(sub_00B43E).l	| 006B86
+	jsr	(Sprite_Queue).l	| 006B86
 	rts	| 006B8C
 loc_006B8E:
-	jsr	(sub_00A492).l	| 006B8E
-	jsr	(sub_00A44E).l	| 006B94
+	jsr	(Object_ScrollLayer1).l	| 006B8E
+	jsr	(Object_CheckOffscreen).l	| 006B94
 	bcc.w	loc_006BA4	| 006B9A
-	jmp	(loc_00B3EE).l	| 006B9E
+	jmp	(Object_Delete).l	| 006B9E
 loc_006BA4:
 	movea.l	0x40(a4),a0	| 006BA4
-	jsr	(sub_00AAA8).l	| 006BA8
+	jsr	(Anim_DrawAndStep).l	| 006BA8
 	bcc.w	loc_006BB8	| 006BAE
-	jmp	(loc_00B3EE).l	| 006BB2
+	jmp	(Object_Delete).l	| 006BB2
 loc_006BB8:
 	rts	| 006BB8
 	dc.b	0x00,0x06,0x00,0x06,0x00,0x06,0x00,0x06,0x00,0x06,0x00,0x06,0x00,0x06,0x00,0x06
@@ -6151,7 +6231,7 @@ loc_006BB8:
 	dc.b	0x04,0x04,0x04,0x05,0x05,0x05,0x05,0x06,0x06,0x08,0x08,0x08,0x08,0x08,0x08,0x08
 loc_006BFA:
 	move.w	#0x0,0x50(a4)	| 006BFA
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 006C00
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 006C00
 	movea.l	#0x6BEA,a0	| 006C04
 	move.b	(a0,d0.w),d6	| 006C0A
 	andi.l	#0xFF,d6	| 006C0E
@@ -6162,7 +6242,7 @@ loc_006BFA:
 loc_006C22:
 	movea.l	#loc_006C5E,a0	| 006C22
 	move.w	#0x9000,d0	| 006C28
-	jsr	(sub_00B342).l	| 006C2C
+	jsr	(Object_CreateAtSelf).l	| 006C2C
 	bcs.w	loc_006C42	| 006C32
 	move.w	d7,0x40(a1)	| 006C36
 	addi.w	#0x20,d7	| 006C3A
@@ -6173,7 +6253,7 @@ loc_006C42:
 	move.l	#0x6C4E,(a4)	| 006C48
 	tst.w	0x40(a4)	| 006C4E
 	bne.w	loc_006C5C	| 006C52
-	jmp	(loc_00B3EE).l	| 006C56
+	jmp	(Object_Delete).l	| 006C56
 loc_006C5C:
 	rts	| 006C5C
 loc_006C5E:
@@ -6190,7 +6270,7 @@ loc_006C5E:
 	move.w	#0x1,0x7C(a4)	| 006C9E
 	move.b	#0x1,0x7E(a4)	| 006CA4
 	movea.l	#0x31E36,a0	| 006CAA
-	jsr	(sub_00AA10).l	| 006CB0
+	jsr	(Anim_Start).l	| 006CB0
 	move.l	#loc_006CBE,(a4)	| 006CB6
 	rts	| 006CBC
 loc_006CBE:
@@ -6198,33 +6278,33 @@ loc_006CBE:
 	bne.w	loc_006CE0	| 006CC2
 	move.l	#0x6CCC,(a4)	| 006CC6
 loc_006CCC:
-	jsr	(sub_00A492).l	| 006CCC
-	jsr	(sub_00A44E).l	| 006CD2
+	jsr	(Object_ScrollLayer1).l	| 006CCC
+	jsr	(Object_CheckOffscreen).l	| 006CD2
 	bcs.b	loc_006CCC	| 006CD8
 	move.l	#loc_006CE2,(a4)	| 006CDA
 loc_006CE0:
 	rts	| 006CE0
 loc_006CE2:
-	jsr	(sub_00A96E).l	| 006CE2
+	jsr	(Object_MoveByPath).l	| 006CE2
 	bcs.w	loc_006D18	| 006CE8
-	jsr	(sub_00A44E).l	| 006CEC
+	jsr	(Object_CheckOffscreen).l	| 006CEC
 	bcs.w	loc_006D18	| 006CF2
-	jsr	(sub_00A5CA).l	| 006CF6
-	jsr	(sub_00A4EA).l	| 006CFC
+	jsr	(Collision_WithPlayers).l	| 006CF6
+	jsr	(Collision_WithShots).l	| 006CFC
 	tst.w	0x20(a4)	| 006D02
 	beq.w	loc_006D2E	| 006D06
 	movea.l	#0x31E3A,a0	| 006D0A
-	jsr	(sub_00AAA8).l	| 006D10
+	jsr	(Anim_DrawAndStep).l	| 006D10
 	rts	| 006D16
 loc_006D18:
 	movea.l	0x28(a4),a0	| 006D18
 	subq.w	#0x1,0x40(a0)	| 006D1C
 	move.w	#0xFFFF,0x50(a0)	| 006D20
-	jsr	(loc_00ACB0).l	| 006D26
+	jsr	(Object_DeleteAndReturn).l	| 006D26
 	rts	| 006D2C
 loc_006D2E:
 	move.l	#0x100,d0	| 006D2E
-	jsr	(sub_00A738).l	| 006D34
+	jsr	(Score_Add).l	| 006D34
 	movea.l	0x28(a4),a0	| 006D3A
 	subq.w	#0x1,0x40(a0)	| 006D3E
 	bne.w	loc_006D5C	| 006D42
@@ -6234,10 +6314,10 @@ loc_006D2E:
 	move.l	#0x90C4,(a4)	| 006D54
 	rts	| 006D5A
 loc_006D5C:
-	movea.l	#loc_00B236,a0	| 006D5C
+	movea.l	#ScoreItem_Popup,a0	| 006D5C
 	move.w	#0xFF00,d0	| 006D62
-	jsr	(sub_00B342).l	| 006D66
-	jmp	(loc_00AD10).l	| 006D6C
+	jsr	(Object_CreateAtSelf).l	| 006D66
+	jmp	(Explosion_Start).l	| 006D6C
 loc_006D72:
 	rts	| 006D72
 	dc.b	0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C
@@ -6261,32 +6341,32 @@ loc_006DD4:
 	move.l	#0x31F96,0xC(a4)	| 006E1C
 	movea.l	#loc_006EAE,a0	| 006E24
 	move.l	#0x9000,d0	| 006E2A
-	jsr	(sub_00B342).l	| 006E30
+	jsr	(Object_CreateAtSelf).l	| 006E30
 	addi.w	#0x20,0x14(a1)	| 006E36
 	move.l	#loc_006E44,(a4)	| 006E3C
 	rts	| 006E42
 loc_006E44:
-	jsr	(sub_00A492).l	| 006E44
+	jsr	(Object_ScrollLayer1).l	| 006E44
 	andi.w	#0x1FF,0x14(a4)	| 006E4A
-	jsr	(sub_00A44E).l	| 006E50
+	jsr	(Object_CheckOffscreen).l	| 006E50
 	bcs.w	loc_006E9C	| 006E56
-	jsr	(sub_00A5CA).l	| 006E5A
-	jsr	(sub_00A4EA).l	| 006E60
+	jsr	(Collision_WithPlayers).l	| 006E5A
+	jsr	(Collision_WithShots).l	| 006E60
 	tst.w	0x20(a4)	| 006E66
 	bne.w	loc_006E96	| 006E6A
 	movea.l	0x2C(a4),a0	| 006E6E
 	move.b	#0xFF,0x26(a0)	| 006E72
 	move.l	#0x1000,d0	| 006E78
-	jsr	(sub_00A738).l	| 006E7E
+	jsr	(Score_Add).l	| 006E7E
 	move.w	#0x8,0x40(a4)	| 006E84
 	move.w	#0x0,0x42(a4)	| 006E8A
-	move.l	#loc_00AEA4,(a4)	| 006E90
+	move.l	#Explosion_Boss,(a4)	| 006E90
 loc_006E96:
-	jsr	(sub_00B43E).l	| 006E96
+	jsr	(Sprite_Queue).l	| 006E96
 loc_006E9C:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 006E9C
 	beq.w	loc_006EAC	| 006EA2
-	jmp	(loc_00B3EE).l	| 006EA6
+	jmp	(Object_Delete).l	| 006EA6
 loc_006EAC:
 	rts	| 006EAC
 loc_006EAE:
@@ -6300,7 +6380,7 @@ loc_006EAE:
 	move.w	#0x0,0x36(a4)	| 006EDA
 	move.l	#0x31EE2,0x1C(a4)	| 006EE0
 	move.l	#0x31F6E,0xC(a4)	| 006EE8
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 006EF0
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 006EF0
 	movea.l	#0x6D94,a0	| 006EF4
 	move.b	(a0,d0.w),0x54(a4)	| 006EFA
 	move.b	#0x0,(ram_10802D-A5_BASE,a5)	| 006F00
@@ -6309,9 +6389,9 @@ loc_006EAE:
 	move.w	(a0,d0.w),0x50(a4)	| 006F0E
 	move.w	0x50(a4),0x52(a4)	| 006F14
 	move.l	#0x6F20,(a4)	| 006F1A
-	jsr	(sub_00A492).l	| 006F20
+	jsr	(Object_ScrollLayer1).l	| 006F20
 	andi.w	#0x1FF,0x14(a4)	| 006F26
-	jsr	(sub_00A44E).l	| 006F2C
+	jsr	(Object_CheckOffscreen).l	| 006F2C
 	bcs.w	loc_006F8E	| 006F32
 	subq.w	#0x1,0x50(a4)	| 006F36
 	bne.w	loc_006F68	| 006F3A
@@ -6321,30 +6401,30 @@ loc_006EAE:
 	bcc.w	loc_006F68	| 006F4C
 	movea.l	#loc_006FC4,a0	| 006F50
 	move.w	#0xA000,d0	| 006F56
-	jsr	(sub_00B342).l	| 006F5A
+	jsr	(Object_CreateAtSelf).l	| 006F5A
 	bcs.w	loc_006F68	| 006F60
 	addq.b	#0x1,(ram_10802D-A5_BASE,a5)	| 006F64
 loc_006F68:
 	move.w	#0xFFFF,0x20(a4)	| 006F68
 	move.w	#0xFFFF,0x22(a4)	| 006F6E
-	jsr	(sub_00A5CA).l	| 006F74
-	jsr	(sub_00A4EA).l	| 006F7A
+	jsr	(Collision_WithPlayers).l	| 006F74
+	jsr	(Collision_WithShots).l	| 006F7A
 	tst.b	0x26(a4)	| 006F80
 	bne.w	loc_006FA0	| 006F84
-	jsr	(sub_00B43E).l	| 006F88
+	jsr	(Sprite_Queue).l	| 006F88
 loc_006F8E:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 006F8E
 	beq.w	loc_006F9E	| 006F94
-	jmp	(loc_00B3EE).l	| 006F98
+	jmp	(Object_Delete).l	| 006F98
 loc_006F9E:
 	rts	| 006F9E
 loc_006FA0:
 	move.w	#0x8,0x40(a4)	| 006FA0
 	move.w	#0x0,0x42(a4)	| 006FA6
-	movea.l	#loc_00B236,a0	| 006FAC
+	movea.l	#ScoreItem_Popup,a0	| 006FAC
 	move.w	#0xFF00,d0	| 006FB2
-	jsr	(sub_00B342).l	| 006FB6
-	move.l	#loc_00AEA4,(a4)	| 006FBC
+	jsr	(Object_CreateAtSelf).l	| 006FB6
+	move.l	#Explosion_Boss,(a4)	| 006FBC
 	rts	| 006FC2
 loc_006FC4:
 	move.w	#0x1800,0xA(a4)	| 006FC4
@@ -6354,7 +6434,7 @@ loc_006FC4:
 	move.w	#0x0,0x42(a4)	| 006FDC
 	move.w	#0x5,0x20(a4)	| 006FE2
 	move.w	#0x5,0x22(a4)	| 006FE8
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 006FEE
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 006FEE
 	lsl.w	#0x1,d0	| 006FF2
 	movea.l	#0x6DA4,a0	| 006FF4
 	move.w	(a0,d0.w),0x58(a4)	| 006FFA
@@ -6362,7 +6442,7 @@ loc_006FC4:
 	move.l	#0x31EEA,0x1C(a4)	| 007006
 	move.l	#0x5642C,0x78(a4)	| 00700E
 	move.l	#0x5642C,0x60(a4)	| 007016
-	jsr	(sub_00A71C).l	| 00701E
+	jsr	(Random_Next).l	| 00701E
 	btst.b	#0x0,d0	| 007024
 	beq.w	loc_007042	| 007028
 	move.l	#0x56460,0x78(a4)	| 00702C
@@ -6372,12 +6452,12 @@ loc_007042:
 	move.w	#0x1,0x7C(a4)	| 007042
 	move.b	#0x0,0x7E(a4)	| 007048
 	movea.l	#0x31EFA,a0	| 00704E
-	jsr	(sub_00AA10).l	| 007054
+	jsr	(Anim_Start).l	| 007054
 	move.l	#loc_007062,(a4)	| 00705A
 	rts	| 007060
 loc_007062:
-	jsr	(sub_00A492).l	| 007062
-	jsr	(sub_00A96E).l	| 007068
+	jsr	(Object_ScrollLayer1).l	| 007062
+	jsr	(Object_MoveByPath).l	| 007068
 	bcc.w	loc_007084	| 00706E
 	move.l	0x60(a4),0x78(a4)	| 007072
 	move.w	#0x1,0x7C(a4)	| 007078
@@ -6385,15 +6465,15 @@ loc_007062:
 loc_007084:
 	andi.w	#0x1FF,0x10(a4)	| 007084
 	andi.w	#0x1FF,0x14(a4)	| 00708A
-	jsr	(sub_00A44E).l	| 007090
+	jsr	(Object_CheckOffscreen).l	| 007090
 	bcs.w	loc_0071AA	| 007096
 	movea.l	#0x31F1E,a0	| 00709A
 	tst.w	0x42(a4)	| 0070A0
 	bne.w	loc_0070AE	| 0070A4
 	movea.l	#0x31F06,a0	| 0070A8
 loc_0070AE:
-	jsr	(sub_00AAA8).l	| 0070AE
-	jsr	(sub_00A3A0).l	| 0070B4
+	jsr	(Anim_DrawAndStep).l	| 0070AE
+	jsr	(Direction32_ToPlayer).l	| 0070B4
 	subq.w	#0x8,d0	| 0070BA
 	andi.w	#0x10,d0	| 0070BC
 	lsr.w	#0x4,d0	| 0070C0
@@ -6401,7 +6481,7 @@ loc_0070AE:
 	beq.w	loc_0070F4	| 0070C6
 	move.l	#loc_00714C,(a4)	| 0070CA
 	movea.l	#0x31EFE,a0	| 0070D0
-	jsr	(sub_00AA10).l	| 0070D6
+	jsr	(Anim_Start).l	| 0070D6
 	move.l	#0x31F36,0x50(a4)	| 0070DC
 	tst.w	0x42(a4)	| 0070E4
 	bne.w	loc_0070F4	| 0070E8
@@ -6412,45 +6492,45 @@ loc_0070F4:
 	move.w	0x5A(a4),0x58(a4)	| 0070FC
 	movea.l	#loc_0071B6,a0	| 007102
 	move.w	#0xD000,d0	| 007108
-	jsr	(sub_00B342).l	| 00710C
+	jsr	(Object_CreateAtSelf).l	| 00710C
 	bcs.w	loc_007136	| 007112
 	move.w	0x42(a4),0x40(a1)	| 007116
 	movea.l	#loc_007248,a0	| 00711C
 	move.w	#0xD000,d0	| 007122
-	jsr	(sub_00B342).l	| 007126
+	jsr	(Object_CreateAtSelf).l	| 007126
 	bcs.w	loc_007136	| 00712C
 	move.w	0x42(a4),0x40(a1)	| 007130
 loc_007136:
-	jsr	(sub_00A5CA).l	| 007136
-	jsr	(sub_00A4EA).l	| 00713C
+	jsr	(Collision_WithPlayers).l	| 007136
+	jsr	(Collision_WithShots).l	| 00713C
 	tst.w	0x20(a4)	| 007142
 	beq.w	loc_007182	| 007146
 	rts	| 00714A
 loc_00714C:
-	jsr	(sub_00A492).l	| 00714C
+	jsr	(Object_ScrollLayer1).l	| 00714C
 	movea.l	0x50(a4),a0	| 007152
-	jsr	(sub_00AAA8).l	| 007156
+	jsr	(Anim_DrawAndStep).l	| 007156
 	bcc.w	loc_00716C	| 00715C
 	eori.w	#0x1,0x42(a4)	| 007160
 	move.l	#loc_007062,(a4)	| 007166
 loc_00716C:
-	jsr	(sub_00A5CA).l	| 00716C
-	jsr	(sub_00A4EA).l	| 007172
+	jsr	(Collision_WithPlayers).l	| 00716C
+	jsr	(Collision_WithShots).l	| 007172
 	tst.w	0x20(a4)	| 007178
 	beq.w	loc_007182	| 00717C
 	rts	| 007180
 loc_007182:
 	move.l	#0x200,d0	| 007182
-	jsr	(sub_00A738).l	| 007188
-	move.l	#loc_00AD10,(a4)	| 00718E
-	movea.l	#loc_00B236,a0	| 007194
+	jsr	(Score_Add).l	| 007188
+	move.l	#Explosion_Start,(a4)	| 00718E
+	movea.l	#ScoreItem_Popup,a0	| 007194
 	move.w	#0xFF00,d0	| 00719A
-	jsr	(sub_00B342).l	| 00719E
+	jsr	(Object_CreateAtSelf).l	| 00719E
 	subq.b	#0x1,(ram_10802D-A5_BASE,a5)	| 0071A4
 	rts	| 0071A8
 loc_0071AA:
 	subq.b	#0x1,(ram_10802D-A5_BASE,a5)	| 0071AA
-	jsr	(loc_00B3EE).l	| 0071AE
+	jsr	(Object_Delete).l	| 0071AE
 	rts	| 0071B4
 loc_0071B6:
 	addq.w	#0x5,0x14(a4)	| 0071B6
@@ -6459,7 +6539,7 @@ loc_0071B6:
 	move.w	#0xC000,0x1A(a4)	| 0071C6
 	move.w	#0xBE00,0x34(a4)	| 0071CC
 	move.l	#0x32100,0xC(a4)	| 0071D2
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0071DA
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0071DA
 	movea.l	#0x6DC4,a0	| 0071DE
 	move.b	(a0,d0.w),d0	| 0071E4
 	movea.l	#0x4B000,a0	| 0071E8
@@ -6472,14 +6552,14 @@ loc_007200:
 	move.w	#0xFFFF,0x20(a4)	| 007208
 	move.w	#0xFFFF,0x22(a4)	| 00720E
 	move.w	#0x18BB,d0	| 007214
-	jsr	(sub_00BECA).l	| 007218
+	jsr	(Sound_Queue).l	| 007218
 	move.l	#0x7224,(a4)	| 00721E
-	jsr	(sub_00A950).l	| 007224
-	jsr	(sub_00B43E).l	| 00722A
-	jsr	(sub_00A5CA).l	| 007230
-	jsr	(sub_00A44E).l	| 007236
+	jsr	(Object_MoveX).l	| 007224
+	jsr	(Sprite_Queue).l	| 00722A
+	jsr	(Collision_WithPlayers).l	| 007230
+	jsr	(Object_CheckOffscreen).l	| 007236
 	bcc.w	loc_007246	| 00723C
-	jmp	(loc_00B3EE).l	| 007240
+	jmp	(Object_Delete).l	| 007240
 loc_007246:
 	rts	| 007246
 loc_007248:
@@ -6496,17 +6576,17 @@ loc_007248:
 	neg.w	0x50(a4)	| 007284
 loc_007288:
 	movea.l	#0x31F02,a0	| 007288
-	jsr	(sub_00AA10).l	| 00728E
+	jsr	(Anim_Start).l	| 00728E
 	move.l	#0x729A,(a4)	| 007294
-	jsr	(sub_00A93E).l	| 00729A
+	jsr	(Object_CopyParentPos).l	| 00729A
 	move.w	0x50(a4),d0	| 0072A0
 	add.w	d0,0x10(a4)	| 0072A4
 	move.w	0x52(a4),d0	| 0072A8
 	add.w	d0,0x14(a4)	| 0072AC
 	movea.l	0x60(a4),a0	| 0072B0
-	jsr	(sub_00AAA8).l	| 0072B4
+	jsr	(Anim_DrawAndStep).l	| 0072B4
 	bcc.w	loc_0072C4	| 0072BA
-	jmp	(loc_00B3EE).l	| 0072BE
+	jmp	(Object_Delete).l	| 0072BE
 loc_0072C4:
 	rts	| 0072C4
 	dc.b	0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C
@@ -6518,7 +6598,7 @@ loc_0072C4:
 	dc.b	0x00,0x96,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x48,0x00,0x48,0x00,0x48,0x00,0x48
 loc_007336:
 	move.l	#0x32122,0x1C(a4)	| 007336
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00733E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00733E
 	movea.l	#0x72E6,a0	| 007342
 	move.b	(a0,d0.w),0x40(a4)	| 007348
 	lsl.w	#0x1,d0	| 00734E
@@ -6528,9 +6608,9 @@ loc_007336:
 	move.l	#loc_00736A,(a4)	| 007362
 	rts	| 007368
 loc_00736A:
-	jsr	(sub_00A492).l	| 00736A
+	jsr	(Object_ScrollLayer1).l	| 00736A
 	andi.w	#0x1FF,0x14(a4)	| 007370
-	jsr	(sub_00A44E).l	| 007376
+	jsr	(Object_CheckOffscreen).l	| 007376
 	bcs.w	loc_0073B2	| 00737C
 	subq.w	#0x1,0x42(a4)	| 007380
 	bne.w	loc_0073B2	| 007384
@@ -6540,13 +6620,13 @@ loc_00736A:
 	bls.w	loc_0073B2	| 007396
 	movea.l	#loc_0073C4,a0	| 00739A
 	move.w	#0x9000,d0	| 0073A0
-	jsr	(sub_00B342).l	| 0073A4
+	jsr	(Object_CreateAtSelf).l	| 0073A4
 	bcs.w	loc_0073B2	| 0073AA
 	addq.b	#0x1,0x41(a4)	| 0073AE
 loc_0073B2:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 0073B2
 	beq.w	loc_0073C2	| 0073B8
-	jmp	(loc_00B3EE).l	| 0073BC
+	jmp	(Object_Delete).l	| 0073BC
 loc_0073C2:
 	rts	| 0073C2
 loc_0073C4:
@@ -6560,11 +6640,11 @@ loc_0073C4:
 	move.w	#0x3,0x22(a4)	| 0073EE
 	move.l	#0x3212A,0x1C(a4)	| 0073F4
 	movea.l	#0x32132,a0	| 0073FC
-	jsr	(sub_00AA10).l	| 007402
-	jsr	(sub_00A71C).l	| 007408
+	jsr	(Anim_Start).l	| 007402
+	jsr	(Random_Next).l	| 007408
 	andi.w	#0x1,d0	| 00740E
 	move.w	d0,0x50(a4)	| 007412
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 007416
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 007416
 	movea.l	#0x7306,a0	| 00741A
 	move.b	(a0,d0.w),d1	| 007420
 	andi.w	#0xFF,d1	| 007424
@@ -6578,12 +6658,12 @@ loc_0073C4:
 	move.w	#0x80,0x44(a4)	| 00744A
 	move.w	#0x80,0x46(a4)	| 007450
 	move.l	#0x745C,(a4)	| 007456
-	jsr	(sub_00A492).l	| 00745C
+	jsr	(Object_ScrollLayer1).l	| 00745C
 	movea.l	#0x3213E,a0	| 007462
-	jsr	(sub_00AAA8).l	| 007468
+	jsr	(Anim_DrawAndStep).l	| 007468
 	bcc.w	loc_007484	| 00746E
 	movea.l	#0x3213A,a0	| 007472
-	jsr	(sub_00AA10).l	| 007478
+	jsr	(Anim_Start).l	| 007478
 	move.l	#loc_007486,(a4)	| 00747E
 loc_007484:
 	rts	| 007484
@@ -6596,8 +6676,8 @@ loc_007486:
 	movea.l	#0x32162,a0	| 00749E
 	neg.l	0x38(a4)	| 0074A4
 loc_0074A8:
-	jsr	(sub_00A492).l	| 0074A8
-	jsr	(sub_00A950).l	| 0074AE
+	jsr	(Object_ScrollLayer1).l	| 0074A8
+	jsr	(Object_MoveX).l	| 0074AE
 	jsr	(sub_007630,pc)	| 0074B4
 	nop	| 0074B8
 	subq.w	#0x1,0x40(a4)	| 0074BA
@@ -6611,32 +6691,32 @@ loc_0074CE:
 	bpl.w	loc_0074E0	| 0074DA
 	neg.w	d6	| 0074DE
 loc_0074E0:
-	jsr	(sub_00A6A8).l	| 0074E0
+	jsr	(Collision_WithGround).l	| 0074E0
 	bcs.w	loc_0074F2	| 0074E6
 	subq.w	#0x1,0x46(a4)	| 0074EA
 	bne.w	loc_00750A	| 0074EE
 loc_0074F2:
 	move.w	0x44(a4),0x46(a4)	| 0074F2
 	movea.l	#0x32136,a0	| 0074F8
-	jsr	(sub_00AA10).l	| 0074FE
+	jsr	(Anim_Start).l	| 0074FE
 	move.l	#loc_00758A,(a4)	| 007504
 loc_00750A:
 	jsr	(sub_0075D2,pc)	| 00750A
 	nop	| 00750E
 	rts	| 007510
 loc_007512:
-	jsr	(sub_00A3A0).l	| 007512
+	jsr	(Direction32_ToPlayer).l	| 007512
 	move.w	d0,d6	| 007518
 	addq.w	#0x1,d6	| 00751A
 	cmpi.w	#0x12,d6	| 00751C
 	bcc.w	loc_00755C	| 007520
-	movea.l	#loc_00B0C0,a0	| 007524
+	movea.l	#EnemyShot,a0	| 007524
 	move.w	#0xFF00,d0	| 00752A
-	jsr	(sub_00B342).l	| 00752E
+	jsr	(Object_CreateAtSelf).l	| 00752E
 	bcs.w	loc_00755C	| 007534
 	addi.w	#0x20,0x14(a1)	| 007538
 	move.w	d6,0x40(a1)	| 00753E
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 007542
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 007542
 	movea.l	#0x72F6,a0	| 007546
 	move.b	(a0,d0.w),d0	| 00754C
 	movea.l	#0x4B000,a0	| 007550
@@ -6648,8 +6728,8 @@ loc_00755C:
 	bne.w	loc_007576	| 00756C
 	move.l	#loc_007486,(a4)	| 007570
 loc_007576:
-	jsr	(sub_00A492).l	| 007576
-	jsr	(sub_00B43E).l	| 00757C
+	jsr	(Object_ScrollLayer1).l	| 007576
+	jsr	(Sprite_Queue).l	| 00757C
 	jsr	(sub_0075D2,pc)	| 007582
 	nop	| 007586
 	rts	| 007588
@@ -6660,11 +6740,11 @@ loc_00758A:
 	beq.w	loc_0075A2	| 007598
 	movea.l	#0x3217E,a0	| 00759C
 loc_0075A2:
-	jsr	(sub_00A492).l	| 0075A2
-	jsr	(sub_00AAA8).l	| 0075A8
+	jsr	(Object_ScrollLayer1).l	| 0075A2
+	jsr	(Anim_DrawAndStep).l	| 0075A8
 	bcc.w	loc_0075CA	| 0075AE
 	movea.l	#0x3213A,a0	| 0075B2
-	jsr	(sub_00AA10).l	| 0075B8
+	jsr	(Anim_Start).l	| 0075B8
 	eori.w	#0x1,0x50(a4)	| 0075BE
 	move.l	#loc_007486,(a4)	| 0075C4
 loc_0075CA:
@@ -6672,23 +6752,23 @@ loc_0075CA:
 	nop	| 0075CE
 	rts	| 0075D0
 sub_0075D2:
-	jsr	(sub_00A5CA).l	| 0075D2
-	jsr	(sub_00A4EA).l	| 0075D8
+	jsr	(Collision_WithPlayers).l	| 0075D2
+	jsr	(Collision_WithShots).l	| 0075D8
 	tst.w	0x20(a4)	| 0075DE
 	bne.w	loc_007616	| 0075E2
 	movea.l	0x28(a4),a0	| 0075E6
 	subq.b	#0x1,0x41(a0)	| 0075EA
 	move.l	#0x200,d0	| 0075EE
-	jsr	(sub_00A738).l	| 0075F4
+	jsr	(Score_Add).l	| 0075F4
 	addi.w	#0x10,0x14(a4)	| 0075FA
-	movea.l	#loc_00B236,a0	| 007600
+	movea.l	#ScoreItem_Popup,a0	| 007600
 	move.w	#0xFF00,d0	| 007606
-	jsr	(sub_00B342).l	| 00760A
-	move.l	#loc_00AD10,(a4)	| 007610
+	jsr	(Object_CreateAtSelf).l	| 00760A
+	move.l	#Explosion_Start,(a4)	| 007610
 loc_007616:
-	jsr	(sub_00A44E).l	| 007616
+	jsr	(Object_CheckOffscreen).l	| 007616
 	bcc.w	loc_00762E	| 00761C
-	jsr	(loc_00B3EE).l	| 007620
+	jsr	(Object_Delete).l	| 007620
 	movea.l	0x28(a4),a0	| 007626
 	subq.b	#0x1,0x41(a0)	| 00762A
 loc_00762E:
@@ -6700,10 +6780,10 @@ sub_007630:
 	tst.w	0x78(a4)	| 00763C
 	bne.w	loc_00764E	| 007640
 	move.w	#0x18A1,d0	| 007644
-	jsr	(sub_00BECA).l	| 007648
+	jsr	(Sound_Queue).l	| 007648
 loc_00764E:
 	move.w	0x70(a4),0x78(a4)	| 00764E
-	jsr	(sub_00AAA8).l	| 007654
+	jsr	(Anim_DrawAndStep).l	| 007654
 	rts	| 00765A
 	dc.b	0x00,0xF0,0x00,0xF0,0x00,0xF0,0x00,0xB4,0x00,0xB4,0x00,0xB4,0x00,0x78,0x00,0x78
 	dc.b	0x00,0x78,0x00,0x48,0x00,0x48,0x00,0x48,0x00,0x48,0x00,0x48,0x00,0x48,0x00,0x48
@@ -6723,42 +6803,42 @@ loc_0076AC:
 	move.w	#0xF,0x22(a4)	| 0076E6
 	move.l	#0x322A2,0x1C(a4)	| 0076EC
 	move.l	#0x3234E,0xC(a4)	| 0076F4
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0076FC
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0076FC
 	lsl.w	#0x1,d0	| 007700
 	movea.l	#0x765C,a0	| 007702
 	move.w	(a0,d0.w),0x40(a4)	| 007708
 	move.w	0x40(a4),0x42(a4)	| 00770E
 	move.l	#0x771A,(a4)	| 007714
-	jsr	(sub_00A492).l	| 00771A
+	jsr	(Object_ScrollLayer1).l	| 00771A
 	andi.w	#0x1FF,0x14(a4)	| 007720
-	jsr	(sub_00A44E).l	| 007726
+	jsr	(Object_CheckOffscreen).l	| 007726
 	bcs.w	loc_00779E	| 00772C
 	subq.w	#0x1,0x40(a4)	| 007730
 	bne.w	loc_007772	| 007734
 	move.w	0x42(a4),0x40(a4)	| 007738
 	movea.l	#loc_007806,a0	| 00773E
 	move.w	#0xF000,d0	| 007744
-	jsr	(sub_00B342).l	| 007748
+	jsr	(Object_CreateAtSelf).l	| 007748
 	bcs.w	loc_007772	| 00774E
 	addi.w	#0x10,0x14(a1)	| 007752
 	movea.l	#loc_0077B0,a0	| 007758
 	move.w	#0xF080,d0	| 00775E
-	jsr	(sub_00B342).l	| 007762
+	jsr	(Object_CreateAtSelf).l	| 007762
 	bcs.w	loc_007772	| 007768
 	addi.w	#0x18,0x14(a1)	| 00776C
 loc_007772:
-	jsr	(sub_00B43E).l	| 007772
-	jsr	(sub_00A5CA).l	| 007778
-	jsr	(sub_00A4EA).l	| 00777E
+	jsr	(Sprite_Queue).l	| 007772
+	jsr	(Collision_WithPlayers).l	| 007778
+	jsr	(Collision_WithShots).l	| 00777E
 	tst.w	0x20(a4)	| 007784
 	bne.w	loc_00779E	| 007788
 	move.l	#0x300,d0	| 00778C
-	jsr	(sub_00A738).l	| 007792
-	move.l	#loc_00AD10,(a4)	| 007798
+	jsr	(Score_Add).l	| 007792
+	move.l	#Explosion_Start,(a4)	| 007798
 loc_00779E:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 00779E
 	beq.w	loc_0077AE	| 0077A4
-	jmp	(loc_00B3EE).l	| 0077A8
+	jmp	(Object_Delete).l	| 0077A8
 loc_0077AE:
 	rts	| 0077AE
 loc_0077B0:
@@ -6771,12 +6851,12 @@ loc_0077B0:
 	move.w	#0x0,0x24(a4)	| 0077D0
 	move.w	#0x0,0x36(a4)	| 0077D6
 	movea.l	#0x322B2,a0	| 0077DC
-	jsr	(sub_00AA10).l	| 0077E2
+	jsr	(Anim_Start).l	| 0077E2
 	move.l	#0x77EE,(a4)	| 0077E8
-	jsr	(sub_00A492).l	| 0077EE
+	jsr	(Object_ScrollLayer1).l	| 0077EE
 	movea.l	#0x322B6,a0	| 0077F4
-	jsr	(sub_00AAA8).l	| 0077FA
-	bcs.w	loc_00B3EE	| 007800
+	jsr	(Anim_DrawAndStep).l	| 0077FA
+	bcs.w	Object_Delete	| 007800
 	rts	| 007804
 loc_007806:
 	move.w	#0xC000,0xA(a4)	| 007806
@@ -6788,7 +6868,7 @@ loc_007806:
 	move.w	#0x1,0x20(a4)	| 00782A
 	move.w	#0x1,0x22(a4)	| 007830
 	move.l	#0x322AA,0x1C(a4)	| 007836
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00783E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00783E
 	movea.l	#0x767C,a0	| 007842
 	move.b	(a0,d0.w),d1	| 007848
 	andi.w	#0xFF,d1	| 00784C
@@ -6801,14 +6881,14 @@ loc_007806:
 	move.w	#0x0,0x4C(a4)	| 007870
 	move.w	#0x0,0x60(a4)	| 007876
 	move.w	#0x18BE,d0	| 00787C
-	jsr	(sub_00BECA).l	| 007880
+	jsr	(Sound_Queue).l	| 007880
 	move.l	#loc_00788E,(a4)	| 007886
 	rts	| 00788C
 loc_00788E:
 	movea.l	0x50(a4),a0	| 00788E
-	jsr	(sub_00B090).l	| 007892
-	jsr	(sub_00A492).l	| 007898
-	jsr	(sub_00A95A).l	| 00789E
+	jsr	(Object_SetVelocity).l	| 007892
+	jsr	(Object_ScrollLayer1).l	| 007898
+	jsr	(Object_MoveY).l	| 00789E
 	move.w	0x3C(a4),d0	| 0078A4
 	add.w	d0,0x4C(a4)	| 0078A8
 	cmpi.w	#0x10,0x4C(a4)	| 0078AC
@@ -6823,8 +6903,8 @@ loc_0078C4:
 	cmpi.w	#0x2,0x60(a4)	| 0078C8
 	bne.w	loc_0078E4	| 0078CE
 	move.w	#0x0,0x60(a4)	| 0078D2
-	jsr	(sub_00A3A0).l	| 0078D8
-	jsr	(sub_00AB82).l	| 0078DE
+	jsr	(Direction32_ToPlayer).l	| 0078D8
+	jsr	(Object_TurnToward).l	| 0078DE
 loc_0078E4:
 	movea.l	0x50(a4),a0	| 0078E4
 	move.w	0x40(a4),d0	| 0078E8
@@ -6832,21 +6912,21 @@ loc_0078E4:
 	lsl.w	#0x3,d0	| 0078F0
 	move.l	(a0,d0.w),0x38(a4)	| 0078F2
 	move.l	0x4(a0,d0.w),0x3C(a4)	| 0078F8
-	jsr	(sub_00A492).l	| 0078FE
-	jsr	(sub_00A950).l	| 007904
-	jsr	(sub_00A95A).l	| 00790A
-	jsr	(sub_00A5CA).l	| 007910
+	jsr	(Object_ScrollLayer1).l	| 0078FE
+	jsr	(Object_MoveX).l	| 007904
+	jsr	(Object_MoveY).l	| 00790A
+	jsr	(Collision_WithPlayers).l	| 007910
 	bcs.w	loc_00ACB8	| 007916
-	jsr	(sub_00A4EA).l	| 00791A
+	jsr	(Collision_WithShots).l	| 00791A
 	bcs.w	loc_00ACB8	| 007920
 	subq.w	#0x1,0x48(a4)	| 007924
 	beq.w	loc_00ACB8	| 007928
 	moveq	#0x0,d6	| 00792C
 	moveq	#0x0,d7	| 00792E
-	jsr	(sub_00A6A8).l	| 007930
+	jsr	(Collision_WithGround).l	| 007930
 	bcs.w	loc_00ACB8	| 007936
-	jsr	(sub_00A44E).l	| 00793A
-	bcs.w	loc_00B3EE	| 007940
+	jsr	(Object_CheckOffscreen).l	| 00793A
+	bcs.w	Object_Delete	| 007940
 	jsr	(sub_00794C,pc)	| 007944
 	nop	| 007948
 	rts	| 00794A
@@ -6856,12 +6936,12 @@ sub_00794C:
 	lsr.w	#0x1,d0	| 007956
 	lsl.w	#0x3,d0	| 007958
 	move.l	(a0,d0.w),0xC(a4)	| 00795A
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 007960
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 007960
 	andi.w	#0x1,(a7)+	| 007964
 	bne.w	loc_007972	| 007968
 	move.l	0x4(a0,d0.w),0xC(a4)	| 00796C
 loc_007972:
-	jsr	(sub_00B43E).l	| 007972
+	jsr	(Sprite_Queue).l	| 007972
 	rts	| 007978
 	dc.b	0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C
 	dc.b	0x00,0x2A,0x00,0x2A,0x00,0x2A,0x00,0x2A,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E
@@ -6876,26 +6956,26 @@ loc_0079AA:
 	move.w	#0x0,0x24(a4)	| 0079D0
 	move.w	#0x0,0x36(a4)	| 0079D6
 	move.l	#0x7BFE,0xC(a4)	| 0079DC
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0079E4
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0079E4
 	lsl.w	#0x1,d0	| 0079E8
 	movea.l	#0x797A,a0	| 0079EA
 	move.w	(a0,d0.w),0x40(a4)	| 0079F0
 	move.w	0x40(a4),0x42(a4)	| 0079F6
 	movea.l	#loc_007B12,a0	| 0079FC
 	move.w	#0x9000,d0	| 007A02
-	jsr	(sub_00B342).l	| 007A06
+	jsr	(Object_CreateAtSelf).l	| 007A06
 	move.l	#0x7A12,(a4)	| 007A0C
-	jsr	(sub_00A492).l	| 007A12
+	jsr	(Object_ScrollLayer1).l	| 007A12
 	andi.w	#0x1FF,0x14(a4)	| 007A18
 	move.b	#0xFF,0x26(a4)	| 007A1E
 	move.l	#0x7BEE,0x1C(a4)	| 007A24
-	jsr	(sub_00A44E).l	| 007A2C
+	jsr	(Object_CheckOffscreen).l	| 007A2C
 	bcs.w	loc_007AE4	| 007A32
 	move.b	#0x0,0x26(a4)	| 007A36
 	subq.w	#0x1,0x40(a4)	| 007A3C
 	bne.w	loc_007A9E	| 007A40
 	move.w	0x42(a4),0x40(a4)	| 007A44
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 007A4A
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 007A4A
 	movea.l	#0x799A,a0	| 007A4E
 	move.b	(a0,d0.w),d0	| 007A54
 	movea.l	#0x4B000,a0	| 007A58
@@ -6903,9 +6983,9 @@ loc_0079AA:
 	move.w	#0x7,d5	| 007A62
 	move.w	#0x4,d6	| 007A66
 loc_007A6A:
-	movea.l	#loc_00B0C0,a0	| 007A6A
+	movea.l	#EnemyShot,a0	| 007A6A
 	move.w	#0xF000,d0	| 007A70
-	jsr	(sub_00B342).l	| 007A74
+	jsr	(Object_CreateAtSelf).l	| 007A74
 	bcs.w	loc_007A9E	| 007A7A
 	addi.w	#0x80,0x10(a1)	| 007A7E
 	addi.w	#0x18,0x14(a1)	| 007A84
@@ -6916,29 +6996,29 @@ loc_007A6A:
 	andi.w	#0x1F,d5	| 007A96
 	dbra	d6,loc_007A6A	| 007A9A
 loc_007A9E:
-	jsr	(sub_00B43E).l	| 007A9E
+	jsr	(Sprite_Queue).l	| 007A9E
 	move.w	#0xFFFF,0x20(a4)	| 007AA4
 	move.w	#0xFFFF,0x22(a4)	| 007AAA
 	move.l	#0x7BDE,0x1C(a4)	| 007AB0
-	jsr	(sub_00A5CA).l	| 007AB8
-	jsr	(sub_00A4EA).l	| 007ABE
+	jsr	(Collision_WithPlayers).l	| 007AB8
+	jsr	(Collision_WithShots).l	| 007ABE
 	move.w	#0xFFFF,0x20(a4)	| 007AC4
 	move.w	#0xFFFF,0x22(a4)	| 007ACA
 	move.l	#0x7BE6,0x1C(a4)	| 007AD0
-	jsr	(sub_00A5CA).l	| 007AD8
-	jsr	(sub_00A4EA).l	| 007ADE
+	jsr	(Collision_WithPlayers).l	| 007AD8
+	jsr	(Collision_WithShots).l	| 007ADE
 loc_007AE4:
 	tst.b	0x27(a4)	| 007AE4
 	bne.w	loc_007AFE	| 007AE8
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 007AEC
 	beq.w	loc_007AFC	| 007AF2
-	jmp	(loc_00B3EE).l	| 007AF6
+	jmp	(Object_Delete).l	| 007AF6
 loc_007AFC:
 	rts	| 007AFC
 loc_007AFE:
 	move.w	#0x10,0x40(a4)	| 007AFE
 	move.w	#0x0,0x42(a4)	| 007B04
-	move.l	#loc_00AE18,(a4)	| 007B0A
+	move.l	#Explosion_Series,(a4)	| 007B0A
 	rts	| 007B10
 loc_007B12:
 	move.w	#0xB000,0xA(a4)	| 007B12
@@ -6955,7 +7035,7 @@ loc_007B12:
 	movea.l	0x28(a4),a0	| 007B58
 	btst.b	#0x0,0x26(a0)	| 007B5C
 	bne.w	loc_007BCC	| 007B62
-	jsr	(sub_00A93E).l	| 007B66
+	jsr	(Object_CopyParentPos).l	| 007B66
 	addi.w	#0x70,0x10(a4)	| 007B6C
 	addi.w	#0x18,0x14(a4)	| 007B72
 	move.w	0x40(a4),d0	| 007B78
@@ -6965,21 +7045,21 @@ loc_007B12:
 	add.l	d0,0x10(a4)	| 007B88
 	addq.w	#0x1,0x40(a4)	| 007B8C
 	andi.w	#0x1F,0x40(a4)	| 007B90
-	jsr	(sub_00A5CA).l	| 007B96
-	jsr	(sub_00A4EA).l	| 007B9C
+	jsr	(Collision_WithPlayers).l	| 007B96
+	jsr	(Collision_WithShots).l	| 007B9C
 	tst.w	0x20(a4)	| 007BA2
 	bne.w	loc_007BC6	| 007BA6
 	move.l	#0x500,d0	| 007BAA
-	jsr	(sub_00A738).l	| 007BB0
+	jsr	(Score_Add).l	| 007BB0
 	movea.l	0x28(a4),a0	| 007BB6
 	move.b	#0xFF,0x27(a0)	| 007BBA
-	move.l	#loc_00AD10,(a4)	| 007BC0
+	move.l	#Explosion_Start,(a4)	| 007BC0
 loc_007BC6:
-	jsr	(sub_00B43E).l	| 007BC6
+	jsr	(Sprite_Queue).l	| 007BC6
 loc_007BCC:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 007BCC
 	beq.w	loc_007BDC	| 007BD2
-	jmp	(loc_00B3EE).l	| 007BD6
+	jmp	(Object_Delete).l	| 007BD6
 loc_007BDC:
 	rts	| 007BDC
 	dc.b	0x00,0x60,0x00,0x00,0x00,0x20,0xFF,0xF0,0x00,0x70,0x00,0x00,0x00,0x10,0x00,0x10
@@ -7002,54 +7082,54 @@ loc_007C9A:
 	move.w	#0x0,0x24(a4)	| 007CB4
 	move.w	#0x0,0x36(a4)	| 007CBA
 	move.l	#0x324DA,0x1C(a4)	| 007CC0
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 007CC8
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 007CC8
 	lsl.w	#0x1,d0	| 007CCC
 	movea.l	#0x7C6A,a0	| 007CCE
 	move.w	(a0,d0.w),0x42(a4)	| 007CD4
 	move.w	0x42(a4),0x44(a4)	| 007CDA
 	movea.l	#0x324EA,a0	| 007CE0
-	jsr	(sub_00AA10).l	| 007CE6
+	jsr	(Anim_Start).l	| 007CE6
 	move.l	#loc_007CF4,(a4)	| 007CEC
 	rts	| 007CF2
 loc_007CF4:
-	jsr	(sub_00A492).l	| 007CF4
+	jsr	(Object_ScrollLayer1).l	| 007CF4
 	andi.w	#0x1FF,0x14(a4)	| 007CFA
-	jsr	(sub_00A44E).l	| 007D00
+	jsr	(Object_CheckOffscreen).l	| 007D00
 	bcs.w	loc_007DA0	| 007D06
 	subq.w	#0x1,0x42(a4)	| 007D0A
 	bne.w	loc_007D80	| 007D0E
 	move.w	0x44(a4),0x42(a4)	| 007D12
 	movea.l	#loc_007DB2,a0	| 007D18
 	move.w	#0x9000,d0	| 007D1E
-	jsr	(sub_00B342).l	| 007D22
+	jsr	(Object_CreateAtSelf).l	| 007D22
 	bcs.w	loc_007D80	| 007D28
 	movea.l	#loc_007E08,a0	| 007D2C
 	move.w	#0x9000,d0	| 007D32
-	jsr	(sub_00B342).l	| 007D36
+	jsr	(Object_CreateAtSelf).l	| 007D36
 	bcs.w	loc_007D80	| 007D3C
 	subi.w	#0x28,0x10(a1)	| 007D40
 	movea.l	#loc_007DB2,a0	| 007D46
 	move.w	#0x9000,d0	| 007D4C
-	jsr	(sub_00B342).l	| 007D50
+	jsr	(Object_CreateAtSelf).l	| 007D50
 	bcs.w	loc_007D80	| 007D56
 	subi.w	#0x28,0x14(a1)	| 007D5A
 	movea.l	#loc_007E08,a0	| 007D60
 	move.w	#0x9000,d0	| 007D66
-	jsr	(sub_00B342).l	| 007D6A
+	jsr	(Object_CreateAtSelf).l	| 007D6A
 	bcs.w	loc_007D80	| 007D70
 	subi.w	#0x28,0x14(a1)	| 007D74
 	subi.w	#0x28,0x10(a1)	| 007D7A
 loc_007D80:
 	movea.l	#0x324F6,a0	| 007D80
-	jsr	(sub_00AAA8).l	| 007D86
+	jsr	(Anim_DrawAndStep).l	| 007D86
 	move.w	0x14(a4),-(a7)	| 007D8C
 	subi.w	#0x28,0x14(a4)	| 007D90
-	jsr	(sub_00B43E).l	| 007D96
+	jsr	(Sprite_Queue).l	| 007D96
 	move.w	(a7)+,0x14(a4)	| 007D9C
 loc_007DA0:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 007DA0
 	beq.w	loc_007DB0	| 007DA6
-	jmp	(loc_00B3EE).l	| 007DAA
+	jmp	(Object_Delete).l	| 007DAA
 loc_007DB0:
 	rts	| 007DB0
 loc_007DB2:
@@ -7061,14 +7141,14 @@ loc_007DB2:
 	move.w	#0x0,0x24(a4)	| 007DD0
 	move.w	#0x0,0x36(a4)	| 007DD6
 	movea.l	#0x324EE,a0	| 007DDC
-	jsr	(sub_00AA10).l	| 007DE2
+	jsr	(Anim_Start).l	| 007DE2
 	move.l	#loc_007DF0,(a4)	| 007DE8
 	rts	| 007DEE
 loc_007DF0:
-	jsr	(sub_00A492).l	| 007DF0
+	jsr	(Object_ScrollLayer1).l	| 007DF0
 	movea.l	#0x32506,a0	| 007DF6
-	jsr	(sub_00AAA8).l	| 007DFC
-	bcs.w	loc_00B3EE	| 007E02
+	jsr	(Anim_DrawAndStep).l	| 007DFC
+	bcs.w	Object_Delete	| 007E02
 	rts	| 007E06
 loc_007E08:
 	move.w	#0x1780,0xA(a4)	| 007E08
@@ -7079,27 +7159,27 @@ loc_007E08:
 	move.w	#0x0,0x36(a4)	| 007E28
 	move.l	#0x324E2,0x1C(a4)	| 007E2E
 	movea.l	#0x324F2,a0	| 007E36
-	jsr	(sub_00AA10).l	| 007E3C
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 007E42
+	jsr	(Anim_Start).l	| 007E3C
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 007E42
 	movea.l	#0x7C8A,a0	| 007E46
 	move.b	(a0,d0.w),d0	| 007E4C
 	movea.l	#0x4B000,a0	| 007E50
 	movea.l	(a0,d0.w),a0	| 007E56
 	move.l	(a0),0x38(a4)	| 007E5A
 	move.w	#0x18A2,d0	| 007E5E
-	jsr	(sub_00BECA).l	| 007E62
+	jsr	(Sound_Queue).l	| 007E62
 	move.l	#loc_007E70,(a4)	| 007E68
 	rts	| 007E6E
 loc_007E70:
-	jsr	(sub_00A492).l	| 007E70
-	jsr	(sub_00A950).l	| 007E76
+	jsr	(Object_ScrollLayer1).l	| 007E70
+	jsr	(Object_MoveX).l	| 007E76
 	movea.l	#0x3251E,a0	| 007E7C
-	jsr	(sub_00AAA8).l	| 007E82
+	jsr	(Anim_DrawAndStep).l	| 007E82
 	move.w	#0xFFFF,0x20(a4)	| 007E88
 	move.w	#0xFFFF,0x22(a4)	| 007E8E
-	jsr	(sub_00A5CA).l	| 007E94
-	jsr	(sub_00A44E).l	| 007E9A
-	bcs.w	loc_00B3EE	| 007EA0
+	jsr	(Collision_WithPlayers).l	| 007E94
+	jsr	(Object_CheckOffscreen).l	| 007E9A
+	bcs.w	Object_Delete	| 007EA0
 	rts	| 007EA4
 	dc.b	0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x5A
 	dc.b	0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E
@@ -7120,8 +7200,8 @@ loc_007F06:
 	move.l	#0x32742,0xC(a4)	| 007F3E
 	move.l	#0x326CA,0x1C(a4)	| 007F46
 	movea.l	#0x326BE,a0	| 007F4E
-	jsr	(sub_00AA10).l	| 007F54
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 007F5A
+	jsr	(Anim_Start).l	| 007F54
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 007F5A
 	movea.l	#0x7EC6,a0	| 007F5E
 	move.b	(a0,d0.w),0x44(a4)	| 007F64
 	move.b	#0x0,0x45(a4)	| 007F6A
@@ -7132,9 +7212,9 @@ loc_007F06:
 	move.l	#loc_007F8C,(a4)	| 007F84
 	rts	| 007F8A
 loc_007F8C:
-	jsr	(sub_00A492).l	| 007F8C
+	jsr	(Object_ScrollLayer1).l	| 007F8C
 	andi.w	#0x1FF,0x14(a4)	| 007F92
-	jsr	(sub_00A44E).l	| 007F98
+	jsr	(Object_CheckOffscreen).l	| 007F98
 	bcs.w	loc_007FC8	| 007F9E
 	subq.w	#0x1,0x40(a4)	| 007FA2
 	bne.w	loc_007FC2	| 007FA6
@@ -7149,15 +7229,15 @@ loc_007FC2:
 loc_007FC8:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 007FC8
 	beq.w	loc_007FD8	| 007FCE
-	jmp	(loc_00B3EE).l	| 007FD2
+	jmp	(Object_Delete).l	| 007FD2
 loc_007FD8:
 	rts	| 007FD8
 loc_007FDA:
-	jsr	(sub_00A492).l	| 007FDA
+	jsr	(Object_ScrollLayer1).l	| 007FDA
 	andi.w	#0x1FF,0x14(a4)	| 007FE0
-	jsr	(sub_00A44E).l	| 007FE6
+	jsr	(Object_CheckOffscreen).l	| 007FE6
 	bcs.w	loc_00800E	| 007FEC
-	jsr	(sub_00AA5E).l	| 007FF0
+	jsr	(Anim_Step).l	| 007FF0
 	cmpi.w	#0x4,0x70(a4)	| 007FF6
 	bne.w	loc_008006	| 007FFC
 	move.l	#loc_008026,(a4)	| 008000
@@ -7169,14 +7249,14 @@ loc_00800E:
 	move.l	#loc_007F8C,(a4)	| 00800E
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 008014
 	beq.w	loc_008024	| 00801A
-	jmp	(loc_00B3EE).l	| 00801E
+	jmp	(Object_Delete).l	| 00801E
 loc_008024:
 	rts	| 008024
 loc_008026:
-	jsr	(sub_00A492).l	| 008026
+	jsr	(Object_ScrollLayer1).l	| 008026
 	movea.l	#loc_0080D4,a0	| 00802C
 	move.w	#0x9000,d0	| 008032
-	jsr	(sub_00B342).l	| 008036
+	jsr	(Object_CreateAtSelf).l	| 008036
 	bcs.w	loc_008044	| 00803C
 	addq.b	#0x1,0x45(a4)	| 008040
 loc_008044:
@@ -7185,10 +7265,10 @@ loc_008044:
 	nop	| 00804E
 	rts	| 008050
 loc_008052:
-	jsr	(sub_00A492).l	| 008052
-	jsr	(sub_00A44E).l	| 008058
+	jsr	(Object_ScrollLayer1).l	| 008052
+	jsr	(Object_CheckOffscreen).l	| 008058
 	bcs.b	loc_00800E	| 00805E
-	jsr	(sub_00AA5E).l	| 008060
+	jsr	(Anim_Step).l	| 008060
 	bcc.w	loc_008070	| 008066
 	move.l	#loc_007F8C,(a4)	| 00806A
 loc_008070:
@@ -7200,19 +7280,19 @@ sub_008078:
 	move.w	0x70(a4),d0	| 00807E
 	lsl.w	#0x2,d0	| 008082
 	move.l	(a0,d0.w),0xC(a4)	| 008084
-	jsr	(sub_00B43E).l	| 00808A
-	jsr	(sub_00A5CA).l	| 008090
-	jsr	(sub_00A4EA).l	| 008096
+	jsr	(Sprite_Queue).l	| 00808A
+	jsr	(Collision_WithPlayers).l	| 008090
+	jsr	(Collision_WithShots).l	| 008096
 	tst.w	0x20(a4)	| 00809C
 	bne.w	loc_0080D2	| 0080A0
 	move.l	#0x500,d0	| 0080A4
-	jsr	(sub_00A738).l	| 0080AA
+	jsr	(Score_Add).l	| 0080AA
 	move.w	#0x10,0x40(a4)	| 0080B0
 	move.w	#0x0,0x42(a4)	| 0080B6
-	movea.l	#loc_00B236,a0	| 0080BC
+	movea.l	#ScoreItem_Popup,a0	| 0080BC
 	move.w	#0xFF00,d0	| 0080C2
-	jsr	(sub_00B342).l	| 0080C6
-	move.l	#loc_00AE18,(a4)	| 0080CC
+	jsr	(Object_CreateAtSelf).l	| 0080C6
+	move.l	#Explosion_Series,(a4)	| 0080CC
 loc_0080D2:
 	rts	| 0080D2
 loc_0080D4:
@@ -7225,26 +7305,26 @@ loc_0080D4:
 	move.w	#0x0,0x24(a4)	| 0080F8
 	move.w	#0x0,0x36(a4)	| 0080FE
 	move.l	#0xFFFC0000,0x3C(a4)	| 008104
-	jsr	(sub_00A71C).l	| 00810C
+	jsr	(Random_Next).l	| 00810C
 	lsl.l	#0x8,d0	| 008112
 	add.l	d0,0x3C(a4)	| 008114
-	jsr	(sub_00A71C).l	| 008118
+	jsr	(Random_Next).l	| 008118
 	add.l	d0,0x3C(a4)	| 00811E
 	move.l	#0x326D2,0x1C(a4)	| 008122
 	move.l	#0x327BA,0xC(a4)	| 00812A
 	movea.l	#0x326C2,a0	| 008132
 	move.w	#0x8,0x40(a4)	| 008138
-	jsr	(sub_00AA10).l	| 00813E
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 008144
+	jsr	(Anim_Start).l	| 00813E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 008144
 	lsl.w	#0x1,d0	| 008148
 	movea.l	#0x7ED6,a0	| 00814A
 	move.w	(a0,d0.w),0x48(a4)	| 008150
 	move.w	(a0,d0.w),0x4A(a4)	| 008156
 	move.w	#0x18C5,d0	| 00815C
-	jsr	(sub_00BECA).l	| 008160
+	jsr	(Sound_Queue).l	| 008160
 	move.l	#0x816C,(a4)	| 008166
-	jsr	(sub_00A95A).l	| 00816C
-	jsr	(sub_00B43E).l	| 008172
+	jsr	(Object_MoveY).l	| 00816C
+	jsr	(Sprite_Queue).l	| 008172
 	addi.l	#0x1000,0x3C(a4)	| 008178
 	bmi.w	loc_008196	| 008180
 	move.w	#0x40,0x42(a4)	| 008184
@@ -7256,7 +7336,7 @@ loc_008196:
 	rts	| 00819C
 loc_00819E:
 	move.w	#0x0,0x50(a4)	| 00819E
-	jsr	(sub_00A3A0).l	| 0081A4
+	jsr	(Direction32_ToPlayer).l	| 0081A4
 	move.l	#0x32722,0x60(a4)	| 0081AA
 	move.l	#0x3270A,0x64(a4)	| 0081B2
 	subq.w	#0x8,d0	| 0081BA
@@ -7269,27 +7349,27 @@ loc_00819E:
 loc_0081DA:
 	move.w	d0,0x50(a4)	| 0081DA
 	movea.l	#0x326C6,a0	| 0081DE
-	jsr	(sub_00AA10).l	| 0081E4
+	jsr	(Anim_Start).l	| 0081E4
 	move.w	#0x1,0x70(a4)	| 0081EA
 	move.l	#loc_008204,(a4)	| 0081F0
-	jsr	(sub_00B43E).l	| 0081F6
+	jsr	(Sprite_Queue).l	| 0081F6
 	jsr	(sub_0082F2,pc)	| 0081FC
 	nop	| 008200
 	rts	| 008202
 loc_008204:
 	movea.l	0x64(a4),a0	| 008204
-	jsr	(sub_00AAA8).l	| 008208
+	jsr	(Anim_DrawAndStep).l	| 008208
 	bcc.w	loc_008224	| 00820E
 	movea.l	#0x326C2,a0	| 008212
-	jsr	(sub_00AA10).l	| 008218
+	jsr	(Anim_Start).l	| 008218
 	move.l	#loc_00822C,(a4)	| 00821E
 loc_008224:
 	jsr	(sub_0082F2,pc)	| 008224
 	nop	| 008228
 	rts	| 00822A
 loc_00822C:
-	jsr	(sub_00A3A0).l	| 00822C
-	jsr	(sub_00AB82).l	| 008232
+	jsr	(Direction32_ToPlayer).l	| 00822C
+	jsr	(Object_TurnToward).l	| 008232
 	move.w	0x40(a4),d0	| 008238
 	andi.w	#0xFFFC,d0	| 00823C
 	addq.w	#0x1,d0	| 008240
@@ -7298,10 +7378,10 @@ loc_00822C:
 	movea.l	#0x4B240,a0	| 008248
 	move.l	(a0,d0.w),0x38(a4)	| 00824E
 	move.l	0x4(a0,d0.w),0x3C(a4)	| 008254
-	jsr	(sub_00A950).l	| 00825A
-	jsr	(sub_00A95A).l	| 008260
+	jsr	(Object_MoveX).l	| 00825A
+	jsr	(Object_MoveY).l	| 008260
 	movea.l	0x60(a4),a0	| 008266
-	jsr	(sub_00AAA8).l	| 00826A
+	jsr	(Anim_DrawAndStep).l	| 00826A
 	move.w	0x40(a4),d0	| 008270
 	subq.w	#0x8,d0	| 008274
 	andi.w	#0x10,d0	| 008276
@@ -7317,7 +7397,7 @@ loc_00822C:
 loc_0082AC:
 	move.w	d0,0x50(a4)	| 0082AC
 	movea.l	#0x326C6,a0	| 0082B0
-	jsr	(sub_00AA10).l	| 0082B6
+	jsr	(Anim_Start).l	| 0082B6
 	move.l	#loc_0082CA,(a4)	| 0082BC
 loc_0082C2:
 	jsr	(sub_0082F2,pc)	| 0082C2
@@ -7325,67 +7405,71 @@ loc_0082C2:
 	rts	| 0082C8
 loc_0082CA:
 	movea.l	0x64(a4),a0	| 0082CA
-	jsr	(sub_00AAA8).l	| 0082CE
+	jsr	(Anim_DrawAndStep).l	| 0082CE
 	bcc.w	loc_0082EA	| 0082D4
 	movea.l	#0x326C2,a0	| 0082D8
-	jsr	(sub_00AA10).l	| 0082DE
+	jsr	(Anim_Start).l	| 0082DE
 	move.l	#loc_00822C,(a4)	| 0082E4
 loc_0082EA:
 	jsr	(sub_0082F2,pc)	| 0082EA
 	nop	| 0082EE
 	rts	| 0082F0
 sub_0082F2:
-	jsr	(sub_00A44E).l	| 0082F2
+	jsr	(Object_CheckOffscreen).l	| 0082F2
 	bcc.w	loc_00830C	| 0082F8
 	movea.l	0x28(a4),a0	| 0082FC
 	subq.b	#0x1,0x45(a0)	| 008300
-	jsr	(loc_00B3EE).l	| 008304
+	jsr	(Object_Delete).l	| 008304
 	rts	| 00830A
 loc_00830C:
 	subq.w	#0x1,0x48(a4)	| 00830C
 	bne.w	loc_00833A	| 008310
 	move.w	0x4A(a4),0x48(a4)	| 008314
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00831A
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00831A
 	movea.l	#0x7EF6,a0	| 00831E
 	move.b	(a0,d0.w),d0	| 008324
 	movea.l	#0x4B000,a0	| 008328
 	movea.l	(a0,d0.w),a6	| 00832E
 	moveq	#0x10,d0	| 008332
-	jsr	(sub_00B202).l	| 008334
+	jsr	(EnemyShot_Create).l	| 008334
 loc_00833A:
-	jsr	(sub_00A5CA).l	| 00833A
-	jsr	(sub_00A4EA).l	| 008340
+	jsr	(Collision_WithPlayers).l	| 00833A
+	jsr	(Collision_WithShots).l	| 008340
 	tst.w	0x20(a4)	| 008346
 	bne.w	loc_008378	| 00834A
 	movea.l	0x28(a4),a0	| 00834E
 	subq.b	#0x1,0x45(a0)	| 008352
 	move.l	#0x300,d0	| 008356
-	jsr	(sub_00A738).l	| 00835C
-	movea.l	#loc_00B236,a0	| 008362
+	jsr	(Score_Add).l	| 00835C
+	movea.l	#ScoreItem_Popup,a0	| 008362
 	move.w	#0xFF00,d0	| 008368
-	jsr	(sub_00B342).l	| 00836C
-	move.l	#loc_00AD10,(a4)	| 008372
+	jsr	(Object_CreateAtSelf).l	| 00836C
+	move.l	#Explosion_Start,(a4)	| 008372
 loc_008378:
 	rts	| 008378
-loc_00837A:
+| Game_CoinSound [W] COIN_SOUND entry of the header: a coin was inserted
+Game_CoinSound:
 	move.b	#0x7F,(REG_SOUND).l	| 00837A
 	rts	| 008382
-loc_008384:
+| Game_DemoEnd [W] DEMO_END entry of the header: the system ROM is about to end the demo
+Game_DemoEnd:
 	rts	| 008384
-loc_008386:
+| Game_PlayerStart [W] PLAYER_START entry of the header: a start button was accepted
+Game_PlayerStart:
 	move.b	(BIOS_START_FLAG).l,d0	| 008386
 	andi.w	#0x3,d0	| 00838C
-	lea.l	(ram_10803A).l,a0	| 008390
+	lea.l	(Player1_StartState).l,a0	| 008390
 	moveq	#0x0,d1	| 008396
-	jsr	(sub_0083B6,pc)	| 008398
+	jsr	(Start_AcceptPlayer,pc)	| 008398
 	nop	| 00839C
 	addq.w	#0x1,d1	| 00839E
-	jsr	(sub_0083B6,pc)	| 0083A0
+	jsr	(Start_AcceptPlayer,pc)	| 0083A0
 	nop	| 0083A4
 	move.b	d0,(BIOS_START_FLAG).l	| 0083A6
 	move.b	#0x2,(BIOS_USER_MODE).l	| 0083AC
 	rts	| 0083B4
-sub_0083B6:
+| Start_AcceptPlayer [C] accepts one player of BIOS_START_FLAG when the player is not in the game
+Start_AcceptPlayer:
 	btst.l	d1,d0	| 0083B6
 	beq.b	loc_0083CA	| 0083B8
 	tst.b	(a0,d1.w)	| 0083BA
@@ -7396,38 +7480,43 @@ loc_0083CA:
 	bclr.b	d1,d0	| 0083CA
 	rts	| 0083CC
 tbl_0083CE:
-	dc.l	loc_00840E
+	dc.l	User_Init
 	dc.b	0x00,0xC0,0x04,0x44
-	dc.l	loc_00841C
-	dc.l	loc_00842A
-loc_0083DE:
+	dc.l	User_Demo
+	dc.l	User_Title
+| Game_User [W] USER entry of the header: the system ROM asks for init, demo or title in BIOS_USER_REQUEST
+Game_User:
 	moveq	#0x0,d0	| 0083DE
 	move.b	(BIOS_USER_REQUEST).l,d0	| 0083E0
 	add.w	d0,d0	| 0083E6
 	add.w	d0,d0	| 0083E8
 	lea.l	(ram_108000).l,a5	| 0083EA
-	movea.l	#ram_104104,a4	| 0083F0
+	movea.l	#GameState,a4	| 0083F0
 	move.l	(tbl_0083CE,pc,d0.w),(a4)	| 0083F6
-	move.b	#0x0,(ram_104102).l	| 0083FA
-	move.b	#0x0,(ram_108027).l	| 008402
-	bra.w	loc_0025D4	| 00840A
-loc_00840E:
+	move.b	#0x0,(Frame_WaitFlag).l	| 0083FA
+	move.b	#0x0,(Game_Flags).l	| 008402
+	bra.w	Main_RunState	| 00840A
+| User_Init [C] USER request 0
+User_Init:
 	move.l	#SYSTEM_RETURN,(a4)	| 00840E
-	jsr	(sub_00881A,pc)	| 008414
+	jsr	(HiScore_Init,pc)	| 008414
 	nop	| 008418
 	rts	| 00841A
-loc_00841C:
-	jsr	(sub_008640,pc)	| 00841C
+| User_Demo [C] USER request 2: goes to the logo of the attract mode
+User_Demo:
+	jsr	(Game_ResetForUser,pc)	| 00841C
 	nop	| 008420
-	move.l	#loc_0028C4,(a4)	| 008422
+	move.l	#State_DemoOpen,(a4)	| 008422
 	rts	| 008428
-loc_00842A:
-	jsr	(sub_008640,pc)	| 00842A
+| User_Title [C] USER request 3: goes to the title with the credits
+User_Title:
+	jsr	(Game_ResetForUser,pc)	| 00842A
 	nop	| 00842E
 	move.b	#0x1,(BIOS_USER_MODE).l	| 008430
-	move.l	#loc_0028E2,(a4)	| 008438
+	move.l	#State_TitleOpen,(a4)	| 008438
 	rts	| 00843E
-loc_008440:
+| VBlank_Handler [W] level 1 interrupt: vertical blank
+VBlank_Handler:
 	tst.b	(BIOS_SYSTEM_MODE).l	| 008440
 	bmi.w	loc_008450	| 008446
 	jmp	(SYSTEM_INT1).l	| 00844A
@@ -7435,12 +7524,12 @@ loc_008450:
 	movem.l	d0-d7/a0-a6,-(a7)	| 008450
 	move.b	d0,(REG_WATCHDOG).l	| 008454
 	move.w	#0x4,(REG_IRQACK).l	| 00845A
-	jsr	(sub_00BD5E).l	| 008462
-	jsr	(sub_0084D8,pc)	| 008468
+	jsr	(Palette_UploadSlots).l	| 008462
+	jsr	(Palette_CopyBanks,pc)	| 008468
 	nop	| 00846C
-	move.w	#0x0,(ram_104102).l	| 00846E
+	move.w	#0x0,(Frame_WaitFlag).l	| 00846E
 	jsr	(SYSTEM_IO).l	| 008476
-	btst.b	#0x5,(ram_108029).l	| 00847C
+	btst.b	#0x5,(Players_Flags).l	| 00847C
 	beq.w	loc_008488	| 008484
 loc_008488:
 	btst.b	#0x1,(BIOS_STATCHANGE).l	| 008488
@@ -7448,25 +7537,27 @@ loc_008488:
 	btst.b	#0x3,(BIOS_STATCHANGE).l	| 008494
 	beq.w	loc_0084C0	| 00849C
 loc_0084A0:
-	btst.b	#0x5,(ram_108027).l	| 0084A0
+	btst.b	#0x5,(Game_Flags).l	| 0084A0
 	bne.w	loc_0084C0	| 0084A8
-	btst.b	#0x2,(ram_108028).l	| 0084AC
+	btst.b	#0x2,(Play_Flags).l	| 0084AC
 	beq.w	loc_0084C0	| 0084B4
-	eori.b	#0x20,(ram_108029).l	| 0084B8
+	eori.b	#0x20,(Players_Flags).l	| 0084B8
 loc_0084C0:
 	movem.l	(a7)+,d0-d7/a0-a6	| 0084C0
 	rte	| 0084C4
-loc_0084C6:
+| Timer_Handler [W] level 2 interrupt: timer
+Timer_Handler:
 	movem.l	d0-d7/a0-a6,-(a7)	| 0084C6
 	move.w	#0x2,(REG_IRQACK).l	| 0084CA
 	movem.l	(a7)+,d0-d7/a0-a6	| 0084D2
 	rte	| 0084D6
-sub_0084D8:
-	tst.l	(ram_10800A).l	| 0084D8
+| Palette_CopyBanks [C] copies the 8 KB of palettes asked by Palette_RequestCopy, 4 KB per vertical blank
+Palette_CopyBanks:
+	tst.l	(Palette_Source).l	| 0084D8
 	beq.w	loc_008596	| 0084DE
 	movea.l	#0x400000,a1	| 0084E2
 	move.w	#0xF,d0	| 0084E8
-	movea.l	(ram_10800A).l,a0	| 0084EC
+	movea.l	(Palette_Source).l,a0	| 0084EC
 loc_0084F2:
 	move.l	(a0)+,(a1)+	| 0084F2
 	move.l	(a0)+,(a1)+	| 0084F4
@@ -7533,16 +7624,16 @@ loc_0084F2:
 	move.l	(a0)+,(a1)+	| 00856E
 	move.l	(a0)+,(a1)+	| 008570
 	dbra	d0,loc_0084F2	| 008572
-	move.l	(ram_10800A).l,(ram_10800E).l	| 008576
-	move.l	#0x0,(ram_10800A).l	| 008580
-	addi.l	#0x1000,(ram_10800E).l	| 00858A
+	move.l	(Palette_Source).l,(Palette_Source2).l	| 008576
+	move.l	#0x0,(Palette_Source).l	| 008580
+	addi.l	#0x1000,(Palette_Source2).l	| 00858A
 	rts	| 008594
 loc_008596:
-	tst.l	(ram_10800E).l	| 008596
+	tst.l	(Palette_Source2).l	| 008596
 	beq.w	loc_00863E	| 00859C
 	move.w	#0xF,d0	| 0085A0
 	movea.l	#0x401000,a1	| 0085A4
-	movea.l	(ram_10800E).l,a0	| 0085AA
+	movea.l	(Palette_Source2).l,a0	| 0085AA
 loc_0085B0:
 	move.l	(a0)+,(a1)+	| 0085B0
 	move.l	(a0)+,(a1)+	| 0085B2
@@ -7609,123 +7700,129 @@ loc_0085B0:
 	move.l	(a0)+,(a1)+	| 00862C
 	move.l	(a0)+,(a1)+	| 00862E
 	dbra	d0,loc_0085B0	| 008630
-	move.l	#0x0,(ram_10800E).l	| 008634
+	move.l	#0x0,(Palette_Source2).l	| 008634
 loc_00863E:
 	rts	| 00863E
-sub_008640:
+| Game_ResetForUser [C] clears the work RAM, the objects, the text, the sprites, the sound queue and the palettes for USER requests 2 and 3
+Game_ResetForUser:
 	addq.b	#0x1,(BIOS_MESS_BUSY).l	| 008640
 	bclr.b	#0x7,(BIOS_SYSTEM_MODE).l	| 008646
 	move.w	#0x2000,sr	| 00864E
 	subq.b	#0x1,(BIOS_MESS_BUSY).l	| 008652
-	jsr	(sub_0086A2,pc)	| 008658
+	jsr	(Ram_ClearWork,pc)	| 008658
 	nop	| 00865C
-	jsr	(sub_00B296).l	| 00865E
+	jsr	(Objects_InitAll).l	| 00865E
 	movea.w	#0x7002,a0	| 008664
 	move.w	#0xFF,d0	| 008668
 	move.w	#0x26,d1	| 00866C
 	move.w	#0x1B,d2	| 008670
-	jsr	(sub_00B828).l	| 008674
-	jsr	(sub_00B562).l	| 00867A
-	bset.b	#0x2,(ram_108027-A5_BASE,a5)	| 008680
-	bset.b	#0x3,(ram_108028-A5_BASE,a5)	| 008686
-	jsr	(sub_00BE92).l	| 00868C
-	jsr	(sub_00BDDE).l	| 008692
+	jsr	(Fix_Fill).l	| 008674
+	jsr	(Sprite_ClearList).l	| 00867A
+	bset.b	#0x2,(Game_Flags-A5_BASE,a5)	| 008680
+	bset.b	#0x3,(Play_Flags-A5_BASE,a5)	| 008686
+	jsr	(Sound_Init).l	| 00868C
+	jsr	(Palette_InitSlots).l	| 008692
 	bset.b	#0x7,(BIOS_SYSTEM_MODE).l	| 008698
 	rts	| 0086A0
-sub_0086A2:
+| Ram_ClearWork [C] clears $100000-$108041
+Ram_ClearWork:
 	movea.l	#0x100000,a0	| 0086A2
 loc_0086A8:
 	move.b	#0x0,(a0)+	| 0086A8
-	cmpa.l	#ram_108042,a0	| 0086AC
+	cmpa.l	#HiScore_Scores,a0	| 0086AC
 	bne.b	loc_0086A8	| 0086B2
 	rts	| 0086B4
-sub_0086B6:
-	cmpi.b	#0x1,(ram_10803A-A5_BASE,a5)	| 0086B6
+| Players_CheckStart [C] starts the players accepted by Game_PlayerStart
+Players_CheckStart:
+	cmpi.b	#0x1,(Player1_StartState-A5_BASE,a5)	| 0086B6
 	bne.w	loc_0086C6	| 0086BC
-	jsr	(sub_0086D8,pc)	| 0086C0
+	jsr	(Player1_Start,pc)	| 0086C0
 	nop	| 0086C4
 loc_0086C6:
-	cmpi.b	#0x1,(ram_10803B-A5_BASE,a5)	| 0086C6
+	cmpi.b	#0x1,(Player2_StartState-A5_BASE,a5)	| 0086C6
 	bne.w	loc_0086D6	| 0086CC
-	jsr	(sub_00876E,pc)	| 0086D0
+	jsr	(Player2_Start,pc)	| 0086D0
 	nop	| 0086D4
 loc_0086D6:
 	rts	| 0086D6
-sub_0086D8:
-	move.b	#0x2,(ram_10803A-A5_BASE,a5)	| 0086D8
-	btst.b	#0x5,(ram_108027-A5_BASE,a5)	| 0086DE
+| Player1_Start [C] a new game or player 1 joining: option screen on AES, pilot manual on MVS
+Player1_Start:
+	move.b	#0x2,(Player1_StartState-A5_BASE,a5)	| 0086D8
+	btst.b	#0x5,(Game_Flags-A5_BASE,a5)	| 0086DE
 	bne.w	loc_0086F6	| 0086E4
 	cmpi.b	#0x1,(BIOS_PLAYER_MOD2-A5_BASE,a5)	| 0086E8
 	beq.w	loc_008754	| 0086EE
 	bra.w	loc_008702	| 0086F2
 loc_0086F6:
-	bclr.b	#0x1,(ram_108028-A5_BASE,a5)	| 0086F6
-	bclr.b	#0x1,(ram_108029-A5_BASE,a5)	| 0086FC
+	bclr.b	#0x1,(Play_Flags-A5_BASE,a5)	| 0086F6
+	bclr.b	#0x1,(Players_Flags-A5_BASE,a5)	| 0086FC
 loc_008702:
-	bclr.b	#0x0,(ram_108028-A5_BASE,a5)	| 008702
-	bclr.b	#0x0,(ram_108029-A5_BASE,a5)	| 008708
-	bclr.b	#0x2,(ram_108028-A5_BASE,a5)	| 00870E
-	btst.b	#0x7,(ram_108027-A5_BASE,a5)	| 008714
+	bclr.b	#0x0,(Play_Flags-A5_BASE,a5)	| 008702
+	bclr.b	#0x0,(Players_Flags-A5_BASE,a5)	| 008708
+	bclr.b	#0x2,(Play_Flags-A5_BASE,a5)	| 00870E
+	btst.b	#0x7,(Game_Flags-A5_BASE,a5)	| 008714
 	bne.w	loc_008754	| 00871A
-	bset.b	#0x7,(ram_108027-A5_BASE,a5)	| 00871E
-	move.b	#0x0,(ram_108020-A5_BASE,a5)	| 008724
-	jsr	(sub_00B296).l	| 00872A
+	bset.b	#0x7,(Game_Flags-A5_BASE,a5)	| 00871E
+	move.b	#0x0,(Scroll_ShowFlags-A5_BASE,a5)	| 008724
+	jsr	(Objects_InitAll).l	| 00872A
 	move.w	#0x20,d0	| 008730
-	jsr	(sub_00BECA).l	| 008734
-	movea.l	#ram_104104,a0	| 00873A
-	move.l	#loc_002900,(a0)	| 008740
+	jsr	(Sound_Queue).l	| 008734
+	movea.l	#GameState,a0	| 00873A
+	move.l	#State_OptionSetup,(a0)	| 008740
 	tst.b	(BIOS_MVS_FLAG-A5_BASE,a5)	| 008746
 	beq.w	loc_008754	| 00874A
-	move.l	#loc_01BDB0,(a0)	| 00874E
+	move.l	#State_ManualCheck,(a0)	| 00874E
 loc_008754:
-	bclr.b	#0x0,(ram_108028-A5_BASE,a5)	| 008754
-	bset.b	#0x0,(ram_108029-A5_BASE,a5)	| 00875A
-	bset.b	#0x0,(ram_108025-A5_BASE,a5)	| 008760
+	bclr.b	#0x0,(Play_Flags-A5_BASE,a5)	| 008754
+	bset.b	#0x0,(Players_Flags-A5_BASE,a5)	| 00875A
+	bset.b	#0x0,(Players_JoinFlags-A5_BASE,a5)	| 008760
 	move.b	#0x0,(BIOS_PLAYER_MOD1-A5_BASE,a5)	| 008766
 	rts	| 00876C
-sub_00876E:
-	move.b	#0x2,(ram_10803B-A5_BASE,a5)	| 00876E
-	btst.b	#0x5,(ram_108027-A5_BASE,a5)	| 008774
+| Player2_Start [C] the same for player 2
+Player2_Start:
+	move.b	#0x2,(Player2_StartState-A5_BASE,a5)	| 00876E
+	btst.b	#0x5,(Game_Flags-A5_BASE,a5)	| 008774
 	bne.w	loc_00878C	| 00877A
 	cmpi.b	#0x1,(BIOS_PLAYER_MOD1-A5_BASE,a5)	| 00877E
 	beq.w	loc_0087FE	| 008784
 	bra.w	loc_0087AC	| 008788
 loc_00878C:
-	bclr.b	#0x0,(ram_108028-A5_BASE,a5)	| 00878C
-	bclr.b	#0x0,(ram_108029-A5_BASE,a5)	| 008792
+	bclr.b	#0x0,(Play_Flags-A5_BASE,a5)	| 00878C
+	bclr.b	#0x0,(Players_Flags-A5_BASE,a5)	| 008792
 	tst.b	(BIOS_MVS_FLAG-A5_BASE,a5)	| 008798
 	beq.w	loc_0087AC	| 00879C
 	cmpi.b	#0x1,(BIOS_COUNTRY_CODE).l	| 0087A0
 	bne.w	loc_0087FE	| 0087A8
 loc_0087AC:
-	btst.b	#0x7,(ram_108027-A5_BASE,a5)	| 0087AC
+	btst.b	#0x7,(Game_Flags-A5_BASE,a5)	| 0087AC
 	bne.w	loc_0087FE	| 0087B2
-	bclr.b	#0x1,(ram_108028-A5_BASE,a5)	| 0087B6
-	bclr.b	#0x1,(ram_108029-A5_BASE,a5)	| 0087BC
-	bclr.b	#0x2,(ram_108028-A5_BASE,a5)	| 0087C2
-	bset.b	#0x7,(ram_108027-A5_BASE,a5)	| 0087C8
-	move.b	#0x0,(ram_108020-A5_BASE,a5)	| 0087CE
-	jsr	(sub_00B296).l	| 0087D4
+	bclr.b	#0x1,(Play_Flags-A5_BASE,a5)	| 0087B6
+	bclr.b	#0x1,(Players_Flags-A5_BASE,a5)	| 0087BC
+	bclr.b	#0x2,(Play_Flags-A5_BASE,a5)	| 0087C2
+	bset.b	#0x7,(Game_Flags-A5_BASE,a5)	| 0087C8
+	move.b	#0x0,(Scroll_ShowFlags-A5_BASE,a5)	| 0087CE
+	jsr	(Objects_InitAll).l	| 0087D4
 	move.w	#0x20,d0	| 0087DA
-	jsr	(sub_00BECA).l	| 0087DE
-	movea.l	#ram_104104,a0	| 0087E4
-	move.l	#loc_002900,(a0)	| 0087EA
+	jsr	(Sound_Queue).l	| 0087DE
+	movea.l	#GameState,a0	| 0087E4
+	move.l	#State_OptionSetup,(a0)	| 0087EA
 	tst.b	(BIOS_MVS_FLAG-A5_BASE,a5)	| 0087F0
 	beq.w	loc_0087FE	| 0087F4
-	move.l	#loc_01BDB0,(a0)	| 0087F8
+	move.l	#State_ManualCheck,(a0)	| 0087F8
 loc_0087FE:
-	bclr.b	#0x1,(ram_108028-A5_BASE,a5)	| 0087FE
-	bset.b	#0x1,(ram_108029).l	| 008804
-	bset.b	#0x1,(ram_108025-A5_BASE,a5)	| 00880C
+	bclr.b	#0x1,(Play_Flags-A5_BASE,a5)	| 0087FE
+	bset.b	#0x1,(Players_Flags).l	| 008804
+	bset.b	#0x1,(Players_JoinFlags-A5_BASE,a5)	| 00880C
 	move.b	#0x0,(BIOS_PLAYER_MOD2-A5_BASE,a5)	| 008812
 	rts	| 008818
-sub_00881A:
+| HiScore_Init [C] default ranking, best score and names, at USER request 0
+HiScore_Init:
 	move.w	#0x9,d6	| 00881A
 	movea.l	#0x8846,a0	| 00881E
-	move.l	(a0),(ram_108092).l	| 008824
-	movea.l	#ram_108042,a1	| 00882A
+	move.l	(a0),(HiScore_Best).l	| 008824
+	movea.l	#HiScore_Scores,a1	| 00882A
 	movea.l	#0x886E,a2	| 008830
-	movea.l	#ram_10806A,a3	| 008836
+	movea.l	#HiScore_Names,a3	| 008836
 loc_00883C:
 	move.l	(a0)+,(a1)+	| 00883C
 	move.l	(a2)+,(a3)+	| 00883E
@@ -7753,7 +7850,7 @@ loc_0088E6:
 	move.l	#0x32962,0xC(a4)	| 008920
 	movea.l	#loc_008A40,a0	| 008928
 	move.w	#0x9000,d0	| 00892E
-	jsr	(sub_00B342).l	| 008932
+	jsr	(Object_CreateAtSelf).l	| 008932
 	subi.w	#0x38,0x10(a1)	| 008938
 	subi.w	#0x10,0x14(a1)	| 00893E
 	move.w	#0x0,0x40(a4)	| 008944
@@ -7764,7 +7861,7 @@ loc_0088E6:
 	move.w	#0x0,0x4A(a4)	| 008962
 	move.w	#0x0,0x4C(a4)	| 008968
 	move.w	#0x0,0x4E(a4)	| 00896E
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 008974
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 008974
 	movea.l	#0x8896,a0	| 008978
 	lsl.w	#0x1,d0	| 00897E
 	move.w	(a0,d0.w),0x58(a4)	| 008980
@@ -7772,15 +7869,15 @@ loc_0088E6:
 	move.l	#loc_008994,(a4)	| 00898C
 	rts	| 008992
 loc_008994:
-	jsr	(sub_00A492).l	| 008994
+	jsr	(Object_ScrollLayer1).l	| 008994
 	andi.w	#0x1FF,0x14(a4)	| 00899A
-	jsr	(sub_00A44E).l	| 0089A0
+	jsr	(Object_CheckOffscreen).l	| 0089A0
 	bcs.w	loc_0089D4	| 0089A6
 	tst.w	0x50(a4)	| 0089AA
 	bne.w	loc_0089B8	| 0089AE
 	move.l	#loc_0089EE,(a4)	| 0089B2
 loc_0089B8:
-	jsr	(sub_00B43E).l	| 0089B8
+	jsr	(Sprite_Queue).l	| 0089B8
 	tst.w	0x58(a4)	| 0089BE
 	beq.w	loc_0089D4	| 0089C2
 	subq.w	#0x1,0x58(a4)	| 0089C6
@@ -7791,24 +7888,24 @@ loc_0089D4:
 	bne.w	loc_008AF0	| 0089D8
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 0089DC
 	beq.w	loc_0089EC	| 0089E2
-	jmp	(loc_00B3EE).l	| 0089E6
+	jmp	(Object_Delete).l	| 0089E6
 loc_0089EC:
 	rts	| 0089EC
 loc_0089EE:
-	jsr	(sub_00A492).l	| 0089EE
+	jsr	(Object_ScrollLayer1).l	| 0089EE
 	andi.w	#0x1FF,0x14(a4)	| 0089F4
-	jsr	(sub_00A44E).l	| 0089FA
+	jsr	(Object_CheckOffscreen).l	| 0089FA
 	bcs.b	loc_0089D4	| 008A00
 	tst.w	0x4E(a4)	| 008A02
 	bne.b	loc_0089B8	| 008A06
 	movea.l	#loc_008B04,a0	| 008A08
 	move.w	#0x9000,d0	| 008A0E
-	jsr	(sub_00B342).l	| 008A12
+	jsr	(Object_CreateAtSelf).l	| 008A12
 	addq.w	#0x1,0x50(a4)	| 008A18
 	cmpi.w	#0x8,0x50(a4)	| 008A1C
 	bne.b	loc_0089B8	| 008A22
 	move.l	#loc_008994,(a4)	| 008A24
-	jsr	(sub_00B43E).l	| 008A2A
+	jsr	(Sprite_Queue).l	| 008A2A
 	move.w	0x5A(a4),0x58(a4)	| 008A30
 	tst.b	0x27(a4)	| 008A36
 	bne.w	loc_008AF0	| 008A3A
@@ -7827,13 +7924,13 @@ loc_008A40:
 	move.l	#loc_008A88,(a4)	| 008A80
 	rts	| 008A86
 loc_008A88:
-	jsr	(sub_00A492).l	| 008A88
+	jsr	(Object_ScrollLayer1).l	| 008A88
 	andi.w	#0x1FF,0x14(a4)	| 008A8E
-	jsr	(sub_00A44E).l	| 008A94
+	jsr	(Object_CheckOffscreen).l	| 008A94
 	bcs.w	loc_008ADE	| 008A9A
-	jsr	(sub_00B43E).l	| 008A9E
-	jsr	(sub_00A5CA).l	| 008AA4
-	jsr	(sub_00A4EA).l	| 008AAA
+	jsr	(Sprite_Queue).l	| 008A9E
+	jsr	(Collision_WithPlayers).l	| 008AA4
+	jsr	(Collision_WithShots).l	| 008AAA
 	btst.b	#0x6,(ram_108026-A5_BASE,a5)	| 008AB0
 	bne.w	loc_008AC2	| 008AB6
 	tst.w	0x20(a4)	| 008ABA
@@ -7842,18 +7939,18 @@ loc_008AC2:
 	movea.l	0x28(a4),a0	| 008AC2
 	move.b	#0xFF,0x27(a0)	| 008AC6
 	move.l	#0x1000,d0	| 008ACC
-	jsr	(sub_00A738).l	| 008AD2
-	move.l	#loc_00AD10,(a4)	| 008AD8
+	jsr	(Score_Add).l	| 008AD2
+	move.l	#Explosion_Start,(a4)	| 008AD8
 loc_008ADE:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 008ADE
 	beq.w	loc_008AEE	| 008AE4
-	jmp	(loc_00B3EE).l	| 008AE8
+	jmp	(Object_Delete).l	| 008AE8
 loc_008AEE:
 	rts	| 008AEE
 loc_008AF0:
 	move.w	#0x10,0x40(a4)	| 008AF0
 	move.w	#0x0,0x42(a4)	| 008AF6
-	move.l	#loc_00AE18,(a4)	| 008AFC
+	move.l	#Explosion_Series,(a4)	| 008AFC
 	rts	| 008B02
 loc_008B04:
 	move.w	#0xC000,0xA(a4)	| 008B04
@@ -7870,21 +7967,21 @@ loc_008B04:
 	move.l	#0xFFFC0000,0x3C(a4)	| 008B4A
 	move.w	#0x7,0x40(a4)	| 008B52
 	movea.l	#0x3290E,a0	| 008B58
-	jsr	(sub_00AA10).l	| 008B5E
+	jsr	(Anim_Start).l	| 008B5E
 	movea.l	0x28(a4),a0	| 008B64
 	move.w	#0xFFFF,0x4E(a0)	| 008B68
 	addi.w	#0x78,0x14(a4)	| 008B6E
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 008B74
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 008B74
 	movea.l	#0x88C6,a0	| 008B78
 	lsl.w	#0x1,d0	| 008B7E
 	move.w	(a0,d0.w),0x58(a4)	| 008B80
 	move.l	#loc_008B8E,(a4)	| 008B86
 	rts	| 008B8C
 loc_008B8E:
-	jsr	(sub_00A492).l	| 008B8E
-	jsr	(sub_00A44E).l	| 008B94
+	jsr	(Object_ScrollLayer1).l	| 008B8E
+	jsr	(Object_CheckOffscreen).l	| 008B94
 	bcs.w	loc_008BDC	| 008B9A
-	jsr	(sub_00B43E).l	| 008B9E
+	jsr	(Sprite_Queue).l	| 008B9E
 	move.w	0x40(a4),d0	| 008BA4
 	beq.w	loc_008BFC	| 008BA8
 	subq.w	#0x1,d0	| 008BAC
@@ -7895,15 +7992,15 @@ loc_008B8E:
 	move.l	#0x0,0x50(a4)	| 008BBC
 	move.l	#loc_008B8E,0x60(a4)	| 008BC4
 	move.w	#0x18A3,d0	| 008BCC
-	jsr	(sub_00BECA).l	| 008BD0
+	jsr	(Sound_Queue).l	| 008BD0
 	move.l	#loc_008CF0,(a4)	| 008BD6
 loc_008BDC:
 	movea.l	0x28(a4),a0	| 008BDC
 	btst.b	#0x0,0x27(a0)	| 008BE0
-	bne.w	loc_00AD10	| 008BE6
+	bne.w	Explosion_Start	| 008BE6
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 008BEA
 	beq.w	loc_008BFA	| 008BF0
-	jmp	(loc_00B3EE).l	| 008BF4
+	jmp	(Object_Delete).l	| 008BF4
 loc_008BFA:
 	rts	| 008BFA
 loc_008BFC:
@@ -7921,7 +8018,7 @@ loc_008BFC:
 	move.b	#0x0,0x26(a0)	| 008C30
 loc_008C36:
 	move.l	#0xFFF80000,0x50(a4)	| 008C36
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 008C3E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 008C3E
 	movea.l	#0x88B6,a0	| 008C42
 	move.b	(a0,d0.w),d0	| 008C48
 	movea.l	#0x4B000,a0	| 008C4C
@@ -7930,39 +8027,39 @@ loc_008C36:
 	move.l	(a0),0x68(a4)	| 008C5A
 	move.l	#0x0,0x38(a4)	| 008C5E
 	move.w	#0x18CE,d0	| 008C66
-	jsr	(sub_00BECA).l	| 008C6A
+	jsr	(Sound_Queue).l	| 008C6A
 	move.l	#loc_008CF0,(a4)	| 008C70
 	rts	| 008C76
 loc_008C78:
 	move.w	#0x18C0,d0	| 008C78
-	jsr	(sub_00BECA).l	| 008C7C
+	jsr	(Sound_Queue).l	| 008C7C
 	move.l	#0x8C88,(a4)	| 008C82
-	jsr	(sub_00A492).l	| 008C88
-	jsr	(sub_00A950).l	| 008C8E
+	jsr	(Object_ScrollLayer1).l	| 008C88
+	jsr	(Object_MoveX).l	| 008C8E
 	move.l	0x68(a4),d0	| 008C94
 	cmp.l	0x38(a4),d0	| 008C98
 	bcs.w	loc_008CA8	| 008C9C
 	addi.l	#0x800,0x38(a4)	| 008CA0
 loc_008CA8:
-	jsr	(sub_00A44E).l	| 008CA8
-	bcs.w	loc_00B3EE	| 008CAE
+	jsr	(Object_CheckOffscreen).l	| 008CA8
+	bcs.w	Object_Delete	| 008CAE
 	movea.l	#0x32912,a0	| 008CB2
-	jsr	(sub_00AAA8).l	| 008CB8
-	jsr	(sub_00A5CA).l	| 008CBE
-	jsr	(sub_00A4EA).l	| 008CC4
+	jsr	(Anim_DrawAndStep).l	| 008CB8
+	jsr	(Collision_WithPlayers).l	| 008CBE
+	jsr	(Collision_WithShots).l	| 008CC4
 	tst.w	0x20(a4)	| 008CCA
 	bne.w	loc_008CEE	| 008CCE
 	move.w	#0x14C0,d0	| 008CD2
-	jsr	(sub_00BECA).l	| 008CD6
-	move.l	#loc_00AD10,(a4)	| 008CDC
+	jsr	(Sound_Queue).l	| 008CD6
+	move.l	#Explosion_Start,(a4)	| 008CDC
 	move.l	#0x200,d0	| 008CE2
-	jsr	(sub_00A738).l	| 008CE8
+	jsr	(Score_Add).l	| 008CE8
 loc_008CEE:
 	rts	| 008CEE
 loc_008CF0:
-	jsr	(sub_00A492).l	| 008CF0
-	jsr	(sub_00A95A).l	| 008CF6
-	jsr	(sub_00B43E).l	| 008CFC
+	jsr	(Object_ScrollLayer1).l	| 008CF0
+	jsr	(Object_MoveY).l	| 008CF6
+	jsr	(Sprite_Queue).l	| 008CFC
 	move.l	0x3C(a4),d0	| 008D02
 	neg.l	d0	| 008D06
 	add.l	d0,0x50(a4)	| 008D08
@@ -7985,52 +8082,55 @@ loc_008D3E:
 	move.w	0x20(a4),-(a7)	| 008D4C
 	move.w	#0xFFFF,0x20(a4)	| 008D50
 	move.w	#0xFFFF,0x22(a4)	| 008D56
-	jsr	(sub_00A4EA).l	| 008D5C
-	jsr	(sub_00A5CA).l	| 008D62
+	jsr	(Collision_WithShots).l	| 008D5C
+	jsr	(Collision_WithPlayers).l	| 008D62
 	move.w	(a7)+,0x20(a4)	| 008D68
 	move.w	(a7)+,0x22(a4)	| 008D6C
 loc_008D70:
 	rts	| 008D70
-loc_008D72:
-	move.b	#0x0,(ram_108020).l	| 008D72
-	move.l	#0x0,(ram_105394).l	| 008D7A
-	move.l	#0x0,(ram_1063A4).l	| 008D84
-	move.l	#0x0,(ram_1073B4).l	| 008D8E
-	move.l	#0x0,(ram_10539C).l	| 008D98
-	move.l	#0x0,(ram_1063AC).l	| 008DA2
-	move.l	#0x0,(ram_1073BC).l	| 008DAC
+| State_TitleSetup [C] game state: title picture and copyright
+State_TitleSetup:
+	move.b	#0x0,(Scroll_ShowFlags).l	| 008D72
+	move.l	#0x0,(Scroll1_X).l	| 008D7A
+	move.l	#0x0,(Scroll2_X).l	| 008D84
+	move.l	#0x0,(Scroll3_X).l	| 008D8E
+	move.l	#0x0,(Scroll1_Y).l	| 008D98
+	move.l	#0x0,(Scroll2_Y).l	| 008DA2
+	move.l	#0x0,(Scroll3_Y).l	| 008DAC
 	movea.w	#0x7002,a0	| 008DB6
 	move.w	#0xFF,d0	| 008DBA
 	move.w	#0x26,d1	| 008DBE
 	move.w	#0x1B,d2	| 008DC2
-	jsr	(sub_00B828).l	| 008DC6
+	jsr	(Fix_Fill).l	| 008DC6
 	moveq	#0x0,d1	| 008DCC
 	movea.l	#0x59266,a1	| 008DCE
-	jsr	(sub_000BC0).l	| 008DD4
-	jsr	(sub_00C51C).l	| 008DDA
-	jsr	(sub_00C41A).l	| 008DE0
+	jsr	(Scroll_FillLayer1).l	| 008DD4
+	jsr	(Copyright_Draw).l	| 008DDA
+	jsr	(PushStart_Draw).l	| 008DE0
 	movea.l	#loc_00C590,a0	| 008DE6
 	move.w	#0x2000,d0	| 008DEC
-	jsr	(sub_00B362).l	| 008DF0
-	bset.b	#0x7,(ram_108020-A5_BASE,a5)	| 008DF6
+	jsr	(Object_Create).l	| 008DF0
+	bset.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 008DF6
 	move.l	a4,-(a7)	| 008DFC
-	movea.l	#ram_104104,a4	| 008DFE
-	move.l	#loc_008E0E,(a4)	| 008E04
+	movea.l	#GameState,a4	| 008DFE
+	move.l	#State_TitleWait,(a4)	| 008E04
 	movea.l	(a7)+,a4	| 008E0A
 	rts	| 008E0C
-loc_008E0E:
+| State_TitleWait [C] game state: title with the start timer of the system ROM
+State_TitleWait:
 	movea.l	#0x8E3C,a0	| 008E0E
 	move.w	#0xF500,d5	| 008E14
-	jsr	(sub_036432).l	| 008E18
+	jsr	(Text_Draw).l	| 008E18
 	move.b	(BIOS_SELECT_TIMER).l,d2	| 008E1E
 	move.w	#0x17,d0	| 008E24
 	move.w	#0x13,d1	| 008E28
 	move.w	#0x2,d3	| 008E2C
 	move.w	#0xF500,d5	| 008E30
-	jsr	(sub_00ABCA).l	| 008E34
+	jsr	(Text_DrawNumber).l	| 008E34
 	rts	| 008E3A
 	dc.b	0x11,0x13,0x54,0x49,0x4D,0x45,0xFF,0xFF
-loc_008E44:
+| ItemCarrier [C] object: walks on the ground, leaves an item when it is destroyed
+ItemCarrier:
 	move.w	#0xFF00,0xA(a4)	| 008E44
 	move.w	#0xFFFF,0x18(a4)	| 008E4A
 	move.w	#0x2F00,0x1A(a4)	| 008E50
@@ -8046,34 +8146,34 @@ loc_008E44:
 	move.w	#0x1,0x7C(a4)	| 008E94
 	move.b	#0x1,0x7E(a4)	| 008E9A
 	movea.l	#0x329BA,a0	| 008EA0
-	jsr	(sub_00AA10).l	| 008EA6
+	jsr	(Anim_Start).l	| 008EA6
 	move.l	#0x329E2,0x50(a4)	| 008EAC
 	move.l	#0x0,0x38(a4)	| 008EB4
 	move.l	#0x0,0x3C(a4)	| 008EBC
 	move.l	#loc_008ECC,(a4)	| 008EC4
 	rts	| 008ECA
 loc_008ECC:
-	jsr	(sub_00A492).l	| 008ECC
-	jsr	(sub_00A44E).l	| 008ED2
+	jsr	(Object_ScrollLayer1).l	| 008ECC
+	jsr	(Object_CheckOffscreen).l	| 008ED2
 	bcs.w	loc_008EE2	| 008ED8
 	move.l	#loc_008EE4,(a4)	| 008EDC
 loc_008EE2:
 	rts	| 008EE2
 loc_008EE4:
-	jsr	(sub_00A492).l	| 008EE4
-	jsr	(sub_00A96E).l	| 008EEA
-	bcs.w	loc_00ACB0	| 008EF0
+	jsr	(Object_ScrollLayer1).l	| 008EE4
+	jsr	(Object_MoveByPath).l	| 008EEA
+	bcs.w	Object_DeleteAndReturn	| 008EF0
 	move.w	#0x0,d6	| 008EF4
 	moveq	#0x0,d7	| 008EF8
-	jsr	(sub_00A6A8).l	| 008EFA
+	jsr	(Collision_WithGround).l	| 008EFA
 	bcs.w	loc_008F2E	| 008F00
 	move.w	#0x0,d6	| 008F04
 	moveq	#-0x20,d7	| 008F08
-	jsr	(sub_00A6A8).l	| 008F0A
+	jsr	(Collision_WithGround).l	| 008F0A
 	bcs.w	loc_008F24	| 008F10
 	move.w	#0xFFF0,d6	| 008F14
 	moveq	#0x10,d7	| 008F18
-	jsr	(sub_00A6A8).l	| 008F1A
+	jsr	(Collision_WithGround).l	| 008F1A
 	bcc.w	loc_009082	| 008F20
 loc_008F24:
 	move.l	#loc_008F3E,(a4)	| 008F24
@@ -8083,23 +8183,23 @@ loc_008F2E:
 	move.l	#loc_008F3E,(a4)	| 008F34
 	bra.w	loc_009082	| 008F3A
 loc_008F3E:
-	jsr	(sub_00A492).l	| 008F3E
+	jsr	(Object_ScrollLayer1).l	| 008F3E
 	subi.l	#0x10000,0x14(a4)	| 008F44
 	moveq	#0x0,d6	| 008F4C
 	moveq	#0x0,d7	| 008F4E
-	jsr	(sub_00A6A8).l	| 008F50
+	jsr	(Collision_WithGround).l	| 008F50
 	bcc.w	loc_009082	| 008F56
 	movea.l	#0x329C6,a0	| 008F5A
-	jsr	(sub_00AA10).l	| 008F60
+	jsr	(Anim_Start).l	| 008F60
 	move.l	#0x32A12,0x50(a4)	| 008F66
 	move.l	#loc_008F78,(a4)	| 008F6E
 	bra.w	loc_009082	| 008F74
 loc_008F78:
-	jsr	(sub_00A492).l	| 008F78
+	jsr	(Object_ScrollLayer1).l	| 008F78
 	cmpi.w	#0x3,0x70(a4)	| 008F7E
 	bne.w	loc_009082	| 008F84
 	movea.l	#0x329BE,a0	| 008F88
-	jsr	(sub_00AA10).l	| 008F8E
+	jsr	(Anim_Start).l	| 008F8E
 	move.l	#0x329F2,0x50(a4)	| 008F94
 	move.w	#0x40,0x44(a4)	| 008F9C
 	move.l	#loc_008FBC,(a4)	| 008FA2
@@ -8107,27 +8207,27 @@ loc_008F78:
 	move.l	#0x0,0x3C(a4)	| 008FB0
 	bra.w	loc_009082	| 008FB8
 loc_008FBC:
-	jsr	(sub_00A492).l	| 008FBC
+	jsr	(Object_ScrollLayer1).l	| 008FBC
 	subq.w	#0x1,0x44(a4)	| 008FC2
 	bne.w	loc_009082	| 008FC6
 	move.l	#0x32A02,0x50(a4)	| 008FCA
 	movea.l	#0x329C2,a0	| 008FD2
-	jsr	(sub_00AA10).l	| 008FD8
+	jsr	(Anim_Start).l	| 008FD8
 	move.l	#loc_008FE8,(a4)	| 008FDE
 	bra.w	loc_009082	| 008FE4
 loc_008FE8:
-	jsr	(sub_00A492).l	| 008FE8
+	jsr	(Object_ScrollLayer1).l	| 008FE8
 	cmpi.w	#0x3,0x70(a4)	| 008FEE
 	bne.w	loc_009082	| 008FF4
 	move.l	#0x329E2,0x50(a4)	| 008FF8
 	movea.l	#0x329BA,a0	| 009000
-	jsr	(sub_00AA10).l	| 009006
+	jsr	(Anim_Start).l	| 009006
 	move.l	#0xFFFC0000,0x38(a4)	| 00900C
 	move.l	#0x80000,0x3C(a4)	| 009014
 	move.l	#loc_009026,(a4)	| 00901C
 	bra.w	loc_009082	| 009022
 loc_009026:
-	jsr	(sub_00A492).l	| 009026
+	jsr	(Object_ScrollLayer1).l	| 009026
 	addi.l	#0x2000,0x38(a4)	| 00902C
 	subi.l	#0x4000,0x3C(a4)	| 009034
 	bcc.w	loc_009082	| 00903C
@@ -8138,104 +8238,108 @@ loc_009026:
 	move.w	#0x1,0x7C(a4)	| 009060
 	move.b	#0x1,0x7E(a4)	| 009066
 	movea.l	#0x329BA,a0	| 00906C
-	jsr	(sub_00AA10).l	| 009072
+	jsr	(Anim_Start).l	| 009072
 	move.l	#loc_008EE4,(a4)	| 009078
 	bra.w	loc_009082	| 00907E
 loc_009082:
-	jsr	(sub_00A950).l	| 009082
-	jsr	(sub_00A95A).l	| 009088
-	jsr	(sub_00A4EA).l	| 00908E
+	jsr	(Object_MoveX).l	| 009082
+	jsr	(Object_MoveY).l	| 009088
+	jsr	(Collision_WithShots).l	| 00908E
 	bcs.w	loc_0090B8	| 009094
-	jsr	(sub_00A5CA).l	| 009098
+	jsr	(Collision_WithPlayers).l	| 009098
 	bcs.w	loc_0090B8	| 00909E
-	jsr	(sub_00A44E).l	| 0090A2
-	bcs.w	loc_00ACB0	| 0090A8
+	jsr	(Object_CheckOffscreen).l	| 0090A2
+	bcs.w	Object_DeleteAndReturn	| 0090A8
 	movea.l	0x50(a4),a0	| 0090AC
-	jsr	(sub_00AAA8).l	| 0090B0
+	jsr	(Anim_DrawAndStep).l	| 0090B0
 	rts	| 0090B6
 loc_0090B8:
 	move.l	#0x100,d0	| 0090B8
-	jsr	(sub_00A738).l	| 0090BE
+	jsr	(Score_Add).l	| 0090BE
 	move.b	0x26(a4),d0	| 0090C4
 	lsl.b	#0x2,d0	| 0090C8
 	andi.w	#0xFF,d0	| 0090CA
 	movea.l	#0x329CE,a0	| 0090CE
 	movea.l	(a0,d0.w),a0	| 0090D4
 	move.w	#0x5000,d0	| 0090D8
-	jsr	(sub_00B342).l	| 0090DC
-	move.l	#loc_00AD10,(a4)	| 0090E2
+	jsr	(Object_CreateAtSelf).l	| 0090DC
+	move.l	#Explosion_Start,(a4)	| 0090E2
 	rts	| 0090E8
-loc_0090EA:
+| Item_Laser [I] object: item, sets bit 5 of the ship flags
+Item_Laser:
 	move.l	#0x32A22,0xC(a4)	| 0090EA
 	move.l	#0x329AA,0x1C(a4)	| 0090F2
 	move.w	#0xFE78,0xA(a4)	| 0090FA
 	move.w	#0xFFFF,0x18(a4)	| 009100
 	move.l	#0x910C,(a4)	| 009106
-	jsr	(sub_009398,pc)	| 00910C
+	jsr	(Item_SwapColor,pc)	| 00910C
 	nop	| 009110
-	jsr	(sub_00B43E).l	| 009112
+	jsr	(Sprite_Queue).l	| 009112
 	subi.l	#0x8000,0x10(a4)	| 009118
 	bmi.w	loc_009390	| 009120
-	jsr	(sub_0093C0,pc)	| 009124
+	jsr	(Collision_ItemWithPlayers,pc)	| 009124
 	nop	| 009128
 	bcc.w	loc_009144	| 00912A
 	bset.b	#0x5,0x26(a0)	| 00912E
 	bclr.b	#0x4,0x26(a0)	| 009134
 	bclr.b	#0x6,0x26(a0)	| 00913A
-	bra.w	loc_009326	| 009140
+	bra.w	Item_TakeWeapon	| 009140
 loc_009144:
 	rts	| 009144
-loc_009146:
+| Item_Missile [I] object: item, sets bit 4 of the ship flags
+Item_Missile:
 	move.l	#0x32A32,0xC(a4)	| 009146
 	move.l	#0x329AA,0x1C(a4)	| 00914E
 	move.w	#0xFE78,0xA(a4)	| 009156
 	move.w	#0xFFFF,0x18(a4)	| 00915C
 	move.l	#0x9168,(a4)	| 009162
-	jsr	(sub_009398,pc)	| 009168
+	jsr	(Item_SwapColor,pc)	| 009168
 	nop	| 00916C
-	jsr	(sub_00B43E).l	| 00916E
+	jsr	(Sprite_Queue).l	| 00916E
 	subi.l	#0x8000,0x10(a4)	| 009174
 	bmi.w	loc_009390	| 00917C
-	jsr	(sub_0093C0,pc)	| 009180
+	jsr	(Collision_ItemWithPlayers,pc)	| 009180
 	nop	| 009184
 	bcc.w	loc_0091A0	| 009186
 	bset.b	#0x4,0x26(a0)	| 00918A
 	bclr.b	#0x5,0x26(a0)	| 009190
 	bclr.b	#0x6,0x26(a0)	| 009196
-	bra.w	loc_009326	| 00919C
+	bra.w	Item_TakeWeapon	| 00919C
 loc_0091A0:
 	rts	| 0091A0
-loc_0091A2:
+| Item_Bomb [I] object: item, sets bit 6 of the ship flags
+Item_Bomb:
 	move.l	#0x32A42,0xC(a4)	| 0091A2
 	move.l	#0x329AA,0x1C(a4)	| 0091AA
 	move.w	#0xFE78,0xA(a4)	| 0091B2
 	move.w	#0xFFFF,0x18(a4)	| 0091B8
 	move.l	#0x91C4,(a4)	| 0091BE
-	jsr	(sub_009398,pc)	| 0091C4
+	jsr	(Item_SwapColor,pc)	| 0091C4
 	nop	| 0091C8
-	jsr	(sub_00B43E).l	| 0091CA
+	jsr	(Sprite_Queue).l	| 0091CA
 	subi.l	#0x8000,0x10(a4)	| 0091D0
 	bmi.w	loc_009390	| 0091D8
-	jsr	(sub_0093C0,pc)	| 0091DC
+	jsr	(Collision_ItemWithPlayers,pc)	| 0091DC
 	nop	| 0091E0
 	bcc.w	loc_0091FC	| 0091E2
 	bset.b	#0x6,0x26(a0)	| 0091E6
 	bclr.b	#0x5,0x26(a0)	| 0091EC
 	bclr.b	#0x4,0x26(a0)	| 0091F2
-	bra.w	loc_009326	| 0091F8
+	bra.w	Item_TakeWeapon	| 0091F8
 loc_0091FC:
 	rts	| 0091FC
-loc_0091FE:
+| Item_SpeedUp [C] object: item, one more speed level, 5 at most
+Item_SpeedUp:
 	move.l	#0x32A52,0xC(a4)	| 0091FE
 	move.l	#0x329AA,0x1C(a4)	| 009206
 	move.w	#0x1E00,0x1A(a4)	| 00920E
 	move.w	#0xFE78,0xA(a4)	| 009214
 	move.w	#0xFFFF,0x18(a4)	| 00921A
 	move.l	#0x9226,(a4)	| 009220
-	jsr	(sub_00B43E).l	| 009226
+	jsr	(Sprite_Queue).l	| 009226
 	subi.l	#0x8000,0x10(a4)	| 00922C
 	bmi.w	loc_009390	| 009234
-	jsr	(sub_0093C0,pc)	| 009238
+	jsr	(Collision_ItemWithPlayers,pc)	| 009238
 	nop	| 00923C
 	bcc.w	loc_009290	| 00923E
 	cmpi.w	#0x5,0x62(a0)	| 009242
@@ -8243,31 +8347,32 @@ loc_0091FE:
 	move.w	#0x1872,d0	| 00924C
 	move.w	#0x1873,d1	| 009250
 	move.w	#0x1874,d2	| 009254
-	jsr	(sub_0363A2).l	| 009258
+	jsr	(Sound_QueueByX).l	| 009258
 	addq.w	#0x1,0x62(a0)	| 00925E
 	movea.l	a0,a3	| 009262
 	movea.l	#loc_00B1A8,a0	| 009264
 	move.w	#0xF000,d0	| 00926A
-	jsr	(sub_00B362).l	| 00926E
+	jsr	(Object_Create).l	| 00926E
 	move.w	#0x1B00,0x1A(a1)	| 009274
 	move.l	a3,0x28(a1)	| 00927A
 	move.w	#0x0,0x44(a1)	| 00927E
 	move.w	#0xFFF0,0x46(a1)	| 009284
 loc_00928A:
-	jsr	(loc_00B3EE).l	| 00928A
+	jsr	(Object_Delete).l	| 00928A
 loc_009290:
 	rts	| 009290
-loc_009292:
+| Item_SpeedDown [C] object: item, one less speed level
+Item_SpeedDown:
 	move.l	#0x32A62,0xC(a4)	| 009292
 	move.l	#0x329AA,0x1C(a4)	| 00929A
 	move.w	#0x1E00,0x1A(a4)	| 0092A2
 	move.w	#0xFE78,0xA(a4)	| 0092A8
 	move.w	#0xFFFF,0x18(a4)	| 0092AE
 	move.l	#0x92BA,(a4)	| 0092B4
-	jsr	(sub_00B43E).l	| 0092BA
+	jsr	(Sprite_Queue).l	| 0092BA
 	subi.l	#0x8000,0x10(a4)	| 0092C0
 	bmi.w	loc_009390	| 0092C8
-	jsr	(sub_0093C0,pc)	| 0092CC
+	jsr	(Collision_ItemWithPlayers,pc)	| 0092CC
 	nop	| 0092D0
 	bcc.w	loc_009324	| 0092D2
 	subq.w	#0x1,0x62(a0)	| 0092D6
@@ -8278,29 +8383,30 @@ loc_0092E4:
 	move.w	#0x1875,d0	| 0092E6
 	move.w	#0x1876,d1	| 0092EA
 	move.w	#0x1877,d2	| 0092EE
-	jsr	(sub_0363A2).l	| 0092F2
+	jsr	(Sound_QueueByX).l	| 0092F2
 	movea.l	#loc_00B1A8,a0	| 0092F8
 	move.w	#0xF000,d0	| 0092FE
-	jsr	(sub_00B362).l	| 009302
+	jsr	(Object_Create).l	| 009302
 	move.w	#0x1B00,0x1A(a1)	| 009308
 	move.l	a3,0x28(a1)	| 00930E
 	move.w	#0x0,0x44(a1)	| 009312
 	move.w	#0xFFF0,0x46(a1)	| 009318
-	jsr	(loc_00B3EE).l	| 00931E
+	jsr	(Object_Delete).l	| 00931E
 loc_009324:
 	rts	| 009324
-loc_009326:
+| Item_TakeWeapon [C] creates the unit if there is none, sets its way of turning, one more weapon level
+Item_TakeWeapon:
 	move.w	#0x61,d0	| 009326
 	move.w	#0x61,d1	| 00932A
 	move.w	#0x61,d2	| 00932E
-	jsr	(sub_0363A2).l	| 009332
+	jsr	(Sound_QueueByX).l	| 009332
 	movea.l	a0,a6	| 009338
 	move.b	0x26(a0),-(a7)	| 00933A
 	andi.b	#0x3,(a7)+	| 00933E
 	bne.w	loc_00935E	| 009342
-	movea.l	#loc_00942C,a0	| 009346
+	movea.l	#Unit_Start,a0	| 009346
 	move.w	#0x1,d0	| 00934C
-	jsr	(sub_00B342).l	| 009350
+	jsr	(Object_CreateAtSelf).l	| 009350
 	move.l	a6,0x28(a1)	| 009356
 	move.l	a1,0x64(a6)	| 00935A
 loc_00935E:
@@ -8317,9 +8423,10 @@ loc_009382:
 	beq.w	loc_009390	| 009388
 	addq.w	#0x1,0x60(a6)	| 00938C
 loc_009390:
-	jsr	(loc_00B3EE).l	| 009390
+	jsr	(Object_Delete).l	| 009390
 	rts	| 009396
-sub_009398:
+| Item_SwapColor [C] item changes between two colours, which choose the way the unit turns
+Item_SwapColor:
 	addq.w	#0x1,0x40(a4)	| 009398
 	move.w	0x40(a4),-(a7)	| 00939C
 	andi.w	#0x3F,(a7)+	| 0093A0
@@ -8330,32 +8437,34 @@ loc_0093AE:
 	move.w	0x42(a4),d0	| 0093B4
 	move.w	(a0,d0.w),0x1A(a4)	| 0093B8
 	rts	| 0093BE
-sub_0093C0:
-	btst.b	#0x0,(ram_108029-A5_BASE,a5)	| 0093C0
+| Collision_ItemWithPlayers [C] the same for an item: the invulnerability is not tested
+Collision_ItemWithPlayers:
+	btst.b	#0x0,(Players_Flags-A5_BASE,a5)	| 0093C0
 	beq.w	loc_0093F8	| 0093C6
-	btst.b	#0x4,(ram_108028-A5_BASE,a5)	| 0093CA
+	btst.b	#0x4,(Play_Flags-A5_BASE,a5)	| 0093CA
 	bne.w	loc_009426	| 0093D0
-	btst.b	#0x0,(ram_108028-A5_BASE,a5)	| 0093D4
+	btst.b	#0x0,(Play_Flags-A5_BASE,a5)	| 0093D4
 	bne.w	loc_0093F8	| 0093DA
-	btst.b	#0x2,(ram_10802C-A5_BASE,a5)	| 0093DE
+	btst.b	#0x2,(Players_StageEndFlags-A5_BASE,a5)	| 0093DE
 	bne.w	loc_0093F8	| 0093E4
-	movea.l	#ram_104204,a0	| 0093E8
-	jsr	(sub_00A646).l	| 0093EE
-	bcs.w	loc_00A57C	| 0093F4
+	movea.l	#Player1_Object,a0	| 0093E8
+	jsr	(Collision_BoxOverlap).l	| 0093EE
+	bcs.w	Collision_Hit	| 0093F4
 loc_0093F8:
-	btst.b	#0x1,(ram_108029-A5_BASE,a5)	| 0093F8
+	btst.b	#0x1,(Players_Flags-A5_BASE,a5)	| 0093F8
 	beq.w	loc_009426	| 0093FE
-	btst.b	#0x1,(ram_108028-A5_BASE,a5)	| 009402
+	btst.b	#0x1,(Play_Flags-A5_BASE,a5)	| 009402
 	bne.w	loc_009426	| 009408
-	btst.b	#0x3,(ram_10802C-A5_BASE,a5)	| 00940C
+	btst.b	#0x3,(Players_StageEndFlags-A5_BASE,a5)	| 00940C
 	bne.w	loc_009426	| 009412
-	movea.l	#ram_104284,a0	| 009416
-	jsr	(sub_00A646).l	| 00941C
-	bcs.w	loc_00A57C	| 009422
+	movea.l	#Player2_Object,a0	| 009416
+	jsr	(Collision_BoxOverlap).l	| 00941C
+	bcs.w	Collision_Hit	| 009422
 loc_009426:
 	andi.b	#0xFE,ccr	| 009426
 	rts	| 00942A
-loc_00942C:
+| Unit_Start [C] object: unit of a player, created by the first weapon item
+Unit_Start:
 	move.w	#0xFFA0,0xA(a4)	| 00942C
 	move.l	#0x356DA,0xC(a4)	| 009432
 	move.w	#0xFFFF,0x18(a4)	| 00943A
@@ -8371,46 +8480,49 @@ loc_00942C:
 	move.w	(a0),0x42(a4)	| 00946C
 	move.w	#0x0,0x40(a4)	| 009470
 	movea.l	#0x35556,a0	| 009476
-	jsr	(sub_00AA10).l	| 00947C
-	jsr	(sub_009490,pc)	| 009482
+	jsr	(Anim_Start).l	| 00947C
+	jsr	(Unit_ResetTrail,pc)	| 009482
 	nop	| 009486
-	move.l	#loc_0094BE,(a4)	| 009488
+	move.l	#Unit_Update,(a4)	| 009488
 	rts	| 00948E
-sub_009490:
+| Unit_ResetTrail [C] fills the trail with the place of the ship
+Unit_ResetTrail:
 	move.w	#0x3F,d6	| 009490
 	movea.l	0x28(a4),a1	| 009494
-	movea.l	#ram_107DFE,a0	| 009498
-	cmpi.l	#ram_104204,0x28(a4)	| 00949E
+	movea.l	#Unit1_Trail,a0	| 009498
+	cmpi.l	#Player1_Object,0x28(a4)	| 00949E
 	beq.w	loc_0094B0	| 0094A6
-	movea.l	#ram_107EFE,a0	| 0094AA
+	movea.l	#Unit2_Trail,a0	| 0094AA
 loc_0094B0:
 	move.w	0x10(a1),(a0)+	| 0094B0
 	move.w	0x14(a1),(a0)+	| 0094B4
 	dbra	d6,loc_0094B0	| 0094B8
 	rts	| 0094BC
-loc_0094BE:
+| Unit_Update [C] object: unit turning around the ship or fixed
+Unit_Update:
 	movea.l	0x28(a4),a0	| 0094BE
 	tst.w	0x44(a0)	| 0094C2
 	bne.w	loc_0094E8	| 0094C6
 	jsr	(sub_009704,pc)	| 0094CA
 	nop	| 0094CE
-	jsr	(sub_0097E0,pc)	| 0094D0
+	jsr	(Unit_PlaceAround,pc)	| 0094D0
 	nop	| 0094D4
-	jsr	(sub_00981C,pc)	| 0094D6
+	jsr	(Unit_Shoot,pc)	| 0094D6
 	nop	| 0094DA
-	jsr	(sub_0094EA,pc)	| 0094DC
+	jsr	(Unit_Draw,pc)	| 0094DC
 	nop	| 0094E0
-	jsr	(sub_00A060,pc)	| 0094E2
+	jsr	(Unit_CheckLaunch,pc)	| 0094E2
 	nop	| 0094E6
 loc_0094E8:
 	rts	| 0094E8
-sub_0094EA:
+| Unit_Draw [C] unit with its trail of old places
+Unit_Draw:
 	movea.l	0x28(a4),a0	| 0094EA
 	movea.l	#0x352D6,a1	| 0094EE
 	move.w	0x42(a0),d0	| 0094F4
 	lsl.w	#0x3,d0	| 0094F8
 	move.w	0x18(a0),0x18(a4)	| 0094FA
-	move.w	(ram_107DD4-A5_BASE,a5),d1	| 009500
+	move.w	(Frame_Counter-A5_BASE,a5),d1	| 009500
 	andi.l	#0x1F,d1	| 009504
 	lsr.l	#0x2,d1	| 00950A
 	lsl.l	#0x2,d1	| 00950C
@@ -8422,12 +8534,12 @@ sub_0094EA:
 	beq.w	loc_009530	| 009526
 	move.w	#0x2500,0x1A(a4)	| 00952A
 loc_009530:
-	movea.l	#ram_107DFE,a2	| 009530
-	movea.l	#ram_108032,a1	| 009536
-	cmpi.l	#ram_104204,0x28(a4)	| 00953C
+	movea.l	#Unit1_Trail,a2	| 009530
+	movea.l	#Unit1_TrailIndex,a1	| 009536
+	cmpi.l	#Player1_Object,0x28(a4)	| 00953C
 	beq.w	loc_009554	| 009544
-	movea.l	#ram_107EFE,a2	| 009548
-	movea.l	#ram_108033,a1	| 00954E
+	movea.l	#Unit2_Trail,a2	| 009548
+	movea.l	#Unit2_TrailIndex,a1	| 00954E
 loc_009554:
 	addq.b	#0x1,(a1)	| 009554
 	andi.b	#0x3F,(a1)	| 009556
@@ -8442,15 +8554,15 @@ loc_009554:
 loc_009580:
 	btst.b	#0x0,0x26(a4)	| 009580
 	beq.w	loc_0095A6	| 009586
-	jsr	(sub_00AA5E).l	| 00958A
+	jsr	(Anim_Step).l	| 00958A
 	movea.l	#0x3559A,a0	| 009590
 	move.w	0x70(a4),d0	| 009596
 	andi.w	#0x7,d0	| 00959A
 	lsl.w	#0x2,d0	| 00959E
 	move.l	(a0,d0.w),0xC(a4)	| 0095A0
 loc_0095A6:
-	jsr	(sub_00B43E).l	| 0095A6
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 0095AC
+	jsr	(Sprite_Queue).l	| 0095A6
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 0095AC
 	andi.w	#0x1,(a7)+	| 0095B0
 	beq.w	loc_0096DC	| 0095B4
 	move.w	0x10(a4),-(a7)	| 0095B8
@@ -8471,7 +8583,7 @@ loc_0095A6:
 	andi.w	#0x7,d0	| 0095F2
 	lsl.w	#0x2,d0	| 0095F6
 	move.l	(a0,d0.w),0xC(a4)	| 0095F8
-	jsr	(sub_00B43E).l	| 0095FE
+	jsr	(Sprite_Queue).l	| 0095FE
 loc_009604:
 	move.b	(a1),d0	| 009604
 	subq.b	#0x6,d0	| 009606
@@ -8489,7 +8601,7 @@ loc_009604:
 	andi.w	#0x7,d0	| 009636
 	lsl.w	#0x2,d0	| 00963A
 	move.l	(a0,d0.w),0xC(a4)	| 00963C
-	jsr	(sub_00B43E).l	| 009642
+	jsr	(Sprite_Queue).l	| 009642
 loc_009648:
 	move.b	(a1),d0	| 009648
 	subi.b	#0x9,d0	| 00964A
@@ -8507,7 +8619,7 @@ loc_009648:
 	andi.w	#0x7,d0	| 00967C
 	lsl.w	#0x2,d0	| 009680
 	move.l	(a0,d0.w),0xC(a4)	| 009682
-	jsr	(sub_00B43E).l	| 009688
+	jsr	(Sprite_Queue).l	| 009688
 loc_00968E:
 	move.b	(a1),d0	| 00968E
 	subi.b	#0xC,d0	| 009690
@@ -8525,7 +8637,7 @@ loc_00968E:
 	andi.w	#0x7,d0	| 0096C2
 	lsl.w	#0x2,d0	| 0096C6
 	move.l	(a0,d0.w),0xC(a4)	| 0096C8
-	jsr	(sub_00B43E).l	| 0096CE
+	jsr	(Sprite_Queue).l	| 0096CE
 loc_0096D4:
 	move.w	(a7)+,0x14(a4)	| 0096D4
 	move.w	(a7)+,0x10(a4)	| 0096D8
@@ -8536,7 +8648,7 @@ loc_0096DC:
 	move.w	0xA(a4),-(a7)	| 0096EA
 	addq.w	#0x1,0xA(a4)	| 0096EE
 	movea.l	#0x3555A,a0	| 0096F2
-	jsr	(sub_00AAA8).l	| 0096F8
+	jsr	(Anim_DrawAndStep).l	| 0096F8
 	move.w	(a7)+,0xA(a4)	| 0096FE
 loc_009702:
 	rts	| 009702
@@ -8549,19 +8661,19 @@ sub_009704:
 	move.b	#0x0,0x27(a4)	| 009720
 	moveq	#0x0,d7	| 009726
 	moveq	#0x8,d6	| 009728
-	jsr	(sub_00A6A8).l	| 00972A
+	jsr	(Collision_WithGround).l	| 00972A
 	bcs.w	loc_0097D0	| 009730
 	moveq	#0x0,d7	| 009734
 	moveq	#-0x8,d6	| 009736
-	jsr	(sub_00A6A8).l	| 009738
+	jsr	(Collision_WithGround).l	| 009738
 	bcs.w	loc_0097D0	| 00973E
 	moveq	#0x0,d6	| 009742
 	moveq	#0x8,d7	| 009744
-	jsr	(sub_00A6A8).l	| 009746
+	jsr	(Collision_WithGround).l	| 009746
 	bcs.w	loc_0097D0	| 00974C
 	moveq	#0x0,d6	| 009750
 	moveq	#-0x8,d7	| 009752
-	jsr	(sub_00A6A8).l	| 009754
+	jsr	(Collision_WithGround).l	| 009754
 	bcs.w	loc_0097D0	| 00975A
 	addq.w	#0x2,0x40(a4)	| 00975E
 	cmpi.w	#0x20,0x40(a4)	| 009762
@@ -8570,23 +8682,23 @@ sub_009704:
 loc_009772:
 	move.l	0x10(a4),-(a7)	| 009772
 	move.l	0x14(a4),-(a7)	| 009776
-	jsr	(sub_0097E0,pc)	| 00977A
+	jsr	(Unit_PlaceAround,pc)	| 00977A
 	nop	| 00977E
 	moveq	#0x8,d6	| 009780
 	moveq	#0x0,d7	| 009782
-	jsr	(sub_00A6A8).l	| 009784
+	jsr	(Collision_WithGround).l	| 009784
 	bcs.w	loc_0097C2	| 00978A
 	moveq	#-0x8,d6	| 00978E
 	moveq	#0x0,d7	| 009790
-	jsr	(sub_00A6A8).l	| 009792
+	jsr	(Collision_WithGround).l	| 009792
 	bcs.w	loc_0097C2	| 009798
 	moveq	#0x0,d6	| 00979C
 	moveq	#0x8,d7	| 00979E
-	jsr	(sub_00A6A8).l	| 0097A0
+	jsr	(Collision_WithGround).l	| 0097A0
 	bcs.w	loc_0097C2	| 0097A6
 	moveq	#0x0,d6	| 0097AA
 	moveq	#-0x8,d7	| 0097AC
-	jsr	(sub_00A6A8).l	| 0097AE
+	jsr	(Collision_WithGround).l	| 0097AE
 	bcs.w	loc_0097C2	| 0097B4
 	move.l	(a7)+,0x14(a4)	| 0097B8
 	move.l	(a7)+,0x10(a4)	| 0097BC
@@ -8602,8 +8714,9 @@ loc_0097D0:
 	move.w	#0x0,0x40(a4)	| 0097D8
 loc_0097DE:
 	rts	| 0097DE
-sub_0097E0:
-	jsr	(sub_00A93E).l	| 0097E0
+| Unit_PlaceAround [C] place of the unit from its angle
+Unit_PlaceAround:
+	jsr	(Object_CopyParentPos).l	| 0097E0
 	move.w	0x40(a0),d0	| 0097E6
 	move.w	d0,0x42(a4)	| 0097EA
 	move.w	0x40(a4),d1	| 0097EE
@@ -8615,17 +8728,18 @@ sub_0097E0:
 	mulu.w	d2,d1	| 009808
 	lsr.l	#0x8,d1	| 00980A
 loc_00980C:
-	jsr	(sub_00A3D4).l	| 00980C
+	jsr	(Math_SinCos).l	| 00980C
 	add.l	d2,0x14(a4)	| 009812
 	add.l	d3,0x10(a4)	| 009816
 	rts	| 00981A
-sub_00981C:
-	btst.b	#0x6,(ram_108027-A5_BASE,a5)	| 00981C
+| Unit_Shoot [C] button A: shot of the unit
+Unit_Shoot:
+	btst.b	#0x6,(Game_Flags-A5_BASE,a5)	| 00981C
 	bne.w	loc_0098DA	| 009822
-	move.b	(ram_108036).l,d0	| 009826
-	cmpi.l	#ram_104204,0x28(a4)	| 00982C
+	move.b	(Pad1_Pressed).l,d0	| 009826
+	cmpi.l	#Player1_Object,0x28(a4)	| 00982C
 	beq.w	loc_00983E	| 009834
-	move.b	(ram_108037).l,d0	| 009838
+	move.b	(Pad2_Pressed).l,d0	| 009838
 loc_00983E:
 	btst.b	#0x4,d0	| 00983E
 	beq.w	loc_0098DA	| 009842
@@ -8634,7 +8748,7 @@ loc_00983E:
 	beq.w	loc_0098DA	| 009850
 	movea.l	#loc_0098FC,a0	| 009854
 	move.w	#0x2,d0	| 00985A
-	jsr	(sub_00B342).l	| 00985E
+	jsr	(Object_CreateAtSelf).l	| 00985E
 	bcs.w	loc_0098DA	| 009864
 	movea.l	0x28(a4),a0	| 009868
 	addq.w	#0x1,0x5C(a0)	| 00986C
@@ -8644,7 +8758,7 @@ loc_00983E:
 	move.b	#0x0,0x26(a1)	| 009884
 	move.b	#0x0,0x27(a1)	| 00988A
 	move.w	#0xFF90,0xA(a1)	| 009890
-	btst.b	#0x2,(ram_108028-A5_BASE,a5)	| 009896
+	btst.b	#0x2,(Play_Flags-A5_BASE,a5)	| 009896
 	bne.w	loc_0098A6	| 00989C
 	move.w	#0x1001,0xA(a1)	| 0098A0
 loc_0098A6:
@@ -8670,46 +8784,46 @@ loc_0098DC:
 loc_0098EC:
 	movea.l	0x28(a4),a0	| 0098EC
 	subq.w	#0x1,0x5C(a0)	| 0098F0
-	jsr	(loc_00B3EE).l	| 0098F4
+	jsr	(Object_Delete).l	| 0098F4
 	rts	| 0098FA
 loc_0098FC:
 	movea.l	#0x34F22,a0	| 0098FC
-	jsr	(sub_00AA10).l	| 009902
+	jsr	(Anim_Start).l	| 009902
 	move.l	#0x990E,(a4)	| 009908
 	tst.w	0x20(a4)	| 00990E
 	beq.b	loc_0098DC	| 009912
-	jsr	(sub_00A950).l	| 009914
-	jsr	(sub_00A95A).l	| 00991A
-	jsr	(sub_00A44E).l	| 009920
+	jsr	(Object_MoveX).l	| 009914
+	jsr	(Object_MoveY).l	| 00991A
+	jsr	(Object_CheckOffscreen).l	| 009920
 	bcs.b	loc_0098EC	| 009926
 	moveq	#0x0,d6	| 009928
 	moveq	#0x0,d7	| 00992A
-	jsr	(sub_00A6A8).l	| 00992C
+	jsr	(Collision_WithGround).l	| 00992C
 	bcs.b	loc_0098DC	| 009932
 	movea.l	#0x3DC0A,a0	| 009934
-	jsr	(sub_00AAA8).l	| 00993A
-	cmpi.w	#0x1,(ram_107DF6-A5_BASE,a5)	| 009940
+	jsr	(Anim_DrawAndStep).l	| 00993A
+	cmpi.w	#0x1,(Stage_Number-A5_BASE,a5)	| 009940
 	bne.w	loc_00997A	| 009946
 	cmpi.w	#0x138,0x14(a4)	| 00994A
 	bcc.w	loc_00997A	| 009950
 	cmpi.w	#0x128,0x14(a4)	| 009954
 	bcs.w	loc_00997A	| 00995A
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 00995E
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 00995E
 	andi.w	#0x1,(a7)+	| 009962
 	bne.w	loc_00997A	| 009966
 	movea.l	#loc_01A4C2,a0	| 00996A
 	move.w	#0xFFF0,d0	| 009970
-	jsr	(sub_00B342).l	| 009974
+	jsr	(Object_CreateAtSelf).l	| 009974
 loc_00997A:
 	rts	| 00997A
 loc_00997C:
-	jsr	(sub_009FF4,pc)	| 00997C
+	jsr	(Unit_SetVelocity,pc)	| 00997C
 	nop	| 009980
 	move.l	#0x9988,(a4)	| 009982
-	jsr	(sub_00A950).l	| 009988
-	jsr	(sub_00A95A).l	| 00998E
-	jsr	(sub_0094EA,pc)	| 009994
-	jsr	(sub_00A00E,pc)	| 009998
+	jsr	(Object_MoveX).l	| 009988
+	jsr	(Object_MoveY).l	| 00998E
+	jsr	(Unit_Draw,pc)	| 009994
+	jsr	(Unit_CheckReturn,pc)	| 009998
 	nop	| 00999C
 	tst.w	0x20(a4)	| 00999E
 	beq.w	loc_0099AE	| 0099A2
@@ -8720,21 +8834,21 @@ loc_0099AE:
 	rts	| 0099B4
 loc_0099B6:
 	movea.l	0x28(a4),a0	| 0099B6
-	jsr	(sub_00A646).l	| 0099BA
+	jsr	(Collision_BoxOverlap).l	| 0099BA
 	bcc.w	loc_0099DC	| 0099C0
 	move.l	0x28(a4),d0	| 0099C4
 	cmp.l	a0,d0	| 0099C8
 	bne.w	loc_0099DC	| 0099CA
 	move.w	#0x0,0x40(a4)	| 0099CE
-	move.l	#loc_0094BE,(a4)	| 0099D4
+	move.l	#Unit_Update,(a4)	| 0099D4
 	rts	| 0099DA
 loc_0099DC:
 	moveq	#0x8,d6	| 0099DC
 	moveq	#0x0,d7	| 0099DE
-	jsr	(sub_00A6A8).l	| 0099E0
+	jsr	(Collision_WithGround).l	| 0099E0
 	bcc.w	loc_009A00	| 0099E6
 	move.w	#0xEB,d0	| 0099EA
-	jsr	(sub_00BECA).l	| 0099EE
+	jsr	(Sound_Queue).l	| 0099EE
 	neg.l	0x38(a4)	| 0099F4
 	jsr	(sub_009F58,pc)	| 0099F8
 	nop	| 0099FC
@@ -8742,10 +8856,10 @@ loc_0099DC:
 loc_009A00:
 	moveq	#-0x8,d6	| 009A00
 	moveq	#0x0,d7	| 009A02
-	jsr	(sub_00A6A8).l	| 009A04
+	jsr	(Collision_WithGround).l	| 009A04
 	bcc.w	loc_009A24	| 009A0A
 	move.w	#0xEB,d0	| 009A0E
-	jsr	(sub_00BECA).l	| 009A12
+	jsr	(Sound_Queue).l	| 009A12
 	neg.l	0x38(a4)	| 009A18
 	jsr	(sub_009F72,pc)	| 009A1C
 	nop	| 009A20
@@ -8753,10 +8867,10 @@ loc_009A00:
 loc_009A24:
 	moveq	#0x0,d6	| 009A24
 	moveq	#0x8,d7	| 009A26
-	jsr	(sub_00A6A8).l	| 009A28
+	jsr	(Collision_WithGround).l	| 009A28
 	bcc.w	loc_009A48	| 009A2E
 	move.w	#0xEB,d0	| 009A32
-	jsr	(sub_00BECA).l	| 009A36
+	jsr	(Sound_Queue).l	| 009A36
 	neg.l	0x3C(a4)	| 009A3C
 	jsr	(sub_009F8C,pc)	| 009A40
 	nop	| 009A44
@@ -8764,10 +8878,10 @@ loc_009A24:
 loc_009A48:
 	moveq	#0x0,d6	| 009A48
 	moveq	#-0x8,d7	| 009A4A
-	jsr	(sub_00A6A8).l	| 009A4C
+	jsr	(Collision_WithGround).l	| 009A4C
 	bcc.w	loc_009A6A	| 009A52
 	move.w	#0xEB,d0	| 009A56
-	jsr	(sub_00BECA).l	| 009A5A
+	jsr	(Sound_Queue).l	| 009A5A
 	neg.l	0x3C(a4)	| 009A60
 	jsr	(sub_009FA6,pc)	| 009A64
 	nop	| 009A68
@@ -8775,11 +8889,11 @@ loc_009A6A:
 	rts	| 009A6A
 loc_009A6C:
 	movea.l	0x28(a4),a0	| 009A6C
-	jsr	(sub_00A150).l	| 009A70
+	jsr	(Direction32_To).l	| 009A70
 	move.w	d0,0x46(a4)	| 009A76
 	move.l	#0x9A80,(a4)	| 009A7A
 	movea.l	0x28(a4),a0	| 009A80
-	jsr	(sub_00A150).l	| 009A84
+	jsr	(Direction32_To).l	| 009A84
 	asl.w	#0x1,d0	| 009A8A
 	move.w	0x46(a4),d1	| 009A8C
 	asl.w	#0x6,d1	| 009A90
@@ -8796,20 +8910,20 @@ loc_009A6C:
 	movea.l	d0,a0	| 009AB8
 	move.l	(a0)+,0x38(a4)	| 009ABA
 	move.l	(a0)+,0x3C(a4)	| 009ABE
-	jsr	(sub_00A492).l	| 009AC2
-	jsr	(sub_00A950).l	| 009AC8
-	jsr	(sub_00A95A).l	| 009ACE
-	jsr	(sub_0094EA,pc)	| 009AD4
-	jsr	(sub_00A00E,pc)	| 009AD8
+	jsr	(Object_ScrollLayer1).l	| 009AC2
+	jsr	(Object_MoveX).l	| 009AC8
+	jsr	(Object_MoveY).l	| 009ACE
+	jsr	(Unit_Draw,pc)	| 009AD4
+	jsr	(Unit_CheckReturn,pc)	| 009AD8
 	nop	| 009ADC
 	movea.l	0x28(a4),a0	| 009ADE
-	jsr	(sub_00A646).l	| 009AE2
+	jsr	(Collision_BoxOverlap).l	| 009AE2
 	bcc.w	loc_009B04	| 009AE8
 	move.l	0x28(a4),d0	| 009AEC
 	cmp.l	a0,d0	| 009AF0
 	bne.w	loc_009B04	| 009AF2
 	move.w	#0x0,0x40(a4)	| 009AF6
-	move.l	#loc_0094BE,(a4)	| 009AFC
+	move.l	#Unit_Update,(a4)	| 009AFC
 	rts	| 009B02
 loc_009B04:
 	tst.w	0x20(a4)	| 009B04
@@ -8822,10 +8936,10 @@ loc_009B14:
 loc_009B1C:
 	moveq	#0x8,d6	| 009B1C
 	moveq	#0x0,d7	| 009B1E
-	jsr	(sub_00A6A8).l	| 009B20
+	jsr	(Collision_WithGround).l	| 009B20
 	bcc.w	loc_009B46	| 009B26
 	move.w	#0xEB,d0	| 009B2A
-	jsr	(sub_00BECA).l	| 009B2E
+	jsr	(Sound_Queue).l	| 009B2E
 	neg.l	0x38(a4)	| 009B34
 	jsr	(sub_009F58,pc)	| 009B38
 	nop	| 009B3C
@@ -8834,10 +8948,10 @@ loc_009B1C:
 loc_009B46:
 	moveq	#-0x8,d6	| 009B46
 	moveq	#0x0,d7	| 009B48
-	jsr	(sub_00A6A8).l	| 009B4A
+	jsr	(Collision_WithGround).l	| 009B4A
 	bcc.w	loc_009B70	| 009B50
 	move.w	#0xEB,d0	| 009B54
-	jsr	(sub_00BECA).l	| 009B58
+	jsr	(Sound_Queue).l	| 009B58
 	neg.l	0x38(a4)	| 009B5E
 	jsr	(sub_009F72,pc)	| 009B62
 	nop	| 009B66
@@ -8846,10 +8960,10 @@ loc_009B46:
 loc_009B70:
 	moveq	#0x0,d6	| 009B70
 	moveq	#0x8,d7	| 009B72
-	jsr	(sub_00A6A8).l	| 009B74
+	jsr	(Collision_WithGround).l	| 009B74
 	bcc.w	loc_009B9A	| 009B7A
 	move.w	#0xEB,d0	| 009B7E
-	jsr	(sub_00BECA).l	| 009B82
+	jsr	(Sound_Queue).l	| 009B82
 	neg.l	0x3C(a4)	| 009B88
 	jsr	(sub_009F8C,pc)	| 009B8C
 	nop	| 009B90
@@ -8858,10 +8972,10 @@ loc_009B70:
 loc_009B9A:
 	moveq	#0x0,d6	| 009B9A
 	moveq	#-0x8,d7	| 009B9C
-	jsr	(sub_00A6A8).l	| 009B9E
+	jsr	(Collision_WithGround).l	| 009B9E
 	bcc.w	loc_009BC2	| 009BA4
 	move.w	#0xEB,d0	| 009BA8
-	jsr	(sub_00BECA).l	| 009BAC
+	jsr	(Sound_Queue).l	| 009BAC
 	neg.l	0x3C(a4)	| 009BB2
 	jsr	(sub_009FA6,pc)	| 009BB6
 	nop	| 009BBA
@@ -8871,11 +8985,11 @@ loc_009BC2:
 loc_009BC4:
 	move.w	#0x10,0x54(a4)	| 009BC4
 	move.l	#0x9BD0,(a4)	| 009BCA
-	jsr	(sub_00A492).l	| 009BD0
-	jsr	(sub_00A950).l	| 009BD6
-	jsr	(sub_00A95A).l	| 009BDC
-	jsr	(sub_0094EA,pc)	| 009BE2
-	jsr	(sub_00A00E,pc)	| 009BE6
+	jsr	(Object_ScrollLayer1).l	| 009BD0
+	jsr	(Object_MoveX).l	| 009BD6
+	jsr	(Object_MoveY).l	| 009BDC
+	jsr	(Unit_Draw,pc)	| 009BE2
+	jsr	(Unit_CheckReturn,pc)	| 009BE6
 	nop	| 009BEA
 	tst.w	0x20(a4)	| 009BEC
 	beq.w	loc_009BFC	| 009BF0
@@ -8891,21 +9005,21 @@ loc_009C04:
 	rts	| 009C12
 loc_009C14:
 	movea.l	0x28(a4),a0	| 009C14
-	jsr	(sub_00A646).l	| 009C18
+	jsr	(Collision_BoxOverlap).l	| 009C18
 	bcc.w	loc_009C3A	| 009C1E
 	move.l	0x28(a4),d0	| 009C22
 	cmp.l	a0,d0	| 009C26
 	bne.w	loc_009C3A	| 009C28
 	move.w	#0x0,0x40(a4)	| 009C2C
-	move.l	#loc_0094BE,(a4)	| 009C32
+	move.l	#Unit_Update,(a4)	| 009C32
 	rts	| 009C38
 loc_009C3A:
 	moveq	#0x8,d6	| 009C3A
 	moveq	#0x0,d7	| 009C3C
-	jsr	(sub_00A6A8).l	| 009C3E
+	jsr	(Collision_WithGround).l	| 009C3E
 	bcc.w	loc_009C5E	| 009C44
 	move.w	#0xEB,d0	| 009C48
-	jsr	(sub_00BECA).l	| 009C4C
+	jsr	(Sound_Queue).l	| 009C4C
 	neg.l	0x38(a4)	| 009C52
 	jsr	(sub_009F58,pc)	| 009C56
 	nop	| 009C5A
@@ -8913,10 +9027,10 @@ loc_009C3A:
 loc_009C5E:
 	moveq	#-0x8,d6	| 009C5E
 	moveq	#0x0,d7	| 009C60
-	jsr	(sub_00A6A8).l	| 009C62
+	jsr	(Collision_WithGround).l	| 009C62
 	bcc.w	loc_009C82	| 009C68
 	move.w	#0xEB,d0	| 009C6C
-	jsr	(sub_00BECA).l	| 009C70
+	jsr	(Sound_Queue).l	| 009C70
 	neg.l	0x38(a4)	| 009C76
 	jsr	(sub_009F72,pc)	| 009C7A
 	nop	| 009C7E
@@ -8924,10 +9038,10 @@ loc_009C5E:
 loc_009C82:
 	moveq	#0x0,d6	| 009C82
 	moveq	#0x8,d7	| 009C84
-	jsr	(sub_00A6A8).l	| 009C86
+	jsr	(Collision_WithGround).l	| 009C86
 	bcc.w	loc_009CA6	| 009C8C
 	move.w	#0xEB,d0	| 009C90
-	jsr	(sub_00BECA).l	| 009C94
+	jsr	(Sound_Queue).l	| 009C94
 	neg.l	0x3C(a4)	| 009C9A
 	jsr	(sub_009F8C,pc)	| 009C9E
 	nop	| 009CA2
@@ -8935,10 +9049,10 @@ loc_009C82:
 loc_009CA6:
 	moveq	#0x0,d6	| 009CA6
 	moveq	#-0x8,d7	| 009CA8
-	jsr	(sub_00A6A8).l	| 009CAA
+	jsr	(Collision_WithGround).l	| 009CAA
 	bcc.w	loc_009CC8	| 009CB0
 	move.w	#0xEB,d0	| 009CB4
-	jsr	(sub_00BECA).l	| 009CB8
+	jsr	(Sound_Queue).l	| 009CB8
 	neg.l	0x3C(a4)	| 009CBE
 	jsr	(sub_009FA6,pc)	| 009CC2
 	nop	| 009CC6
@@ -8946,11 +9060,11 @@ loc_009CC8:
 	rts	| 009CC8
 loc_009CCA:
 	movea.l	0x28(a4),a0	| 009CCA
-	jsr	(sub_00A150).l	| 009CCE
+	jsr	(Direction32_To).l	| 009CCE
 	move.w	d0,0x46(a4)	| 009CD4
 	move.l	#0x9CDE,(a4)	| 009CD8
 	movea.l	0x28(a4),a0	| 009CDE
-	jsr	(sub_00A150).l	| 009CE2
+	jsr	(Direction32_To).l	| 009CE2
 	asl.w	#0x1,d0	| 009CE8
 	move.w	0x46(a4),d1	| 009CEA
 	asl.w	#0x6,d1	| 009CEE
@@ -8967,52 +9081,52 @@ loc_009CCA:
 	movea.l	d0,a0	| 009D16
 	move.l	(a0)+,0x38(a4)	| 009D18
 	move.l	(a0)+,0x3C(a4)	| 009D1C
-	jsr	(sub_00A950).l	| 009D20
-	jsr	(sub_00A95A).l	| 009D26
-	jsr	(sub_0094EA,pc)	| 009D2C
+	jsr	(Object_MoveX).l	| 009D20
+	jsr	(Object_MoveY).l	| 009D26
+	jsr	(Unit_Draw,pc)	| 009D2C
 	movea.l	0x28(a4),a0	| 009D30
-	jsr	(sub_00A646).l	| 009D34
+	jsr	(Collision_BoxOverlap).l	| 009D34
 	bcc.w	loc_009D54	| 009D3A
 	move.l	0x28(a4),d0	| 009D3E
 	cmp.l	a0,d0	| 009D42
 	bne.w	loc_009D54	| 009D44
 	move.w	#0x0,0x40(a4)	| 009D48
-	move.l	#loc_0094BE,(a4)	| 009D4E
+	move.l	#Unit_Update,(a4)	| 009D4E
 loc_009D54:
 	rts	| 009D54
 loc_009D56:
-	jsr	(sub_009FF4,pc)	| 009D56
+	jsr	(Unit_SetVelocity,pc)	| 009D56
 	nop	| 009D5A
 	move.l	#0x9D62,(a4)	| 009D5C
-	jsr	(sub_00A950).l	| 009D62
-	jsr	(sub_00A95A).l	| 009D68
+	jsr	(Object_MoveX).l	| 009D62
+	jsr	(Object_MoveY).l	| 009D68
 	moveq	#0x0,d6	| 009D6E
 	moveq	#-0x8,d7	| 009D70
-	jsr	(sub_00A6A8).l	| 009D72
+	jsr	(Collision_WithGround).l	| 009D72
 	bcs.w	loc_009D8A	| 009D78
 	moveq	#0x0,d6	| 009D7C
 	moveq	#0x8,d7	| 009D7E
-	jsr	(sub_00A6A8).l	| 009D80
+	jsr	(Collision_WithGround).l	| 009D80
 	bcc.w	loc_009DA8	| 009D86
 loc_009D8A:
 	move.l	#loc_009DE6,(a4)	| 009D8A
-	jsr	(sub_00A492).l	| 009D90
+	jsr	(Object_ScrollLayer1).l	| 009D90
 	move.w	#0x1,0x52(a4)	| 009D96
 	move.w	#0x0,0x42(a4)	| 009D9C
 	jsr	(sub_009FC0,pc)	| 009DA2
 	nop	| 009DA6
 loc_009DA8:
-	jsr	(sub_0094EA,pc)	| 009DA8
-	jsr	(sub_00A00E,pc)	| 009DAC
+	jsr	(Unit_Draw,pc)	| 009DA8
+	jsr	(Unit_CheckReturn,pc)	| 009DAC
 	nop	| 009DB0
 	movea.l	0x28(a4),a0	| 009DB2
-	jsr	(sub_00A646).l	| 009DB6
+	jsr	(Collision_BoxOverlap).l	| 009DB6
 	bcc.w	loc_009DD6	| 009DBC
 	move.l	0x28(a4),d0	| 009DC0
 	cmp.l	a0,d0	| 009DC4
 	bne.w	loc_009DD6	| 009DC6
 	move.w	#0x0,0x40(a4)	| 009DCA
-	move.l	#loc_0094BE,(a4)	| 009DD0
+	move.l	#Unit_Update,(a4)	| 009DD0
 loc_009DD6:
 	tst.w	0x20(a4)	| 009DD6
 	bne.w	loc_009DE4	| 009DDA
@@ -9020,11 +9134,11 @@ loc_009DD6:
 loc_009DE4:
 	rts	| 009DE4
 loc_009DE6:
-	jsr	(sub_00A492).l	| 009DE6
-	jsr	(sub_009FF4,pc)	| 009DEC
+	jsr	(Object_ScrollLayer1).l	| 009DE6
+	jsr	(Unit_SetVelocity,pc)	| 009DEC
 	nop	| 009DF0
-	jsr	(sub_00A950).l	| 009DF2
-	jsr	(sub_00A95A).l	| 009DF8
+	jsr	(Object_MoveX).l	| 009DF2
+	jsr	(Object_MoveY).l	| 009DF8
 	subq.w	#0x1,0x50(a4)	| 009DFE
 	bne.w	loc_009E0C	| 009E02
 	move.l	#loc_009CCA,(a4)	| 009E06
@@ -9039,23 +9153,23 @@ loc_009E28:
 	adda.w	d0,a1	| 009E28
 	move.w	(a1)+,d6	| 009E2A
 	move.w	(a1)+,d7	| 009E2C
-	jsr	(sub_00A6A8).l	| 009E2E
+	jsr	(Collision_WithGround).l	| 009E2E
 	move.w	sr,d5	| 009E34
 	andi.l	#0x1,d5	| 009E36
 	move.w	(a1)+,d6	| 009E3C
 	move.w	(a1)+,d7	| 009E3E
-	jsr	(sub_00A6A8).l	| 009E40
+	jsr	(Collision_WithGround).l	| 009E40
 	move.w	sr,d6	| 009E46
 	andi.l	#0x1,d6	| 009E48
 	or.w	d6,d5	| 009E4E
 	beq.w	loc_009EFA	| 009E50
 	move.w	(a1)+,d6	| 009E54
 	move.w	(a1)+,d7	| 009E56
-	jsr	(sub_00A6A8).l	| 009E58
+	jsr	(Collision_WithGround).l	| 009E58
 	bcc.w	loc_009F1A	| 009E5E
 	move.w	(a1)+,d6	| 009E62
 	move.w	(a1)+,d7	| 009E64
-	jsr	(sub_00A6A8).l	| 009E66
+	jsr	(Collision_WithGround).l	| 009E66
 	bcc.w	loc_009ECE	| 009E6C
 	jsr	(sub_009FC0,pc)	| 009E70
 	nop	| 009E74
@@ -9066,17 +9180,17 @@ loc_009E28:
 loc_009E86:
 	sub.w	d0,0x42(a4)	| 009E86
 	andi.w	#0x1FF,0x42(a4)	| 009E8A
-	jsr	(sub_0094EA,pc)	| 009E90
-	jsr	(sub_00A00E,pc)	| 009E94
+	jsr	(Unit_Draw,pc)	| 009E90
+	jsr	(Unit_CheckReturn,pc)	| 009E94
 	nop	| 009E98
 	movea.l	0x28(a4),a0	| 009E9A
-	jsr	(sub_00A646).l	| 009E9E
+	jsr	(Collision_BoxOverlap).l	| 009E9E
 	bcc.w	loc_009EBE	| 009EA4
 	move.l	0x28(a4),d0	| 009EA8
 	cmp.l	a0,d0	| 009EAC
 	bne.w	loc_009EBE	| 009EAE
 	move.w	#0x0,0x40(a4)	| 009EB2
-	move.l	#loc_0094BE,(a4)	| 009EB8
+	move.l	#Unit_Update,(a4)	| 009EB8
 loc_009EBE:
 	tst.w	0x20(a4)	| 009EBE
 	bne.w	loc_009ECC	| 009EC2
@@ -9093,8 +9207,8 @@ loc_009ECE:
 loc_009EE4:
 	add.w	d0,0x42(a4)	| 009EE4
 	andi.w	#0x1FF,0x42(a4)	| 009EE8
-	jsr	(sub_0094EA,pc)	| 009EEE
-	jsr	(sub_00A00E,pc)	| 009EF2
+	jsr	(Unit_Draw,pc)	| 009EEE
+	jsr	(Unit_CheckReturn,pc)	| 009EF2
 	nop	| 009EF6
 	rts	| 009EF8
 loc_009EFA:
@@ -9108,17 +9222,17 @@ loc_009F10:
 	sub.w	d0,0x42(a4)	| 009F10
 	andi.w	#0x1FF,0x42(a4)	| 009F14
 loc_009F1A:
-	jsr	(sub_0094EA,pc)	| 009F1A
-	jsr	(sub_00A00E,pc)	| 009F1E
+	jsr	(Unit_Draw,pc)	| 009F1A
+	jsr	(Unit_CheckReturn,pc)	| 009F1E
 	nop	| 009F22
 	movea.l	0x28(a4),a0	| 009F24
-	jsr	(sub_00A646).l	| 009F28
+	jsr	(Collision_BoxOverlap).l	| 009F28
 	bcc.w	loc_009F48	| 009F2E
 	move.l	0x28(a4),d0	| 009F32
 	cmp.l	a0,d0	| 009F36
 	bne.w	loc_009F48	| 009F38
 	move.w	#0x0,0x40(a4)	| 009F3C
-	move.l	#loc_0094BE,(a4)	| 009F42
+	move.l	#Unit_Update,(a4)	| 009F42
 loc_009F48:
 	tst.w	0x20(a4)	| 009F48
 	bne.w	loc_009F56	| 009F4C
@@ -9126,7 +9240,7 @@ loc_009F48:
 loc_009F56:
 	rts	| 009F56
 sub_009F58:
-	move.w	(ram_105394).l,d0	| 009F58
+	move.w	(Scroll1_X).l,d0	| 009F58
 	neg.w	d0	| 009F5E
 	move.w	0x10(a4),d1	| 009F60
 	add.w	d6,d1	| 009F64
@@ -9135,7 +9249,7 @@ sub_009F58:
 	add.w	d0,0x10(a4)	| 009F6C
 	rts	| 009F70
 sub_009F72:
-	move.w	(ram_105394).l,d0	| 009F72
+	move.w	(Scroll1_X).l,d0	| 009F72
 	neg.w	d0	| 009F78
 	move.w	0x10(a4),d1	| 009F7A
 	add.w	d6,d1	| 009F7E
@@ -9144,7 +9258,7 @@ sub_009F72:
 	add.w	d0,0x10(a4)	| 009F86
 	rts	| 009F8A
 sub_009F8C:
-	move.w	(ram_10539C).l,d0	| 009F8C
+	move.w	(Scroll1_Y).l,d0	| 009F8C
 	neg.w	d0	| 009F92
 	move.w	0x14(a4),d1	| 009F94
 	add.w	d7,d1	| 009F98
@@ -9153,7 +9267,7 @@ sub_009F8C:
 	add.w	d0,0x14(a4)	| 009FA0
 	rts	| 009FA4
 sub_009FA6:
-	move.w	(ram_10539C).l,d0	| 009FA6
+	move.w	(Scroll1_Y).l,d0	| 009FA6
 	neg.w	d0	| 009FAC
 	move.w	0x14(a4),d1	| 009FAE
 	add.w	d7,d1	| 009FB2
@@ -9177,7 +9291,8 @@ tbl_009FE4:
 	dc.b	0x00,0x08
 tbl_009FE6:
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x07,0xFF,0xF8,0x00,0x00,0x00,0x00,0xFF,0xF7
-sub_009FF4:
+| Unit_SetVelocity [C] speed of the launched unit from its direction
+Unit_SetVelocity:
 	moveq	#0x0,d0	| 009FF4
 	move.w	0x42(a4),d0	| 009FF6
 	lsl.w	#0x2,d0	| 009FFA
@@ -9186,16 +9301,17 @@ sub_009FF4:
 	move.l	(a0)+,0x38(a4)	| 00A004
 	move.l	(a0)+,0x3C(a4)	| 00A008
 	rts	| 00A00C
-sub_00A00E:
-	jsr	(sub_00A44E).l	| 00A00E
+| Unit_CheckReturn [I] launched unit out of the screen: starts its return
+Unit_CheckReturn:
+	jsr	(Object_CheckOffscreen).l	| 00A00E
 	bcc.w	loc_00A04E	| 00A014
 	addq.w	#0x4,a7	| 00A018
 	move.w	#0x1E,0x50(a4)	| 00A01A
 	move.w	#0x3F,d6	| 00A020
-	movea.l	#ram_107DFE,a2	| 00A024
-	cmpi.l	#ram_104204,0x28(a4)	| 00A02A
+	movea.l	#Unit1_Trail,a2	| 00A024
+	cmpi.l	#Player1_Object,0x28(a4)	| 00A02A
 	beq.w	loc_00A03C	| 00A032
-	movea.l	#ram_107EFE,a2	| 00A036
+	movea.l	#Unit2_Trail,a2	| 00A036
 loc_00A03C:
 	move.w	0x10(a4),(a2)+	| 00A03C
 	move.w	0x14(a4),(a2)+	| 00A040
@@ -9209,7 +9325,8 @@ loc_00A050:
 	move.l	#loc_009CCA,(a4)	| 00A058
 loc_00A05E:
 	rts	| 00A05E
-sub_00A060:
+| Unit_CheckLaunch [C] launch of the unit when the gauge was charged
+Unit_CheckLaunch:
 	movea.l	0x28(a4),a0	| 00A060
 	btst.b	#0x3,0x26(a0)	| 00A064
 	beq.w	loc_00A124	| 00A06A
@@ -9230,7 +9347,7 @@ loc_00A0B2:
 	move.w	#0xD8,d0	| 00A0B8
 	move.w	#0xD9,d1	| 00A0BC
 	move.w	#0xDA,d2	| 00A0C0
-	jsr	(sub_0363A2).l	| 00A0C4
+	jsr	(Sound_QueueByX).l	| 00A0C4
 	move.w	#0x100,0x50(a4)	| 00A0CA
 	move.l	#loc_00997C,(a4)	| 00A0D0
 	btst.b	#0x0,0x26(a0)	| 00A0D6
@@ -9243,17 +9360,17 @@ loc_00A0F6:
 	move.l	#loc_009D56,(a4)	| 00A0F6
 loc_00A0FC:
 	move.w	#0x3F,d6	| 00A0FC
-	movea.l	#ram_107DFE,a0	| 00A100
-	cmpi.l	#ram_104204,0x28(a4)	| 00A106
+	movea.l	#Unit1_Trail,a0	| 00A100
+	cmpi.l	#Player1_Object,0x28(a4)	| 00A106
 	beq.w	loc_00A118	| 00A10E
-	movea.l	#ram_107EFE,a0	| 00A112
+	movea.l	#Unit2_Trail,a0	| 00A112
 loc_00A118:
 	move.w	0x10(a4),(a0)+	| 00A118
 	move.w	0x14(a4),(a0)+	| 00A11C
 	dbra	d6,loc_00A118	| 00A120
 loc_00A124:
 	rts	| 00A124
-	jsr	(sub_00A196,pc)	| 00A126
+	jsr	(Direction256_To,pc)	| 00A126
 	nop	| 00A12A
 	addi.b	#0x10,d1	| 00A12C
 	lsr.b	#0x5,d1	| 00A130
@@ -9261,7 +9378,7 @@ loc_00A124:
 	move.w	d1,d0	| 00A136
 	rts	| 00A138
 	nop	| 00A13A
-	jsr	(sub_00A196,pc)	| 00A13C
+	jsr	(Direction256_To,pc)	| 00A13C
 	nop	| 00A140
 	addq.b	#0x8,d1	| 00A142
 	lsr.b	#0x4,d1	| 00A144
@@ -9269,8 +9386,9 @@ loc_00A124:
 	move.w	d1,d0	| 00A14A
 	rts	| 00A14C
 	nop	| 00A14E
-sub_00A150:
-	jsr	(sub_00A196,pc)	| 00A150
+| Direction32_To [C] direction of a0 from a4, 32 steps
+Direction32_To:
+	jsr	(Direction256_To,pc)	| 00A150
 	nop	| 00A154
 	addq.b	#0x4,d1	| 00A156
 	lsr.b	#0x3,d1	| 00A158
@@ -9278,7 +9396,7 @@ sub_00A150:
 	move.w	d1,d0	| 00A15E
 	rts	| 00A160
 	nop	| 00A162
-	jsr	(sub_00A196,pc)	| 00A164
+	jsr	(Direction256_To,pc)	| 00A164
 	nop	| 00A168
 	addq.b	#0x2,d1	| 00A16A
 	lsr.b	#0x2,d1	| 00A16C
@@ -9286,7 +9404,7 @@ sub_00A150:
 	move.w	d1,d0	| 00A172
 	rts	| 00A174
 	nop	| 00A176
-	jsr	(sub_00A196,pc)	| 00A178
+	jsr	(Direction256_To,pc)	| 00A178
 	nop	| 00A17C
 	addq.b	#0x1,d1	| 00A17E
 	lsr.b	#0x1,d1	| 00A180
@@ -9294,11 +9412,12 @@ sub_00A150:
 	move.w	d1,d0	| 00A186
 	rts	| 00A188
 	nop	| 00A18A
-	jsr	(sub_00A196,pc)	| 00A18C
+	jsr	(Direction256_To,pc)	| 00A18C
 	nop	| 00A190
 	rts	| 00A192
 	nop	| 00A194
-sub_00A196:
+| Direction256_To [C] direction of a0 from a4, 256 steps
+Direction256_To:
 	lea.l	(ScaleTableA).l,a1	| 00A196
 	clr.w	d7	| 00A19C
 	move.w	0x10(a0),d0	| 00A19E
@@ -9356,7 +9475,8 @@ loc_00A21E:
 	bra.w	loc_00A256	| 00A22C
 loc_00A230:
 	nop	| 00A230
-sub_00A232:
+| Distance_To [C] distance from a4 to a0
+Distance_To:
 	lea.l	(ScaleTableB).l,a1	| 00A232
 	clr.w	d7	| 00A238
 	move.w	0x10(a0),d0	| 00A23A
@@ -9423,7 +9543,8 @@ loc_00A2D8:
 	neg.l	d2	| 00A2E8
 loc_00A2EA:
 	rts	| 00A2EA
-sub_00A2EC:
+| Bcd_Add [C] adds d0 to the BCD long a1
+Bcd_Add:
 	andi.b	#0xEF,ccr	| 00A2EC
 	moveq	#0x0,d2	| 00A2F0
 	moveq	#0x0,d3	| 00A2F2
@@ -9437,7 +9558,8 @@ loc_00A2F8:
 	move.w	d3,sr	| 00A306
 	dbra	d1,loc_00A2F8	| 00A308
 	rts	| 00A30C
-sub_00A30E:
+| Bcd_Subtract [C] subtracts d0 from the BCD long a1
+Bcd_Subtract:
 	andi.b	#0xEF,ccr	| 00A30E
 	moveq	#0x0,d2	| 00A312
 	moveq	#0x0,d3	| 00A314
@@ -9451,38 +9573,41 @@ loc_00A31A:
 	move.w	d3,sr	| 00A328
 	dbra	d1,loc_00A31A	| 00A32A
 	rts	| 00A32E
-sub_00A330:
-	move.b	(ram_108029).l,d0	| 00A330
+| Player_FindNearest [C] a0 = nearest player in play
+Player_FindNearest:
+	move.b	(Players_Flags).l,d0	| 00A330
 	andi.b	#0x3,d0	| 00A336
 	cmpi.b	#0x3,d0	| 00A33A
 	beq.w	loc_00A35C	| 00A33E
-	movea.l	#ram_104284,a0	| 00A342
-	btst.b	#0x1,(ram_108029).l	| 00A348
+	movea.l	#Player2_Object,a0	| 00A342
+	btst.b	#0x1,(Players_Flags).l	| 00A348
 	bne.w	loc_00A39E	| 00A350
-	movea.l	#ram_104204,a0	| 00A354
+	movea.l	#Player1_Object,a0	| 00A354
 	rts	| 00A35A
 loc_00A35C:
-	movea.l	#ram_104284,a0	| 00A35C
-	btst.b	#0x0,(ram_108028-A5_BASE,a5)	| 00A362
+	movea.l	#Player2_Object,a0	| 00A35C
+	btst.b	#0x0,(Play_Flags-A5_BASE,a5)	| 00A362
 	bne.w	loc_00A39E	| 00A368
-	movea.l	#ram_104204,a0	| 00A36C
-	btst.b	#0x1,(ram_108028-A5_BASE,a5)	| 00A372
+	movea.l	#Player1_Object,a0	| 00A36C
+	btst.b	#0x1,(Play_Flags-A5_BASE,a5)	| 00A372
 	bne.w	loc_00A39E	| 00A378
-	movea.l	#ram_104204,a0	| 00A37C
-	jsr	(sub_00A232,pc)	| 00A382
+	movea.l	#Player1_Object,a0	| 00A37C
+	jsr	(Distance_To,pc)	| 00A382
 	move.w	d0,d2	| 00A386
-	movea.l	#ram_104284,a0	| 00A388
-	jsr	(sub_00A232,pc)	| 00A38E
+	movea.l	#Player2_Object,a0	| 00A388
+	jsr	(Distance_To,pc)	| 00A38E
 	cmp.w	d0,d2	| 00A392
 	bcc.w	loc_00A39E	| 00A394
-	movea.l	#ram_104204,a0	| 00A398
+	movea.l	#Player1_Object,a0	| 00A398
 loc_00A39E:
 	rts	| 00A39E
-sub_00A3A0:
-	jsr	(sub_00A330,pc)	| 00A3A0
-	jsr	(sub_00A150,pc)	| 00A3A4
+| Direction32_ToPlayer [C] direction of the nearest player, 32 steps
+Direction32_ToPlayer:
+	jsr	(Player_FindNearest,pc)	| 00A3A0
+	jsr	(Direction32_To,pc)	| 00A3A4
 	rts	| 00A3A8
-sub_00A3AA:
+| Text_DrawAt [C] text a0 at column d0, line d1, palette d5, end $FF
+Text_DrawAt:
 	subq.w	#0x1,d0	| 00A3AA
 	lsl.w	#0x5,d0	| 00A3AC
 	addi.w	#0x7002,d0	| 00A3AE
@@ -9498,7 +9623,8 @@ loc_00A3B4:
 	bra.b	loc_00A3B4	| 00A3D0
 loc_00A3D2:
 	rts	| 00A3D2
-sub_00A3D4:
+| Math_SinCos [C] d1 times the sine and the cosine of the angle d0
+Math_SinCos:
 	moveq	#0x0,d2	| 00A3D4
 	moveq	#0x0,d3	| 00A3D6
 	movea.l	#AbsSineTable,a0	| 00A3D8
@@ -9547,7 +9673,8 @@ loc_00A438:
 loc_00A44A:
 	mulu.w	d1,d3	| 00A44A
 	rts	| 00A44C
-sub_00A44E:
+| Object_CheckOffscreen [C] carry when the box of the object is out of the screen
+Object_CheckOffscreen:
 	movea.l	0x1C(a4),a0	| 00A44E
 	move.w	0x10(a4),d0	| 00A452
 	add.w	(a0)+,d0	| 00A456
@@ -9569,36 +9696,40 @@ sub_00A44E:
 loc_00A48C:
 	ori.b	#0x1,ccr	| 00A48C
 	rts	| 00A490
-sub_00A492:
-	move.w	(ram_105398-A5_BASE,a5),d0	| 00A492
+| Object_ScrollLayer1 [C] moves the object with the first scroll layer
+Object_ScrollLayer1:
+	move.w	(Scroll1_DeltaX-A5_BASE,a5),d0	| 00A492
 	add.w	d0,0x10(a4)	| 00A496
-	move.w	(ram_1053A0-A5_BASE,a5),d0	| 00A49A
+	move.w	(Scroll1_DeltaY-A5_BASE,a5),d0	| 00A49A
 	sub.w	d0,0x14(a4)	| 00A49E
 	rts	| 00A4A2
 sub_00A4A4:
-	move.w	(ram_1063A8-A5_BASE,a5),d0	| 00A4A4
+	move.w	(Scroll2_DeltaX-A5_BASE,a5),d0	| 00A4A4
 	add.w	d0,0x10(a4)	| 00A4A8
-	move.w	(ram_1063B0-A5_BASE,a5),d0	| 00A4AC
+	move.w	(Scroll2_DeltaY-A5_BASE,a5),d0	| 00A4AC
 	sub.w	d0,0x14(a4)	| 00A4B0
 	rts	| 00A4B4
-sub_00A4B6:
-	move.w	(ram_1073B8-A5_BASE,a5),d0	| 00A4B6
+| Object_ScrollLayer3 [C] moves the object with the third scroll layer
+Object_ScrollLayer3:
+	move.w	(Scroll3_DeltaX-A5_BASE,a5),d0	| 00A4B6
 	add.w	d0,0x10(a4)	| 00A4BA
-	move.w	(ram_1073C0-A5_BASE,a5),d0	| 00A4BE
+	move.w	(Scroll3_DeltaY-A5_BASE,a5),d0	| 00A4BE
 	sub.w	d0,0x14(a4)	| 00A4C2
 	rts	| 00A4C6
-sub_00A4C8:
+| Collision_WithUnits [C] the same against the units only (priority 1)
+Collision_WithUnits:
 	move.l	#0x100000,d7	| 00A4C8
 loc_00A4CE:
 	movea.l	d7,a0	| 00A4CE
 	cmpi.w	#0x1,0x8(a0)	| 00A4D0
 	bne.w	loc_00A576	| 00A4D6
-	jsr	(sub_00A646,pc)	| 00A4DA
+	jsr	(Collision_BoxOverlap,pc)	| 00A4DA
 	nop	| 00A4DE
-	bcs.w	loc_00A57C	| 00A4E0
+	bcs.w	Collision_Hit	| 00A4E0
 	move.w	0x4(a0),d7	| 00A4E4
 	bra.b	loc_00A4CE	| 00A4E8
-sub_00A4EA:
+| Collision_WithShots [C] box of the object against the objects of the players at the head of the list; carry when hit
+Collision_WithShots:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 00A4EA
 	bne.w	loc_00A576	| 00A4F0
 	move.l	#0x100000,d7	| 00A4F4
@@ -9628,16 +9759,17 @@ loc_00A4FA:
 loc_00A55E:
 	tst.w	0x20(a0)	| 00A55E
 	beq.w	loc_00A570	| 00A562
-	jsr	(sub_00A646,pc)	| 00A566
+	jsr	(Collision_BoxOverlap,pc)	| 00A566
 	nop	| 00A56A
-	bcs.w	loc_00A57C	| 00A56C
+	bcs.w	Collision_Hit	| 00A56C
 loc_00A570:
 	move.w	0x4(a0),d7	| 00A570
 	bra.b	loc_00A4FA	| 00A574
 loc_00A576:
 	andi.b	#0xFE,ccr	| 00A576
 	rts	| 00A57A
-loc_00A57C:
+| Collision_Hit [C] takes the damage of each side from the strength of the other, keeps the owner for the score
+Collision_Hit:
 	move.w	0x20(a4),d0	| 00A57C
 	move.w	0x22(a4),d1	| 00A580
 	move.w	0x20(a0),d2	| 00A584
@@ -9655,41 +9787,43 @@ loc_00A59A:
 	bcc.w	loc_00A5BE	| 00A5B4
 	move.w	#0x0,0x20(a4)	| 00A5B8
 loc_00A5BE:
-	move.l	0x28(a0),(ram_107DD6-A5_BASE,a5)	| 00A5BE
+	move.l	0x28(a0),(Score_Owner-A5_BASE,a5)	| 00A5BE
 	ori.b	#0x1,ccr	| 00A5C4
 	rts	| 00A5C8
-sub_00A5CA:
-	btst.b	#0x0,(ram_108029-A5_BASE,a5)	| 00A5CA
+| Collision_WithPlayers [C] box of the object against the players in play; carry when hit
+Collision_WithPlayers:
+	btst.b	#0x0,(Players_Flags-A5_BASE,a5)	| 00A5CA
 	beq.w	loc_00A60A	| 00A5D0
-	btst.b	#0x4,(ram_108028-A5_BASE,a5)	| 00A5D4
+	btst.b	#0x4,(Play_Flags-A5_BASE,a5)	| 00A5D4
 	bne.w	loc_00A640	| 00A5DA
-	btst.b	#0x0,(ram_108028-A5_BASE,a5)	| 00A5DE
+	btst.b	#0x0,(Play_Flags-A5_BASE,a5)	| 00A5DE
 	bne.w	loc_00A60A	| 00A5E4
-	btst.b	#0x2,(ram_10802C-A5_BASE,a5)	| 00A5E8
+	btst.b	#0x2,(Players_StageEndFlags-A5_BASE,a5)	| 00A5E8
 	bne.w	loc_00A60A	| 00A5EE
-	movea.l	#ram_104204,a0	| 00A5F2
+	movea.l	#Player1_Object,a0	| 00A5F2
 	tst.w	0x24(a0)	| 00A5F8
 	bne.w	loc_00A60A	| 00A5FC
-	jsr	(sub_00A646,pc)	| 00A600
+	jsr	(Collision_BoxOverlap,pc)	| 00A600
 	nop	| 00A604
-	bcs.w	loc_00A57C	| 00A606
+	bcs.w	Collision_Hit	| 00A606
 loc_00A60A:
-	btst.b	#0x1,(ram_108029-A5_BASE,a5)	| 00A60A
+	btst.b	#0x1,(Players_Flags-A5_BASE,a5)	| 00A60A
 	beq.w	loc_00A640	| 00A610
-	btst.b	#0x1,(ram_108028-A5_BASE,a5)	| 00A614
+	btst.b	#0x1,(Play_Flags-A5_BASE,a5)	| 00A614
 	bne.w	loc_00A640	| 00A61A
-	btst.b	#0x3,(ram_10802C-A5_BASE,a5)	| 00A61E
+	btst.b	#0x3,(Players_StageEndFlags-A5_BASE,a5)	| 00A61E
 	bne.w	loc_00A640	| 00A624
-	movea.l	#ram_104284,a0	| 00A628
+	movea.l	#Player2_Object,a0	| 00A628
 	tst.w	0x24(a0)	| 00A62E
 	bne.w	loc_00A640	| 00A632
-	jsr	(sub_00A646,pc)	| 00A636
+	jsr	(Collision_BoxOverlap,pc)	| 00A636
 	nop	| 00A63A
-	bcs.w	loc_00A57C	| 00A63C
+	bcs.w	Collision_Hit	| 00A63C
 loc_00A640:
 	andi.b	#0xFE,ccr	| 00A640
 	rts	| 00A644
-sub_00A646:
+| Collision_BoxOverlap [C] carry when the boxes of a4 and a0 overlap
+Collision_BoxOverlap:
 	movea.l	0x1C(a4),a1	| 00A646
 	movea.l	0x1C(a0),a2	| 00A64A
 	moveq	#0x0,d0	| 00A64E
@@ -9718,18 +9852,19 @@ sub_00A646:
 loc_00A6A2:
 	andi.b	#0xFE,ccr	| 00A6A2
 	rts	| 00A6A6
-sub_00A6A8:
+| Collision_WithGround [C] carry when the tile of the first layer at the object plus d6, d7 is solid
+Collision_WithGround:
 	moveq	#0x0,d0	| 00A6A8
 	moveq	#0x0,d1	| 00A6AA
-	move.w	(ram_105394-A5_BASE,a5),d0	| 00A6AC
-	move.w	(ram_10539C-A5_BASE,a5),d1	| 00A6B0
-	move.l	#ram_104394,d4	| 00A6B4
+	move.w	(Scroll1_X-A5_BASE,a5),d0	| 00A6AC
+	move.w	(Scroll1_Y-A5_BASE,a5),d1	| 00A6B0
+	move.l	#Scroll1_Map,d4	| 00A6B4
 	bra.w	loc_00A6D0	| 00A6BA
 	moveq	#0x0,d0	| 00A6BE
 	moveq	#0x0,d1	| 00A6C0
-	move.w	(ram_1063A4-A5_BASE,a5),d0	| 00A6C2
-	move.w	(ram_1063AC-A5_BASE,a5),d1	| 00A6C6
-	move.l	#ram_1053A4,d4	| 00A6CA
+	move.w	(Scroll2_X-A5_BASE,a5),d0	| 00A6C2
+	move.w	(Scroll2_Y-A5_BASE,a5),d1	| 00A6C6
+	move.l	#Scroll2_Map,d4	| 00A6CA
 loc_00A6D0:
 	moveq	#0x0,d2	| 00A6D0
 	moveq	#0x0,d3	| 00A6D2
@@ -9757,25 +9892,27 @@ loc_00A6D0:
 loc_00A716:
 	andi.b	#0xFE,ccr	| 00A716
 	rts	| 00A71A
-sub_00A71C:
+| Random_Next [C] next byte of the random table
+Random_Next:
 	moveq	#0x0,d0	| 00A71C
-	move.w	(ram_107DDA-A5_BASE,a5),d0	| 00A71E
+	move.w	(Random_Index-A5_BASE,a5),d0	| 00A71E
 	andi.w	#0xFF,d0	| 00A722
 	addi.l	#RandomTable,d0	| 00A726
 	movea.l	d0,a0	| 00A72C
 	moveq	#0x0,d0	| 00A72E
 	move.b	(a0),d0	| 00A730
-	addq.w	#0x1,(ram_107DDA-A5_BASE,a5)	| 00A732
+	addq.w	#0x1,(Random_Index-A5_BASE,a5)	| 00A732
 	rts	| 00A736
-sub_00A738:
-	movea.l	#ram_108018,a1	| 00A738
+| Score_Add [C] d0 = BCD points for the last player who hit; high score and extra lives
+Score_Add:
+	movea.l	#Player1_Score,a1	| 00A738
 	moveq	#0x0,d7	| 00A73E
-	cmpi.l	#ram_104204,(ram_107DD6-A5_BASE,a5)	| 00A740
+	cmpi.l	#Player1_Object,(Score_Owner-A5_BASE,a5)	| 00A740
 	beq.w	loc_00A760	| 00A748
-	cmpi.l	#ram_104284,(ram_107DD6-A5_BASE,a5)	| 00A74C
+	cmpi.l	#Player2_Object,(Score_Owner-A5_BASE,a5)	| 00A74C
 	bne.w	loc_00A882	| 00A754
 	moveq	#0x1,d7	| 00A758
-	movea.l	#ram_10801C,a1	| 00A75A
+	movea.l	#Player2_Score,a1	| 00A75A
 loc_00A760:
 	move.l	(a1),d4	| 00A760
 	andi.b	#0xEF,ccr	| 00A762
@@ -9790,27 +9927,27 @@ loc_00A76E:
 	lsr.l	#0x8,d0	| 00A77A
 	move.w	d3,sr	| 00A77C
 	dbra	d1,loc_00A76E	| 00A77E
-	move.l	(ram_108018).l,d0	| 00A782
-	cmp.l	(ram_108092-A5_BASE,a5),d0	| 00A788
+	move.l	(Player1_Score).l,d0	| 00A782
+	cmp.l	(HiScore_Best-A5_BASE,a5),d0	| 00A788
 	bcs.w	loc_00A794	| 00A78C
-	move.l	d0,(ram_108092-A5_BASE,a5)	| 00A790
+	move.l	d0,(HiScore_Best-A5_BASE,a5)	| 00A790
 loc_00A794:
-	move.l	(ram_10801C).l,d0	| 00A794
-	cmp.l	(ram_108092-A5_BASE,a5),d0	| 00A79A
+	move.l	(Player2_Score).l,d0	| 00A794
+	cmp.l	(HiScore_Best-A5_BASE,a5),d0	| 00A79A
 	bcs.w	loc_00A7A6	| 00A79E
-	move.l	d0,(ram_108092-A5_BASE,a5)	| 00A7A2
+	move.l	d0,(HiScore_Best-A5_BASE,a5)	| 00A7A2
 loc_00A7A6:
-	movea.l	#ram_108018,a1	| 00A7A6
-	cmpi.l	#ram_104204,(ram_107DD6-A5_BASE,a5)	| 00A7AC
+	movea.l	#Player1_Score,a1	| 00A7A6
+	cmpi.l	#Player1_Object,(Score_Owner-A5_BASE,a5)	| 00A7AC
 	beq.w	loc_00A7BE	| 00A7B4
-	movea.l	#ram_10801C,a1	| 00A7B8
+	movea.l	#Player2_Score,a1	| 00A7B8
 loc_00A7BE:
 	move.l	(a1),d0	| 00A7BE
 	lsr.l	#0x8,d0	| 00A7C0
 	lsr.l	#0x8,d4	| 00A7C2
-	tst.b	(ram_10FD8A).l	| 00A7C4
+	tst.b	(SoftDip_Bonus).l	| 00A7C4
 	beq.w	loc_00A882	| 00A7CA
-	move.b	(ram_10FD8B).l,d1	| 00A7CE
+	move.b	(SoftDip_BonusRate).l,d1	| 00A7CE
 	andi.l	#0x3,d1	| 00A7D4
 	lsl.w	#0x4,d1	| 00A7DA
 	movea.l	#0xA884,a0	| 00A7DC
@@ -9820,21 +9957,21 @@ loc_00A7BE:
 	bhi.w	loc_00A850	| 00A7EC
 	cmp.l	d4,d6	| 00A7F0
 	bhi.w	loc_00A864	| 00A7F2
-	cmpi.b	#0x2,(ram_10FD8A).l	| 00A7F6
+	cmpi.b	#0x2,(SoftDip_Bonus).l	| 00A7F6
 	beq.w	loc_00A882	| 00A7FE
 	movea.l	#0xA884,a0	| 00A802
 	move.l	0x8(a0,d1.w),d6	| 00A808
 	move.l	d6,d2	| 00A80C
-	jsr	(sub_0366D0).l	| 00A80E
+	jsr	(Bcd_ToBinary).l	| 00A80E
 	move.l	d1,d6	| 00A814
 	move.l	d5,d2	| 00A816
-	jsr	(sub_0366D0).l	| 00A818
+	jsr	(Bcd_ToBinary).l	| 00A818
 	move.l	d1,d5	| 00A81E
 	move.l	d4,d2	| 00A820
-	jsr	(sub_0366D0).l	| 00A822
+	jsr	(Bcd_ToBinary).l	| 00A822
 	move.l	d1,d4	| 00A828
 	move.l	d0,d2	| 00A82A
-	jsr	(sub_0366D0).l	| 00A82C
+	jsr	(Bcd_ToBinary).l	| 00A82C
 	move.l	d1,d0	| 00A832
 	sub.l	d5,d4	| 00A834
 	sub.l	d5,d0	| 00A836
@@ -9842,31 +9979,31 @@ loc_00A7BE:
 	divu.w	d6,d0	| 00A83A
 	cmp.w	d0,d4	| 00A83C
 	beq.w	loc_00A882	| 00A83E
-	movea.l	#ram_108030,a0	| 00A842
+	movea.l	#Player1_Lives,a0	| 00A842
 	addq.b	#0x1,(a0,d7.w)	| 00A848
 	bra.w	loc_00A878	| 00A84C
 loc_00A850:
 	cmp.l	d0,d5	| 00A850
 	bhi.w	loc_00A882	| 00A852
-	movea.l	#ram_108030,a0	| 00A856
+	movea.l	#Player1_Lives,a0	| 00A856
 	addq.b	#0x1,(a0,d7.w)	| 00A85C
 	bra.w	loc_00A878	| 00A860
 loc_00A864:
 	cmp.l	d0,d6	| 00A864
 	bhi.w	loc_00A882	| 00A866
-	movea.l	#ram_108030,a0	| 00A86A
+	movea.l	#Player1_Lives,a0	| 00A86A
 	addq.b	#0x1,(a0,d7.w)	| 00A870
 	bra.w	loc_00A878	| 00A874
 loc_00A878:
 	move.w	#0x69,d0	| 00A878
-	jsr	(sub_00BECA).l	| 00A87C
+	jsr	(Sound_Queue).l	| 00A87C
 loc_00A882:
 	rts	| 00A882
 	dc.b	0x00,0x00,0x05,0x00,0x00,0x00,0x11,0x00,0x00,0x00,0x06,0x00,0xFF,0xFF,0xFF,0xFF
 	dc.b	0x00,0x00,0x06,0x00,0x00,0x00,0x13,0x00
-	dc.l	sub_000700
+	dc.l	Scroll_InitSprites
 	dc.b	0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x08,0x00,0x00,0x00,0x15,0x00
-	dc.l	sub_000700
+	dc.l	Scroll_InitSprites
 	dc.b	0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x10,0x00,0x00,0x00,0x19,0x00,0x00,0x00,0x09,0x00
 	dc.b	0xFF,0xFF,0xFF,0xFF,0x70,0x00,0x76,0x00,0x7A,0x03,0x38,0x3C,0x20,0x30,0x32,0x3C
 	dc.b	0x00,0x03,0x33,0xC2,0x00,0x3C,0x00,0x00,0x10,0x30,0x50,0x00,0xE8,0x08,0x80,0x44
@@ -9876,23 +10013,27 @@ loc_00A882:
 	dc.b	0x4A,0x43,0x66,0x00,0x00,0x18,0x36,0x3C,0xFF,0xFF,0xB0,0x44,0x66,0x00,0x00,0x0E
 	dc.b	0x4A,0x45,0x67,0x00,0x00,0x08,0x76,0x00,0x04,0x40,0x00,0x10,0x33,0xC0,0x00,0x3C
 	dc.b	0x00,0x02,0x06,0x42,0x00,0x20,0x53,0x45,0x51,0xC9,0xFF,0x98,0x4E,0x75
-sub_00A93E:
+| Object_CopyParentPos [C] takes the place of the parent object ($28)
+Object_CopyParentPos:
 	movea.l	0x28(a4),a0	| 00A93E
 	move.l	0x10(a0),0x10(a4)	| 00A942
 	move.l	0x14(a0),0x14(a4)	| 00A948
 	rts	| 00A94E
-sub_00A950:
+| Object_MoveX [C] adds the speed $38 to x
+Object_MoveX:
 	move.l	0x38(a4),d0	| 00A950
 	add.l	d0,0x10(a4)	| 00A954
 	rts	| 00A958
-sub_00A95A:
+| Object_MoveY [C] adds the speed $3C to y
+Object_MoveY:
 	move.l	0x3C(a4),d0	| 00A95A
 	add.l	d0,0x14(a4)	| 00A95E
 	rts	| 00A962
 	move.l	0x64(a4),d0	| 00A964
 	add.l	d0,0x60(a4)	| 00A968
 	rts	| 00A96C
-sub_00A96E:
+| Object_MoveByPath [C] follows a path script ($78, $7C)
+Object_MoveByPath:
 	move.b	0x7E(a4),d6	| 00A96E
 	moveq	#0x0,d7	| 00A972
 loc_00A974:
@@ -9949,12 +10090,14 @@ loc_00AA02:
 	bcc.w	loc_00A974	| 00AA06
 	andi.b	#0xFE,ccr	| 00AA0A
 	rts	| 00AA0E
-sub_00AA10:
+| Anim_Start [C] a0 = speed and number of frames of the animation
+Anim_Start:
 	move.l	#0x0,0x70(a4)	| 00AA10
 	move.w	(a0)+,0x74(a4)	| 00AA18
 	move.w	(a0)+,0x76(a4)	| 00AA1C
 	rts	| 00AA20
-sub_00AA22:
+| Anim_StepSigned [C] the same with a signed speed
+Anim_StepSigned:
 	moveq	#0x0,d0	| 00AA22
 	move.w	0x74(a4),d0	| 00AA24
 	ext.l	d0	| 00AA28
@@ -9973,7 +10116,8 @@ loc_00AA3E:
 loc_00AA58:
 	andi.b	#0xFE,ccr	| 00AA58
 	rts	| 00AA5C
-sub_00AA5E:
+| Anim_Step [C] next step of the animation; carry when it starts again
+Anim_Step:
 	moveq	#0x0,d0	| 00AA5E
 	move.w	0x74(a4),d0	| 00AA60
 	add.l	d0,0x70(a4)	| 00AA64
@@ -9997,28 +10141,30 @@ sub_00AA88:
 loc_00AAA2:
 	andi.b	#0xFE,ccr	| 00AAA2
 	rts	| 00AAA6
-sub_00AAA8:
+| Anim_DrawAndStep [C] draws the frame $70 of the table a0, then Anim_Step
+Anim_DrawAndStep:
 	move.w	0x70(a4),d0	| 00AAA8
 	lsl.w	#0x2,d0	| 00AAAC
 	move.l	(a0,d0.w),0xC(a4)	| 00AAAE
-	jsr	(sub_00B43E).l	| 00AAB4
-	jsr	(sub_00AA5E,pc)	| 00AABA
+	jsr	(Sprite_Queue).l	| 00AAB4
+	jsr	(Anim_Step,pc)	| 00AABA
 	rts	| 00AABE
 	move.w	0x70(a4),d0	| 00AAC0
 	lsl.w	#0x2,d0	| 00AAC4
 	move.l	(a0,d0.w),0xC(a4)	| 00AAC6
-	jsr	(sub_00B43E).l	| 00AACC
+	jsr	(Sprite_Queue).l	| 00AACC
 	jsr	(sub_00AA88,pc)	| 00AAD2
 	rts	| 00AAD6
-sub_00AAD8:
+| Anim_DrawUntilEnd [C] the same, stops at the last frame with the carry set
+Anim_DrawUntilEnd:
 	move.w	0x70(a4),d0	| 00AAD8
 	lsl.w	#0x2,d0	| 00AADC
 	move.l	(a0,d0.w),0xC(a4)	| 00AADE
-	jsr	(sub_00B43E).l	| 00AAE4
+	jsr	(Sprite_Queue).l	| 00AAE4
 	move.w	0x70(a4),d0	| 00AAEA
 	cmp.w	0x76(a4),d0	| 00AAEE
 	beq.w	loc_00AB00	| 00AAF2
-	jsr	(sub_00AA5E,pc)	| 00AAF6
+	jsr	(Anim_Step,pc)	| 00AAF6
 	andi.b	#0xFE,ccr	| 00AAFA
 	rts	| 00AAFE
 loc_00AB00:
@@ -10044,25 +10190,26 @@ loc_00AB32:
 	move.w	d1,0x18(a4)	| 00AB36
 	lsl.w	#0x8,d1	| 00AB3A
 	or.w	d1,0x18(a4)	| 00AB3C
-	jsr	(sub_00B43E).l	| 00AB40
+	jsr	(Sprite_Queue).l	| 00AB40
 	rts	| 00AB46
 	move.w	0x70(a4),d0	| 00AB48
 	lsl.w	#0x2,d0	| 00AB4C
 	move.l	(a0,d0.w),0xC(a4)	| 00AB4E
 	jsr	(sub_00AB06,pc)	| 00AB54
-	jsr	(sub_00AA5E,pc)	| 00AB58
+	jsr	(Anim_Step,pc)	| 00AB58
 	rts	| 00AB5C
 	move.w	0x70(a4),d0	| 00AB5E
 	lsl.w	#0x2,d0	| 00AB62
 	move.l	(a0,d0.w),0xC(a4)	| 00AB64
-	jsr	(sub_00B43E).l	| 00AB6A
+	jsr	(Sprite_Queue).l	| 00AB6A
 	move.w	0x70(a4),d0	| 00AB70
 	cmp.w	0x76(a4),d0	| 00AB74
 	beq.w	loc_00AB80	| 00AB78
-	jsr	(sub_00AA5E,pc)	| 00AB7C
+	jsr	(Anim_Step,pc)	| 00AB7C
 loc_00AB80:
 	rts	| 00AB80
-sub_00AB82:
+| Object_TurnToward [C] turns the direction $40 by one step towards d0; carry when it is reached
+Object_TurnToward:
 	cmp.w	0x40(a4),d0	| 00AB82
 	beq.w	loc_00ABBE	| 00AB86
 	move.w	0x40(a4),d1	| 00AB8A
@@ -10084,7 +10231,8 @@ loc_00ABBE:
 	andi.w	#0x1F,0x40(a4)	| 00ABBE
 	ori.b	#0x1,ccr	| 00ABC4
 	rts	| 00ABC8
-sub_00ABCA:
+| Text_DrawNumber [C] BCD number d2 with d3 digits, no zeros in front
+Text_DrawNumber:
 	move.l	d6,-(a7)	| 00ABCA
 	move.l	d7,-(a7)	| 00ABCC
 	addi.w	#0x7002,d1	| 00ABCE
@@ -10118,7 +10266,8 @@ loc_00AC12:
 	move.l	(a7)+,d7	| 00AC24
 	move.l	(a7)+,d6	| 00AC26
 	rts	| 00AC28
-sub_00AC2A:
+| Text_DrawChars [C] d2 characters from a0
+Text_DrawChars:
 	addi.w	#0x7002,d1	| 00AC2A
 	subq.w	#0x1,d0	| 00AC2E
 	lsl.w	#0x5,d0	| 00AC30
@@ -10145,10 +10294,11 @@ loc_00AC36:
 	or.w	0x34(a4),d0	| 00AC7A
 	move.w	d0,0x1A(a4)	| 00AC7E
 loc_00AC82:
-	jsr	(sub_00B43E).l	| 00AC82
+	jsr	(Sprite_Queue).l	| 00AC82
 	move.w	(a7)+,0x1A(a4)	| 00AC88
 	rts	| 00AC8C
-sub_00AC8E:
+| Target_Release [C] frees the target that the object had locked
+Target_Release:
 	tst.w	0x36(a4)	| 00AC8E
 	beq.w	loc_00ACAE	| 00AC92
 	move.w	#0x0,0x36(a4)	| 00AC96
@@ -10157,29 +10307,31 @@ sub_00AC8E:
 	move.l	#0x0,0x30(a4)	| 00ACA6
 loc_00ACAE:
 	rts	| 00ACAE
-loc_00ACB0:
-	jsr	(loc_00B3EE).l	| 00ACB0
+| Object_DeleteAndReturn [C] Object_Delete as the next state of an object
+Object_DeleteAndReturn:
+	jsr	(Object_Delete).l	| 00ACB0
 	rts	| 00ACB6
 loc_00ACB8:
-	jsr	(sub_00AC8E,pc)	| 00ACB8
+	jsr	(Target_Release,pc)	| 00ACB8
 loc_00ACBC:
 	move.w	#0x1700,0x1A(a4)	| 00ACBC
 	move.w	#0x0,0x24(a4)	| 00ACC2
 	move.w	#0xFF00,0xA(a4)	| 00ACC8
 	move.w	#0xFFFF,0x18(a4)	| 00ACCE
 	movea.l	#0x36734,a0	| 00ACD4
-	jsr	(sub_00AA10).l	| 00ACDA
+	jsr	(Anim_Start).l	| 00ACDA
 	move.w	#0xDE,d0	| 00ACE0
 	move.w	#0xDF,d1	| 00ACE4
 	move.w	#0xE0,d2	| 00ACE8
-	jsr	(sub_0363A2).l	| 00ACEC
+	jsr	(Sound_QueueByX).l	| 00ACEC
 	move.l	#0xACF8,(a4)	| 00ACF2
-	jsr	(sub_00A492).l	| 00ACF8
+	jsr	(Object_ScrollLayer1).l	| 00ACF8
 	movea.l	#0x36A14,a0	| 00ACFE
-	jsr	(sub_00AAA8).l	| 00AD04
-	bcs.w	loc_00B3EE	| 00AD0A
+	jsr	(Anim_DrawAndStep).l	| 00AD04
+	bcs.w	Object_Delete	| 00AD0A
 	rts	| 00AD0E
-loc_00AD10:
+| Explosion_Start [C] object: explosion with its sound, replaces the destroyed object
+Explosion_Start:
 	tst.w	0x36(a4)	| 00AD10
 	beq.w	loc_00AD30	| 00AD14
 	move.w	#0x0,0x36(a4)	| 00AD18
@@ -10190,14 +10342,14 @@ loc_00AD30:
 	move.w	#0xDB,d0	| 00AD30
 	move.w	#0xDC,d1	| 00AD34
 	move.w	#0xDD,d2	| 00AD38
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 00AD3C
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 00AD3C
 	andi.w	#0x1,(a7)+	| 00AD40
 	beq.w	loc_00AD54	| 00AD44
 	move.w	#0xE7,d0	| 00AD48
 	move.w	#0xE8,d1	| 00AD4C
 	move.w	#0xE9,d2	| 00AD50
 loc_00AD54:
-	jsr	(sub_0363A2).l	| 00AD54
+	jsr	(Sound_QueueByX).l	| 00AD54
 	move.w	#0x1800,0x1A(a4)	| 00AD5A
 	move.w	#0x0,0x24(a4)	| 00AD60
 	move.w	#0xFF00,0xA(a4)	| 00AD66
@@ -10206,7 +10358,7 @@ loc_00AD54:
 	move.l	#loc_00AD80,(a4)	| 00AD78
 	rts	| 00AD7E
 loc_00AD80:
-	jsr	(sub_00A492).l	| 00AD80
+	jsr	(Object_ScrollLayer1).l	| 00AD80
 	moveq	#0x0,d0	| 00AD86
 	move.w	0x70(a4),d0	| 00AD88
 	lsl.w	#0x2,d0	| 00AD8C
@@ -10215,24 +10367,24 @@ loc_00AD80:
 	move.l	(a0),d0	| 00AD96
 	cmpi.l	#0xFFFFFFFF,d0	| 00AD98
 	bne.w	loc_00ADAA	| 00AD9E
-	jsr	(loc_00B3EE).l	| 00ADA2
+	jsr	(Object_Delete).l	| 00ADA2
 	rts	| 00ADA8
 loc_00ADAA:
 	move.l	d0,0xC(a4)	| 00ADAA
-	jsr	(sub_00B43E).l	| 00ADAE
+	jsr	(Sprite_Queue).l	| 00ADAE
 	addq.w	#0x1,0x70(a4)	| 00ADB4
 	rts	| 00ADB8
 	move.w	#0xE1,d0	| 00ADBA
 	move.w	#0xE2,d1	| 00ADBE
 	move.w	#0xE3,d2	| 00ADC2
-	jsr	(sub_0363A2).l	| 00ADC6
+	jsr	(Sound_QueueByX).l	| 00ADC6
 	move.w	#0x1800,0x1A(a4)	| 00ADCC
 	move.w	#0x0,0x24(a4)	| 00ADD2
 	move.w	#0xFF00,0xA(a4)	| 00ADD8
 	move.w	#0xFFFF,0x18(a4)	| 00ADDE
 	move.w	#0x0,0x70(a4)	| 00ADE4
 	move.l	#0xADF0,(a4)	| 00ADEA
-	jsr	(sub_00A492).l	| 00ADF0
+	jsr	(Object_ScrollLayer1).l	| 00ADF0
 	moveq	#0x0,d0	| 00ADF6
 	move.w	0x70(a4),d0	| 00ADF8
 	lsl.w	#0x2,d0	| 00ADFC
@@ -10241,61 +10393,63 @@ loc_00ADAA:
 	move.l	(a0),d0	| 00AE06
 	cmpi.l	#0xFFFFFFFF,d0	| 00AE08
 	bne.b	loc_00ADAA	| 00AE0E
-	jsr	(loc_00B3EE).l	| 00AE10
+	jsr	(Object_Delete).l	| 00AE10
 	rts	| 00AE16
-loc_00AE18:
-	jsr	(sub_00A492).l	| 00AE18
-	jsr	(sub_00A44E).l	| 00AE1E
+| Explosion_Series [C] object: several explosions inside the box of the object
+Explosion_Series:
+	jsr	(Object_ScrollLayer1).l	| 00AE18
+	jsr	(Object_CheckOffscreen).l	| 00AE1E
 	bcc.w	loc_00AE2E	| 00AE24
-	jmp	(loc_00B3EE).l	| 00AE28
+	jmp	(Object_Delete).l	| 00AE28
 loc_00AE2E:
 	tst.w	0x42(a4)	| 00AE2E
 	bne.w	loc_00AE9E	| 00AE32
 	movea.l	#0xAD30,a0	| 00AE36
 	move.w	#0xFFF0,d0	| 00AE3C
-	jsr	(sub_00B342).l	| 00AE40
+	jsr	(Object_CreateAtSelf).l	| 00AE40
 	bcs.w	loc_00AE80	| 00AE46
 	movea.l	0x1C(a4),a2	| 00AE4A
 	move.w	0x2(a2),d1	| 00AE4E
 	sub.w	d1,0x10(a1)	| 00AE52
 	add.w	(a2),d1	| 00AE56
-	jsr	(sub_00A71C).l	| 00AE58
+	jsr	(Random_Next).l	| 00AE58
 	mulu.w	d0,d1	| 00AE5E
 	lsr.w	#0x8,d1	| 00AE60
 	add.w	d1,0x10(a1)	| 00AE62
 	move.w	0x6(a2),d1	| 00AE66
 	sub.w	d1,0x14(a1)	| 00AE6A
 	add.w	0x4(a2),d1	| 00AE6E
-	jsr	(sub_00A71C).l	| 00AE72
+	jsr	(Random_Next).l	| 00AE72
 	mulu.w	d0,d1	| 00AE78
 	lsr.w	#0x8,d1	| 00AE7A
 	add.w	d1,0x14(a1)	| 00AE7C
 loc_00AE80:
 	subq.w	#0x1,0x40(a4)	| 00AE80
 	bne.w	loc_00AE8E	| 00AE84
-	jmp	(loc_00B3EE).l	| 00AE88
+	jmp	(Object_Delete).l	| 00AE88
 loc_00AE8E:
-	jsr	(sub_00A71C).l	| 00AE8E
+	jsr	(Random_Next).l	| 00AE8E
 	andi.w	#0x7,d0	| 00AE94
 	move.w	d0,0x42(a4)	| 00AE98
 	rts	| 00AE9C
 loc_00AE9E:
 	subq.w	#0x1,0x42(a4)	| 00AE9E
 	rts	| 00AEA2
-loc_00AEA4:
-	jsr	(sub_00A71C).l	| 00AEA4
+| Explosion_Boss [C] object: long series of explosions of a boss
+Explosion_Boss:
+	jsr	(Random_Next).l	| 00AEA4
 	andi.w	#0xF,d0	| 00AEAA
 	move.w	d0,0x50(a4)	| 00AEAE
 	lsl.w	#0x1,d0	| 00AEB2
 	movea.l	#0x3670C,a0	| 00AEB4
 	move.w	(a0,d0.w),0x52(a4)	| 00AEBA
 	move.w	#0xE1,d0	| 00AEC0
-	jsr	(sub_00BECA).l	| 00AEC4
+	jsr	(Sound_Queue).l	| 00AEC4
 	move.l	#0xAED0,(a4)	| 00AECA
-	jsr	(sub_00A492).l	| 00AED0
-	jsr	(sub_00A44E).l	| 00AED6
+	jsr	(Object_ScrollLayer1).l	| 00AED0
+	jsr	(Object_CheckOffscreen).l	| 00AED6
 	bcc.w	loc_00AEE6	| 00AEDC
-	jmp	(loc_00B3EE).l	| 00AEE0
+	jmp	(Object_Delete).l	| 00AEE0
 loc_00AEE6:
 	subq.w	#0x1,0x52(a4)	| 00AEE6
 	bne.w	loc_00AF14	| 00AEEA
@@ -10306,50 +10460,50 @@ loc_00AEE6:
 	movea.l	#0x3670C,a0	| 00AEFE
 	move.w	(a0,d0.w),0x52(a4)	| 00AF04
 	move.w	#0xE1,d0	| 00AF0A
-	jsr	(sub_00BECA).l	| 00AF0E
+	jsr	(Sound_Queue).l	| 00AF0E
 loc_00AF14:
 	tst.w	0x42(a4)	| 00AF14
 	bne.w	loc_00AFC4	| 00AF18
-	jsr	(sub_00A71C).l	| 00AF1C
+	jsr	(Random_Next).l	| 00AF1C
 	movea.l	#0xAD5A,a0	| 00AF22
 	btst.b	#0x0,d0	| 00AF28
 	beq.w	loc_00AF36	| 00AF2C
 	movea.l	#0xADCC,a0	| 00AF30
 loc_00AF36:
 	move.w	#0xFFF0,d0	| 00AF36
-	jsr	(sub_00B342).l	| 00AF3A
+	jsr	(Object_CreateAtSelf).l	| 00AF3A
 	bcs.w	loc_00AFA6	| 00AF40
 	movea.l	0x1C(a4),a2	| 00AF44
 	move.w	0x2(a2),d6	| 00AF48
 	sub.w	d6,0x10(a1)	| 00AF4C
 	add.w	(a2),d6	| 00AF50
-	jsr	(sub_00A71C).l	| 00AF52
+	jsr	(Random_Next).l	| 00AF52
 	mulu.w	d0,d6	| 00AF58
 	lsr.w	#0x8,d6	| 00AF5A
 	add.w	d6,0x10(a1)	| 00AF5C
 	move.w	0x6(a2),d7	| 00AF60
 	sub.w	d7,0x14(a1)	| 00AF64
 	add.w	0x4(a2),d7	| 00AF68
-	jsr	(sub_00A71C).l	| 00AF6C
+	jsr	(Random_Next).l	| 00AF6C
 	mulu.w	d0,d7	| 00AF72
 	lsr.w	#0x8,d7	| 00AF74
 	add.w	d7,0x14(a1)	| 00AF76
-	jsr	(sub_00A71C).l	| 00AF7A
+	jsr	(Random_Next).l	| 00AF7A
 	move.w	d0,-(a7)	| 00AF80
 	andi.w	#0x1,(a7)+	| 00AF82
 	bne.w	loc_00AFA6	| 00AF86
 	movea.l	#loc_00AFCA,a0	| 00AF8A
 	move.w	#0xFFF0,d0	| 00AF90
-	jsr	(sub_00B342).l	| 00AF94
+	jsr	(Object_CreateAtSelf).l	| 00AF94
 	bcs.w	loc_00AFA6	| 00AF9A
 	add.w	d6,0x10(a1)	| 00AF9E
 	add.w	d7,0x14(a1)	| 00AFA2
 loc_00AFA6:
 	subq.w	#0x1,0x40(a4)	| 00AFA6
 	bne.w	loc_00AFB4	| 00AFAA
-	jmp	(loc_00B3EE).l	| 00AFAE
+	jmp	(Object_Delete).l	| 00AFAE
 loc_00AFB4:
-	jsr	(sub_00A71C).l	| 00AFB4
+	jsr	(Random_Next).l	| 00AFB4
 	andi.w	#0xF,d0	| 00AFBA
 	move.w	d0,0x42(a4)	| 00AFBE
 	rts	| 00AFC2
@@ -10366,12 +10520,12 @@ loc_00AFCA:
 	move.l	#0x0,0x36(a4)	| 00AFF2
 	move.w	#0x0,0x24(a4)	| 00AFFA
 	move.l	#0x3672C,0x1C(a4)	| 00B000
-	jsr	(sub_00A71C).l	| 00B008
+	jsr	(Random_Next).l	| 00B008
 	andi.w	#0x3,d0	| 00B00E
 	lsl.w	#0x2,d0	| 00B012
 	movea.l	#0x36740,a0	| 00B014
 	move.l	(a0,d0.w),0x40(a4)	| 00B01A
-	jsr	(sub_00A71C).l	| 00B020
+	jsr	(Random_Next).l	| 00B020
 	andi.w	#0xF,d0	| 00B026
 	lsl.w	#0x4,d0	| 00B02A
 	movea.l	#0x36750,a0	| 00B02C
@@ -10379,23 +10533,24 @@ loc_00AFCA:
 	move.l	0x4(a0,d0.w),0x3C(a4)	| 00B038
 	move.l	0x8(a0,d0.w),0x50(a4)	| 00B03E
 	movea.l	#0x36738,a0	| 00B044
-	jsr	(sub_00AA10).l	| 00B04A
+	jsr	(Anim_Start).l	| 00B04A
 	move.l	#0xB056,(a4)	| 00B050
-	jsr	(sub_00A950).l	| 00B056
-	jsr	(sub_00A95A).l	| 00B05C
+	jsr	(Object_MoveX).l	| 00B056
+	jsr	(Object_MoveY).l	| 00B05C
 	move.l	0x50(a4),d0	| 00B062
 	add.l	d0,0x3C(a4)	| 00B066
-	jsr	(sub_00A44E).l	| 00B06A
+	jsr	(Object_CheckOffscreen).l	| 00B06A
 	bcc.w	loc_00B07A	| 00B070
-	jmp	(loc_00B3EE).l	| 00B074
+	jmp	(Object_Delete).l	| 00B074
 loc_00B07A:
 	movea.l	0x40(a4),a0	| 00B07A
-	jsr	(sub_00AAA8).l	| 00B07E
+	jsr	(Anim_DrawAndStep).l	| 00B07E
 	bcc.w	loc_00B08E	| 00B084
-	jmp	(loc_00B3EE).l	| 00B088
+	jmp	(Object_Delete).l	| 00B088
 loc_00B08E:
 	rts	| 00B08E
-sub_00B090:
+| Object_SetVelocity [C] speed $38 and $3C from the table a0 and the direction $40 (32 directions)
+Object_SetVelocity:
 	move.w	0x40(a4),d0	| 00B090
 	andi.w	#0x1F,d0	| 00B094
 	lsl.w	#0x3,d0	| 00B098
@@ -10408,7 +10563,8 @@ sub_00B090:
 	move.l	(a0,d0.w),0x64(a4)	| 00B0B2
 	move.l	0x4(a0,d0.w),0x3C(a4)	| 00B0B8
 	rts	| 00B0BE
-loc_00B0C0:
+| EnemyShot [C] object: enemy shot, starts in the direction $40
+EnemyShot:
 	move.w	#0xF000,0xA(a4)	| 00B0C0
 	move.w	#0xFFFF,0x18(a4)	| 00B0C6
 	move.w	#0x1900,0x1A(a4)	| 00B0CC
@@ -10421,41 +10577,41 @@ loc_00B0C0:
 	move.w	#0x1,0x22(a4)	| 00B0FC
 	move.l	#0x3672C,0x1C(a4)	| 00B102
 	movea.l	0x50(a4),a0	| 00B10A
-	jsr	(sub_00B090,pc)	| 00B10E
+	jsr	(Object_SetVelocity,pc)	| 00B10E
 	move.l	#loc_00B11A,(a4)	| 00B112
 	rts	| 00B118
 loc_00B11A:
-	jsr	(sub_00A950).l	| 00B11A
-	jsr	(sub_00A95A).l	| 00B120
-	jsr	(sub_00A4C8).l	| 00B126
+	jsr	(Object_MoveX).l	| 00B11A
+	jsr	(Object_MoveY).l	| 00B120
+	jsr	(Collision_WithUnits).l	| 00B126
 	bcs.w	loc_00B178	| 00B12C
-	jsr	(sub_00A5CA).l	| 00B130
+	jsr	(Collision_WithPlayers).l	| 00B130
 	bcs.w	loc_00B178	| 00B136
-	jsr	(sub_00A44E).l	| 00B13A
+	jsr	(Object_CheckOffscreen).l	| 00B13A
 	bcc.w	loc_00B14A	| 00B140
-	jmp	(loc_00B3EE).l	| 00B144
+	jmp	(Object_Delete).l	| 00B144
 loc_00B14A:
 	moveq	#0x0,d6	| 00B14A
 	moveq	#0x0,d7	| 00B14C
-	jsr	(sub_00A6A8).l	| 00B14E
+	jsr	(Collision_WithGround).l	| 00B14E
 	bcs.w	loc_00B178	| 00B154
-	move.w	(ram_107DD4-A5_BASE,a5),d0	| 00B158
+	move.w	(Frame_Counter-A5_BASE,a5),d0	| 00B158
 	lsr.w	#0x2,d0	| 00B15C
 	andi.w	#0x3,d0	| 00B15E
 	lsl.w	#0x2,d0	| 00B162
 	movea.l	#0x36850,a0	| 00B164
 	move.l	(a0,d0.w),0xC(a4)	| 00B16A
-	jsr	(sub_00B43E).l	| 00B170
+	jsr	(Sprite_Queue).l	| 00B170
 	rts	| 00B176
 loc_00B178:
 	movea.l	#0x3673C,a0	| 00B178
-	jsr	(sub_00AA10).l	| 00B17E
+	jsr	(Anim_Start).l	| 00B17E
 	move.l	#0xB18A,(a4)	| 00B184
-	jsr	(sub_00A492).l	| 00B18A
+	jsr	(Object_ScrollLayer1).l	| 00B18A
 	movea.l	#0x36B24,a0	| 00B190
-	jsr	(sub_00AAA8).l	| 00B196
+	jsr	(Anim_DrawAndStep).l	| 00B196
 	bcc.w	loc_00B1A6	| 00B19C
-	jmp	(loc_00B3EE).l	| 00B1A0
+	jmp	(Object_Delete).l	| 00B1A0
 loc_00B1A6:
 	rts	| 00B1A6
 loc_00B1A8:
@@ -10463,29 +10619,30 @@ loc_00B1A8:
 	move.w	#0xFFFF,0x18(a4)	| 00B1AE
 	move.l	#0xB1DE,(a4)	| 00B1B4
 	movea.l	#0x369C0,a0	| 00B1BA
-	jsr	(sub_00AA10).l	| 00B1C0
+	jsr	(Anim_Start).l	| 00B1C0
 	move.l	#0x369C4,0x40(a4)	| 00B1C6
 	tst.w	0x44(a4)	| 00B1CE
 	beq.w	loc_00B1DE	| 00B1D2
 	move.l	#0x369EC,0x40(a4)	| 00B1D6
 loc_00B1DE:
-	jsr	(sub_00A93E).l	| 00B1DE
+	jsr	(Object_CopyParentPos).l	| 00B1DE
 	move.w	0x46(a4),d0	| 00B1E4
 	add.w	d0,0x10(a4)	| 00B1E8
 	movea.l	0x40(a4),a0	| 00B1EC
-	jsr	(sub_00AAA8).l	| 00B1F0
+	jsr	(Anim_DrawAndStep).l	| 00B1F0
 	bcc.w	loc_00B200	| 00B1F6
-	jsr	(loc_00B3EE).l	| 00B1FA
+	jsr	(Object_Delete).l	| 00B1FA
 loc_00B200:
 	rts	| 00B200
-sub_00B202:
+| EnemyShot_Create [C] aimed enemy shot: a6 = speeds, d0 = offset
+EnemyShot_Create:
 	move.l	d0,d7	| 00B202
-	movea.l	#loc_00B0C0,a0	| 00B204
+	movea.l	#EnemyShot,a0	| 00B204
 	move.w	#0xF000,d0	| 00B20A
-	jsr	(sub_00B342).l	| 00B20E
+	jsr	(Object_CreateAtSelf).l	| 00B20E
 	bcs.w	loc_00B234	| 00B214
 	move.l	a1,-(a7)	| 00B218
-	jsr	(sub_00A3A0).l	| 00B21A
+	jsr	(Direction32_ToPlayer).l	| 00B21A
 	movea.l	(a7)+,a1	| 00B220
 	add.w	d7,0x10(a1)	| 00B222
 	swap	d7	| 00B226
@@ -10494,63 +10651,67 @@ sub_00B202:
 	move.l	a6,0x50(a1)	| 00B230
 loc_00B234:
 	rts	| 00B234
-loc_00B236:
+| ScoreItem_Popup [I] object: picture that jumps up when an enemy is destroyed, then falls
+ScoreItem_Popup:
 	move.w	#0xFFF0,0xA(a4)	| 00B236
 	move.w	#0xFFFF,0x18(a4)	| 00B23C
 	move.w	#0xFA00,0x1A(a4)	| 00B242
 	move.l	#0x104DA,0x1C(a4)	| 00B248
 	movea.l	#0x39BC2,a0	| 00B250
-	jsr	(sub_00AA10).l	| 00B256
+	jsr	(Anim_Start).l	| 00B256
 	move.l	#0x38000,0x3C(a4)	| 00B25C
 	move.l	#0xB26A,(a4)	| 00B264
-	jsr	(sub_00A95A).l	| 00B26A
+	jsr	(Object_MoveY).l	| 00B26A
 	movea.l	#0x39D0A,a0	| 00B270
-	jsr	(sub_00AAA8).l	| 00B276
+	jsr	(Anim_DrawAndStep).l	| 00B276
 	subi.l	#0x1800,0x3C(a4)	| 00B27C
-	jsr	(sub_00A44E).l	| 00B284
+	jsr	(Object_CheckOffscreen).l	| 00B284
 	bcc.w	loc_00B294	| 00B28A
-	jmp	(loc_00B3EE).l	| 00B28E
+	jmp	(Object_Delete).l	| 00B28E
 loc_00B294:
 	rts	| 00B294
-sub_00B296:
-	lea.l	(ram_104204).l,a1	| 00B296
-	move.l	#loc_000CFE,(a1)	| 00B29C
+| Objects_InitAll [C] both players, then Objects_Init
+Objects_InitAll:
+	lea.l	(Player1_Object).l,a1	| 00B296
+	move.l	#Player_Wait,(a1)	| 00B29C
 	move.w	#0x0,0x6A(a1)	| 00B2A2
-	lea.l	(ram_104284).l,a1	| 00B2A8
-	move.l	#loc_000CFE,(a1)	| 00B2AE
+	lea.l	(Player2_Object).l,a1	| 00B2A8
+	move.l	#Player_Wait,(a1)	| 00B2AE
 	move.w	#0x1,0x6A(a1)	| 00B2B4
-sub_00B2BA:
-	move.w	#0x0,(ram_107DDC-A5_BASE,a5)	| 00B2BA
-	lea.l	(ram_100000).l,a1	| 00B2C0
+| Objects_Init [C] empty list of 128 objects at $100000
+Objects_Init:
+	move.w	#0x0,(Stage_ObjectIndex-A5_BASE,a5)	| 00B2BA
+	lea.l	(Object_List).l,a1	| 00B2C0
 	move.l	#0xFFF,d0	| 00B2C6
 loc_00B2CC:
 	move.l	#0x0,(a1)+	| 00B2CC
 	dbra	d0,loc_00B2CC	| 00B2D2
-	move.b	#0x4,(ram_104100).l	| 00B2D6
-	move.b	#0x0,(ram_104101).l	| 00B2DE
+	move.b	#0x4,(Object_FreeRingRead).l	| 00B2D6
+	move.b	#0x0,(Object_FreeRingWrite).l	| 00B2DE
 	moveq	#0x7F,d1	| 00B2E6
 	moveq	#0x0,d0	| 00B2E8
 loc_00B2EA:
 	move.w	d0,(a1)+	| 00B2EA
 	addi.l	#0x80,d0	| 00B2EC
 	dbra	d1,loc_00B2EA	| 00B2F2
-	lea.l	(ram_100000).l,a1	| 00B2F6
+	lea.l	(Object_List).l,a1	| 00B2F6
 	move.l	a1,d0	| 00B2FC
 	andi.w	#0xFFFF,d0	| 00B2FE
-	move.l	#loc_002834,(a1)	| 00B302
+	move.l	#Object_ListHead,(a1)	| 00B302
 	move.w	#0x0,0x6(a1)	| 00B308
 	move.w	#0x80,0x4(a1)	| 00B30E
 	add.w	d0,0x4(a1)	| 00B314
 	move.w	#0x1,0x8(a1)	| 00B318
 	adda.l	#0x80,a1	| 00B31E
-	move.l	#loc_002836,(a1)	| 00B324
+	move.l	#Object_SpawnFromStage,(a1)	| 00B324
 	move.w	d0,0x6(a1)	| 00B32A
 	move.w	#0xFFFF,0x4(a1)	| 00B32E
 	move.w	#0xFFFF,0x8(a1)	| 00B334
-	move.b	#0x7E,(ram_108024-A5_BASE,a5)	| 00B33A
+	move.b	#0x7E,(Object_FreeCount-A5_BASE,a5)	| 00B33A
 	rts	| 00B340
-sub_00B342:
-	jsr	(sub_00B362,pc)	| 00B342
+| Object_CreateAtSelf [C] Object_Create at the place of the object a4; the two are linked by $28 and $2C
+Object_CreateAtSelf:
+	jsr	(Object_Create,pc)	| 00B342
 	nop	| 00B346
 	bcs.w	loc_00B360	| 00B348
 	move.l	0x10(a4),0x10(a1)	| 00B34C
@@ -10559,13 +10720,14 @@ sub_00B342:
 	move.l	a1,0x2C(a4)	| 00B35C
 loc_00B360:
 	rts	| 00B360
-sub_00B362:
+| Object_Create [C] a0 = routine, d0 = priority in the list; new object in a1, cleared; carry when the list is full
+Object_Create:
 	moveq	#0x0,d1	| 00B362
-	move.b	(ram_104100).l,d1	| 00B364
-	cmp.b	(ram_104101).l,d1	| 00B36A
+	move.b	(Object_FreeRingRead).l,d1	| 00B364
+	cmp.b	(Object_FreeRingWrite).l,d1	| 00B36A
 	beq.w	loc_00B3E8	| 00B370
-	addq.b	#0x2,(ram_104100).l	| 00B374
-	movea.l	#ram_104000,a1	| 00B37A
+	addq.b	#0x2,(Object_FreeRingRead).l	| 00B374
+	movea.l	#Object_FreeRing,a1	| 00B37A
 	adda.w	d1,a1	| 00B380
 	move.w	(a1),d1	| 00B382
 	movea.w	d1,a1	| 00B384
@@ -10594,21 +10756,22 @@ loc_00B3AA:
 loc_00B3D4:
 	move.b	#0x0,(a2,d0.w)	| 00B3D4
 	dbra	d0,loc_00B3D4	| 00B3DA
-	subq.b	#0x1,(ram_108024-A5_BASE,a5)	| 00B3DE
+	subq.b	#0x1,(Object_FreeCount-A5_BASE,a5)	| 00B3DE
 	andi.b	#0xFE,ccr	| 00B3E2
 	rts	| 00B3E6
 loc_00B3E8:
 	ori.b	#0x1,ccr	| 00B3E8
 	rts	| 00B3EC
-loc_00B3EE:
+| Object_Delete [C] takes the object a4 out of the list
+Object_Delete:
 	cmpi.l	#0xFFFFFFFF,(a4)	| 00B3EE
 	beq.w	loc_00B43C	| 00B3F4
-	jsr	(sub_00AC8E).l	| 00B3F8
-	move.l	#ram_104000,d0	| 00B3FE
-	add.b	(ram_104101).l,d0	| 00B404
+	jsr	(Target_Release).l	| 00B3F8
+	move.l	#Object_FreeRing,d0	| 00B3FE
+	add.b	(Object_FreeRingWrite).l,d0	| 00B404
 	movea.l	d0,a0	| 00B40A
 	move.w	a4,(a0)	| 00B40C
-	addq.b	#0x2,(ram_104101).l	| 00B40E
+	addq.b	#0x2,(Object_FreeRingWrite).l	| 00B40E
 	move.l	#0x100000,d1	| 00B414
 	move.w	0x4(a4),d1	| 00B41A
 	movea.l	d1,a0	| 00B41E
@@ -10617,12 +10780,13 @@ loc_00B3EE:
 	movea.l	d1,a0	| 00B42A
 	move.w	0x4(a4),0x4(a0)	| 00B42C
 	move.l	#0xFFFFFFFF,(a4)	| 00B432
-	addq.b	#0x1,(ram_108024-A5_BASE,a5)	| 00B438
+	addq.b	#0x1,(Object_FreeCount-A5_BASE,a5)	| 00B438
 loc_00B43C:
 	rts	| 00B43C
-sub_00B43E:
-	lea.l	(ram_1073C8-A5_BASE,a5),a0	| 00B43E
-	move.w	(ram_107DC8-A5_BASE,a5),d2	| 00B442
+| Sprite_Queue [C] puts the picture $0C of the object in the draw list sorted by $0A; flashes while $24 is not 0
+Sprite_Queue:
+	lea.l	(Sprite_List-A5_BASE,a5),a0	| 00B43E
+	move.w	(Sprite_ListEnd-A5_BASE,a5),d2	| 00B442
 	cmpi.w	#0xA00,d2	| 00B446
 	bcc.w	loc_00B4CE	| 00B44A
 	move.w	#0x0,0x12(a0,d2.w)	| 00B44E
@@ -10655,15 +10819,16 @@ loc_00B4B0:
 	move.w	d2,0x4(a0,d0.w)	| 00B4B8
 	move.w	d2,0x2(a0,d1.w)	| 00B4BC
 	move.w	d1,0x4(a0,d2.w)	| 00B4C0
-	addi.w	#0x14,(ram_107DC8-A5_BASE,a5)	| 00B4C4
+	addi.w	#0x14,(Sprite_ListEnd-A5_BASE,a5)	| 00B4C4
 	moveq	#0x0,d7	| 00B4CA
 	rts	| 00B4CC
 loc_00B4CE:
 	moveq	#-0x1,d7	| 00B4CE
 	rts	| 00B4D0
-sub_00B4D2:
-	lea.l	(ram_1073C8-A5_BASE,a5),a0	| 00B4D2
-	move.w	(ram_107DC8-A5_BASE,a5),d2	| 00B4D6
+| Sprite_QueueFlash [C] the same; flashes while $108012 is not 0
+Sprite_QueueFlash:
+	lea.l	(Sprite_List-A5_BASE,a5),a0	| 00B4D2
+	move.w	(Sprite_ListEnd-A5_BASE,a5),d2	| 00B4D6
 	cmpi.w	#0xA00,d2	| 00B4DA
 	bcc.w	loc_00B55E	| 00B4DE
 	move.w	#0x0,0x12(a0,d2.w)	| 00B4E2
@@ -10681,9 +10846,9 @@ loc_00B4FC:
 	move.l	0xC(a4),0xA(a0,d2.w)	| 00B50C
 	move.w	0x18(a4),0xE(a0,d2.w)	| 00B512
 	move.w	0x1A(a4),0x10(a0,d2.w)	| 00B518
-	tst.w	(ram_108012-A5_BASE,a5)	| 00B51E
+	tst.w	(Boss_FlashFlag-A5_BASE,a5)	| 00B51E
 	beq.w	loc_00B540	| 00B522
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 00B526
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 00B526
 	andi.w	#0x1,(a7)+	| 00B52A
 	beq.w	loc_00B540	| 00B52E
 	move.w	0x34(a4),d7	| 00B532
@@ -10695,21 +10860,22 @@ loc_00B540:
 	move.w	d2,0x4(a0,d0.w)	| 00B548
 	move.w	d2,0x2(a0,d1.w)	| 00B54C
 	move.w	d1,0x4(a0,d2.w)	| 00B550
-	addi.w	#0x14,(ram_107DC8-A5_BASE,a5)	| 00B554
+	addi.w	#0x14,(Sprite_ListEnd-A5_BASE,a5)	| 00B554
 	moveq	#0x0,d7	| 00B55A
 	rts	| 00B55C
 loc_00B55E:
 	moveq	#-0x1,d7	| 00B55E
 	rts	| 00B560
-sub_00B562:
-	lea.l	(ram_1073C8-A5_BASE,a5),a0	| 00B562
+| Sprite_ClearList [C] empty draw list
+Sprite_ClearList:
+	lea.l	(Sprite_List-A5_BASE,a5),a0	| 00B562
 	move.w	#0x0,(a0)	| 00B566
 	move.w	#0x14,0x2(a0)	| 00B56A
 	move.w	#0xFFFF,0x4(a0)	| 00B570
 	move.w	#0xFFFF,0x14(a0)	| 00B576
 	move.w	#0xFFFF,0x16(a0)	| 00B57C
 	move.w	#0x0,0x18(a0)	| 00B582
-	move.w	#0x28,(ram_107DC8-A5_BASE,a5)	| 00B588
+	move.w	#0x28,(Sprite_ListEnd-A5_BASE,a5)	| 00B588
 	rts	| 00B58E
 loc_00B590:
 	move.w	#0x1,0x2(a6)	| 00B590
@@ -10724,7 +10890,8 @@ loc_00B5AA:
 	dbra	d0,loc_00B5AA	| 00B5AC
 loc_00B5B0:
 	rts	| 00B5B0
-sub_00B5B2:
+| Sprite_ClearRange1 [C] clears the unused sprites of the first range
+Sprite_ClearRange1:
 	move.w	#0x1,0x2(a6)	| 00B5B2
 	swap	d5	| 00B5B8
 	addi.w	#0x200,d5	| 00B5BA
@@ -10737,7 +10904,8 @@ loc_00B5CC:
 	dbra	d0,loc_00B5CC	| 00B5CE
 loc_00B5D2:
 	rts	| 00B5D2
-sub_00B5D4:
+| Sprite_ClearRange2 [C] clears the unused sprites of the second range
+Sprite_ClearRange2:
 	move.w	#0x1,0x2(a6)	| 00B5D4
 	swap	d5	| 00B5DA
 	addi.w	#0x200,d5	| 00B5DC
@@ -10750,10 +10918,11 @@ loc_00B5EE:
 	dbra	d0,loc_00B5EE	| 00B5F0
 loc_00B5F4:
 	rts	| 00B5F4
-sub_00B5F6:
+| Sprite_DrawList [C] writes the draw list to the sprites of the video RAM, in three ranges
+Sprite_DrawList:
 	movea.l	#0x3C0002,a6	| 00B5F6
 	clr.l	d1	| 00B5FC
-	lea.l	(ram_1073C8-A5_BASE,a5),a2	| 00B5FE
+	lea.l	(Sprite_List-A5_BASE,a5),a2	| 00B5FE
 	move.w	#0x8021,d5	| 00B602
 	swap	d5	| 00B606
 	move.w	#0x840,d5	| 00B608
@@ -10763,11 +10932,11 @@ loc_00B60C:
 	beq.w	loc_00B62A	| 00B614
 	cmpi.w	#0x1000,(a2,d1.w)	| 00B618
 	bcc.w	loc_00B62A	| 00B61E
-	jsr	(sub_00B67E,pc)	| 00B622
+	jsr	(Sprite_DrawPicture,pc)	| 00B622
 	nop	| 00B626
 	bra.b	loc_00B60C	| 00B628
 loc_00B62A:
-	bsr.b	sub_00B5B2	| 00B62A
+	bsr.b	Sprite_ClearRange1	| 00B62A
 	move.w	#0x8061,d5	| 00B62C
 	swap	d5	| 00B630
 	move.w	#0x1840,d5	| 00B632
@@ -10779,11 +10948,11 @@ loc_00B63E:
 	beq.w	loc_00B658	| 00B642
 	cmpi.w	#0x2000,(a2,d1.w)	| 00B646
 	bcc.w	loc_00B658	| 00B64C
-	jsr	(sub_00B67E,pc)	| 00B650
+	jsr	(Sprite_DrawPicture,pc)	| 00B650
 	nop	| 00B654
 	bra.b	loc_00B63A	| 00B656
 loc_00B658:
-	bsr.w	sub_00B5D4	| 00B658
+	bsr.w	Sprite_ClearRange2	| 00B658
 	move.w	#0x80C1,d5	| 00B65C
 	swap	d5	| 00B660
 	move.w	#0x3040,d5	| 00B662
@@ -10793,10 +10962,11 @@ loc_00B66A:
 loc_00B66E:
 	cmpi.w	#0x14,d1	| 00B66E
 	beq.w	loc_00B590	| 00B672
-	jsr	(sub_00B67E,pc)	| 00B676
+	jsr	(Sprite_DrawPicture,pc)	| 00B676
 	nop	| 00B67A
 	bra.b	loc_00B66A	| 00B67C
-sub_00B67E:
+| Sprite_DrawPicture [C] one picture of the list: strips with or without shrinking
+Sprite_DrawPicture:
 	movea.l	0xA(a2,d1.w),a3	| 00B67E
 	move.w	(a3),(ram_107DCC-A5_BASE,a5)	| 00B682
 	andi.w	#0xFF00,(ram_107DCC-A5_BASE,a5)	| 00B686
@@ -10805,18 +10975,19 @@ sub_00B67E:
 	cmpi.w	#0xFFFF,0xE(a2,d1.w)	| 00B696
 	bne.w	loc_00B6AE	| 00B69C
 loc_00B6A0:
-	jsr	(sub_00B6BC,pc)	| 00B6A0
+	jsr	(Sprite_DrawStrip,pc)	| 00B6A0
 	nop	| 00B6A4
 	subq.w	#0x1,(ram_107DCA-A5_BASE,a5)	| 00B6A6
 	bne.b	loc_00B6A0	| 00B6AA
 	rts	| 00B6AC
 loc_00B6AE:
-	jsr	(sub_00B73E,pc)	| 00B6AE
+	jsr	(Sprite_DrawStripShrunk,pc)	| 00B6AE
 	nop	| 00B6B2
 	subq.w	#0x1,(ram_107DCA-A5_BASE,a5)	| 00B6B4
 	bne.b	loc_00B6AE	| 00B6B8
 	rts	| 00B6BA
-sub_00B6BC:
+| Sprite_DrawStrip [C] one strip of tiles, full size
+Sprite_DrawStrip:
 	moveq	#0x0,d4	| 00B6BC
 	move.b	(a3)+,d4	| 00B6BE
 	swap	d4	| 00B6C0
@@ -10867,7 +11038,8 @@ loc_00B710:
 	bra.b	loc_00B6CA	| 00B73A
 loc_00B73C:
 	rts	| 00B73C
-sub_00B73E:
+| Sprite_DrawStripShrunk [C] one strip of tiles, shrunk
+Sprite_DrawStripShrunk:
 	moveq	#0x0,d4	| 00B73E
 	move.b	(a3)+,d4	| 00B740
 	swap	d4	| 00B742
@@ -10955,7 +11127,8 @@ loc_00B818:
 	bra.w	loc_00B78A	| 00B822
 loc_00B826:
 	rts	| 00B826
-sub_00B828:
+| Fix_Fill [C] fills d1 columns and d2 lines of the fix layer from the address a0 with d0
+Fix_Fill:
 	movea.l	#0x3C0002,a1	| 00B828
 	move.w	#0x1,0x2(a1)	| 00B82E
 loc_00B834:
@@ -10972,18 +11145,19 @@ loc_00B84E:
 	move.l	#0x0,(a0)+	| 00B84E
 	dbra	d6,loc_00B84E	| 00B854
 	rts	| 00B858
-sub_00B85A:
-	movea.l	#ram_104394,a0	| 00B85A
+| Scroll_ClearBuffers [C] clears the buffers of the three layers
+Scroll_ClearBuffers:
+	movea.l	#Scroll1_Map,a0	| 00B85A
 	move.w	#0x3FF,d6	| 00B860
 loc_00B864:
 	move.l	#0x0,(a0)+	| 00B864
 	dbra	d6,loc_00B864	| 00B86A
-	movea.l	#ram_1053A4,a0	| 00B86E
+	movea.l	#Scroll2_Map,a0	| 00B86E
 	move.w	#0x3FF,d6	| 00B874
 loc_00B878:
 	move.l	#0x0,(a0)+	| 00B878
 	dbra	d6,loc_00B878	| 00B87E
-	movea.l	#ram_1063B4,a0	| 00B882
+	movea.l	#Scroll3_Map,a0	| 00B882
 	move.w	#0x3FF,d6	| 00B888
 loc_00B88C:
 	move.l	#0x0,(a0)+	| 00B88C
@@ -10999,22 +11173,22 @@ loc_00B8C8:
 	move.w	#0x1F00,0x34(a4)	| 00B8DA
 	move.w	#0x7,0x20(a4)	| 00B8E0
 	move.w	#0x5,0x22(a4)	| 00B8E6
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00B8EC
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00B8EC
 	lsl.w	#0x1,d0	| 00B8F0
 	movea.l	#0xB898,a0	| 00B8F2
 	move.w	(a0,d0.w),0x50(a4)	| 00B8F8
 	move.w	0x50(a4),0x52(a4)	| 00B8FE
 	move.l	#0x3746A,0x1C(a4)	| 00B904
 	move.l	#0xB912,(a4)	| 00B90C
-	jsr	(sub_00A492).l	| 00B912
-	jsr	(sub_00A44E).l	| 00B918
+	jsr	(Object_ScrollLayer1).l	| 00B912
+	jsr	(Object_CheckOffscreen).l	| 00B918
 	bcs.w	loc_00B928	| 00B91E
 	move.l	#loc_00B92A,(a4)	| 00B922
 loc_00B928:
 	rts	| 00B928
 loc_00B92A:
-	jsr	(sub_00A492).l	| 00B92A
-	jsr	(sub_00A3A0).l	| 00B930
+	jsr	(Object_ScrollLayer1).l	| 00B92A
+	jsr	(Direction32_ToPlayer).l	| 00B930
 	lsr.w	#0x1,d0	| 00B936
 	move.w	d0,0x40(a4)	| 00B938
 	movea.l	#0x373EA,a0	| 00B93C
@@ -11024,15 +11198,15 @@ loc_00B92A:
 loc_00B950:
 	lsl.w	#0x2,d0	| 00B950
 	move.l	(a0,d0.w),0xC(a4)	| 00B952
-	jsr	(sub_00B43E).l	| 00B958
+	jsr	(Sprite_Queue).l	| 00B958
 	subq.w	#0x1,0x50(a4)	| 00B95E
 	bne.w	loc_00B9E4	| 00B962
 	move.w	0x52(a4),0x50(a4)	| 00B966
-	movea.l	#loc_00B0C0,a0	| 00B96C
+	movea.l	#EnemyShot,a0	| 00B96C
 	move.w	#0xE000,d0	| 00B972
-	jsr	(sub_00B342).l	| 00B976
+	jsr	(Object_CreateAtSelf).l	| 00B976
 	bcs.w	loc_00B9E4	| 00B97C
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00B980
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00B980
 	movea.l	#0xB8B8,a0	| 00B984
 	move.b	(a0,d0.w),d0	| 00B98A
 	andi.w	#0xFF,d0	| 00B98E
@@ -11057,40 +11231,41 @@ loc_00B9D4:
 	move.w	0x2(a0,d0.w),d1	| 00B9DC
 	add.w	d1,0x14(a1)	| 00B9E0
 loc_00B9E4:
-	jsr	(sub_00A5CA).l	| 00B9E4
-	jsr	(sub_00A4EA).l	| 00B9EA
+	jsr	(Collision_WithPlayers).l	| 00B9E4
+	jsr	(Collision_WithShots).l	| 00B9EA
 	tst.w	0x20(a4)	| 00B9F0
 	bne.w	loc_00BA0A	| 00B9F4
 	move.l	#0x200,d0	| 00B9F8
-	jsr	(sub_00A738).l	| 00B9FE
-	move.l	#loc_00AD10,(a4)	| 00BA04
+	jsr	(Score_Add).l	| 00B9FE
+	move.l	#Explosion_Start,(a4)	| 00BA04
 loc_00BA0A:
-	jsr	(sub_00A44E).l	| 00BA0A
-	bcs.w	loc_00ACB0	| 00BA10
+	jsr	(Object_CheckOffscreen).l	| 00BA0A
+	bcs.w	Object_DeleteAndReturn	| 00BA10
 	rts	| 00BA14
 loc_00BA16:
-	cmpi.w	#0xF00,(ram_105394-A5_BASE,a5)	| 00BA16
+	cmpi.w	#0xF00,(Scroll1_X-A5_BASE,a5)	| 00BA16
 	bcs.w	loc_00BA32	| 00BA1C
 	move.w	#0xA20,d0	| 00BA20
-	jsr	(sub_00BECA).l	| 00BA24
+	jsr	(Sound_Queue).l	| 00BA24
 	move.l	#0xBA32,0x4C(a4)	| 00BA2A
 loc_00BA32:
-	addi.l	#0x8000,(ram_105394-A5_BASE,a5)	| 00BA32
-	addi.l	#0x4000,(ram_1063A4-A5_BASE,a5)	| 00BA3A
-	cmpi.w	#0x10B0,(ram_105394-A5_BASE,a5)	| 00BA42
+	addi.l	#0x8000,(Scroll1_X-A5_BASE,a5)	| 00BA32
+	addi.l	#0x4000,(Scroll2_X-A5_BASE,a5)	| 00BA3A
+	cmpi.w	#0x10B0,(Scroll1_X-A5_BASE,a5)	| 00BA42
 	bcs.w	loc_00BA52	| 00BA48
-	bset.b	#0x7,(ram_108022-A5_BASE,a5)	| 00BA4C
+	bset.b	#0x7,(Scroll_StopFlags-A5_BASE,a5)	| 00BA4C
 loc_00BA52:
-	cmpi.w	#0x590,(ram_1063A4-A5_BASE,a5)	| 00BA52
+	cmpi.w	#0x590,(Scroll2_X-A5_BASE,a5)	| 00BA52
 	bcs.w	loc_00BA62	| 00BA58
-	bset.b	#0x6,(ram_108022-A5_BASE,a5)	| 00BA5C
+	bset.b	#0x6,(Scroll_StopFlags-A5_BASE,a5)	| 00BA5C
 loc_00BA62:
 	rts	| 00BA62
 	.ascii	"LIBCOL VERSION1.2"
 	dc.b	0xFF
-sub_00BA76:
-	lea.l	(ram_1085A4).l,a0	| 00BA76
-	lea.l	(ram_1081A4).l,a1	| 00BA7C
+| Palette_UpdateSlots [C] next step of the fades and rotations, once per frame
+Palette_UpdateSlots:
+	lea.l	(Palette_Slots).l,a0	| 00BA76
+	lea.l	(Palette_SlotColors).l,a1	| 00BA7C
 	moveq	#0x0,d7	| 00BA82
 loc_00BA84:
 	btst.b	#0x6,0x4(a0,d7.w)	| 00BA84
@@ -11104,14 +11279,14 @@ loc_00BA84:
 	rts	| 00BAA4
 	nop	| 00BAA6
 loc_00BAA8:
-	bsr.w	sub_00BAD0	| 00BAA8
+	bsr.w	Palette_StepFade	| 00BAA8
 	addq.w	#0x8,d7	| 00BAAC
 	cmpi.w	#0x100,d7	| 00BAAE
 	bcs.b	loc_00BA84	| 00BAB2
 	rts	| 00BAB4
 	nop	| 00BAB6
 loc_00BAB8:
-	bsr.w	sub_00BCBE	| 00BAB8
+	bsr.w	Palette_StepCycle	| 00BAB8
 	adda.w	#0x20,a1	| 00BABC
 	addq.w	#0x8,d7	| 00BAC0
 	cmpi.w	#0x100,d7	| 00BAC2
@@ -11120,7 +11295,8 @@ loc_00BAB8:
 loc_00BACA:
 	adda.w	#0x20,a1	| 00BACA
 	rts	| 00BACE
-sub_00BAD0:
+| Palette_StepFade [C] next step of one fade
+Palette_StepFade:
 	moveq	#0x0,d6	| 00BAD0
 	move.b	0x5(a0,d7.w),d6	| 00BAD2
 	asl.w	#0x1,d6	| 00BAD6
@@ -11285,7 +11461,8 @@ loc_00BCA0:
 dat_00BCA2:
 	dc.b	0x20,0x00,0x10,0x00,0x08,0x00,0x04,0x00,0x02,0x00,0x01,0x00,0x01,0x01,0x01,0x03
 	dc.b	0x01,0x07,0x01,0x0F,0x01,0x1F,0x01,0x3F,0x01,0x7F,0x01,0xFF
-sub_00BCBE:
+| Palette_StepCycle [C] next step of one rotation
+Palette_StepCycle:
 	subq.b	#0x1,0x6(a0,d7.w)	| 00BCBE
 	beq.b	loc_00BCC6	| 00BCC2
 	rts	| 00BCC4
@@ -11306,8 +11483,9 @@ loc_00BCE0:
 	move.w	d2,(a2)	| 00BCE6
 	bset.b	#0x7,0x4(a0,d7.w)	| 00BCE8
 	rts	| 00BCEE
-sub_00BCF0:
-	lea.l	(ram_1085A4).l,a0	| 00BCF0
+| Palette_LoadSlot [C] loads the palette d2 of the set for the hardware palette d1 in a free slot of 32
+Palette_LoadSlot:
+	lea.l	(Palette_Slots).l,a0	| 00BCF0
 	moveq	#0x0,d0	| 00BCF6
 	move.w	#0xFFFF,d4	| 00BCF8
 loc_00BCFC:
@@ -11335,18 +11513,20 @@ loc_00BD1E:
 loc_00BD3E:
 	moveq	#-0x1,d7	| 00BD3E
 	rts	| 00BD40
-sub_00BD42:
-	jsr	(sub_00BE5E,pc)	| 00BD42
+| Palette_FreeSlot [C] frees the slot of the palette d0
+Palette_FreeSlot:
+	jsr	(Palette_FindSlot,pc)	| 00BD42
 	nop	| 00BD46
 	bmi.w	loc_00BD5C	| 00BD48
 	move.l	#0xFFFF,(a0,d3.w)	| 00BD4C
 	move.l	#0x0,0x4(a0,d3.w)	| 00BD54
 loc_00BD5C:
 	rts	| 00BD5C
-sub_00BD5E:
+| Palette_UploadSlots [C] vertical blank: writes the changed slots to the palette RAM
+Palette_UploadSlots:
 	moveq	#0x0,d0	| 00BD5E
 	moveq	#0x0,d1	| 00BD60
-	lea.l	(ram_1085A4).l,a2	| 00BD62
+	lea.l	(Palette_Slots).l,a2	| 00BD62
 loc_00BD68:
 	bclr.b	#0x5,0x4(a2,d0.w)	| 00BD68
 	bne.w	loc_00BDB0	| 00BD6E
@@ -11354,7 +11534,7 @@ loc_00BD68:
 	beq.w	loc_00BDA2	| 00BD78
 	move.w	0x2(a2,d0.w),d2	| 00BD7C
 	lsl.w	#0x5,d2	| 00BD80
-	lea.l	(ram_1081A4).l,a0	| 00BD82
+	lea.l	(Palette_SlotColors).l,a0	| 00BD82
 	lea.l	(0x400000).l,a1	| 00BD88
 	adda.w	d1,a0	| 00BD8E
 	adda.w	d2,a1	| 00BD90
@@ -11375,7 +11555,7 @@ loc_00BDA2:
 loc_00BDB0:
 	move.w	0x2(a2,d0.w),d2	| 00BDB0
 	lsl.w	#0x5,d2	| 00BDB4
-	lea.l	(ram_1081A4).l,a0	| 00BDB6
+	lea.l	(Palette_SlotColors).l,a0	| 00BDB6
 	lea.l	(0x400000).l,a1	| 00BDBC
 	adda.w	d1,a0	| 00BDC2
 	adda.w	d2,a1	| 00BDC4
@@ -11389,8 +11569,9 @@ loc_00BDB0:
 	move.l	(a1)+,(a0)+	| 00BDD4
 	bset.b	#0x6,0x4(a2,d0.w)	| 00BDD6
 	bra.b	loc_00BDA2	| 00BDDC
-sub_00BDDE:
-	lea.l	(ram_1081A4).l,a0	| 00BDDE
+| Palette_InitSlots [C] clears the 32 slots and their colours
+Palette_InitSlots:
+	lea.l	(Palette_SlotColors).l,a0	| 00BDDE
 	moveq	#0x0,d0	| 00BDE4
 	move.w	#0x1F,d6	| 00BDE6
 loc_00BDEA:
@@ -11403,8 +11584,9 @@ loc_00BDEA:
 	move.l	d0,(a0)+	| 00BDF6
 	move.l	d0,(a0)+	| 00BDF8
 	dbra	d6,loc_00BDEA	| 00BDFA
-sub_00BDFE:
-	lea.l	(ram_1085A4).l,a0	| 00BDFE
+| Palette_FreeAllSlots [C] frees the 32 slots
+Palette_FreeAllSlots:
+	lea.l	(Palette_Slots).l,a0	| 00BDFE
 	move.w	#0x1F,d6	| 00BE04
 loc_00BE08:
 	move.w	#0x0,(a0)	| 00BE08
@@ -11413,8 +11595,9 @@ loc_00BE08:
 	addq.w	#0x8,a0	| 00BE1A
 	dbra	d6,loc_00BE08	| 00BE1C
 	rts	| 00BE20
-sub_00BE22:
-	jsr	(sub_00BE5E,pc)	| 00BE22
+| Palette_FadeTo [C] fades the palette d0 to the palette d2 of the set, speed d1
+Palette_FadeTo:
+	jsr	(Palette_FindSlot,pc)	| 00BE22
 	nop	| 00BE26
 	bmi.w	loc_00BE40	| 00BE28
 	move.w	d2,(a0,d3.w)	| 00BE2C
@@ -11423,8 +11606,9 @@ sub_00BE22:
 	move.b	#0x20,0x6(a0,d3.w)	| 00BE3A
 loc_00BE40:
 	rts	| 00BE40
-sub_00BE42:
-	jsr	(sub_00BE5E,pc)	| 00BE42
+| Palette_Cycle [C] rotates the first d2 colours of the palette d0, speed d1
+Palette_Cycle:
+	jsr	(Palette_FindSlot,pc)	| 00BE42
 	nop	| 00BE46
 	bmi.b	loc_00BE5C	| 00BE48
 	move.b	d2,0x7(a0,d3.w)	| 00BE4A
@@ -11433,8 +11617,9 @@ sub_00BE42:
 	move.b	d1,0x6(a0,d3.w)	| 00BE58
 loc_00BE5C:
 	rts	| 00BE5C
-sub_00BE5E:
-	lea.l	(ram_1085A4).l,a0	| 00BE5E
+| Palette_FindSlot [C] slot of the palette d0; negative when it is not loaded
+Palette_FindSlot:
+	lea.l	(Palette_Slots).l,a0	| 00BE5E
 	clr.w	d3	| 00BE64
 	move.w	#0x1F,d4	| 00BE66
 loc_00BE6A:
@@ -11449,64 +11634,67 @@ loc_00BE7A:
 	rts	| 00BE7C
 	.ascii	"LIBSND VERSION1.0"
 	dc.b	0xFF,0x4E,0x71
-sub_00BE92:
-	lea.l	(ram_1086A8-A5_BASE,a5),a0	| 00BE92
+| Sound_Init [C] clears the queues, sends commands 4 and 7
+Sound_Init:
+	lea.l	(Sound_Ring-A5_BASE,a5),a0	| 00BE92
 	moveq	#0x0,d0	| 00BE96
 	move.w	#0x17,d1	| 00BE98
 loc_00BE9C:
 	move.l	d0,(a0)+	| 00BE9C
 	dbra	d1,loc_00BE9C	| 00BE9E
-	move.w	d0,(ram_108708-A5_BASE,a5)	| 00BEA2
-	move.w	d0,(ram_10870A-A5_BASE,a5)	| 00BEA6
-	move.w	d0,(ram_10870C-A5_BASE,a5)	| 00BEAA
-	move.b	d0,(ram_10870E-A5_BASE,a5)	| 00BEAE
+	move.w	d0,(Sound_FrameCount-A5_BASE,a5)	| 00BEA2
+	move.w	d0,(Sound_RingRead-A5_BASE,a5)	| 00BEA6
+	move.w	d0,(Sound_RingWrite-A5_BASE,a5)	| 00BEAA
+	move.b	d0,(Sound_Flags-A5_BASE,a5)	| 00BEAE
 	move.w	#0x4,d0	| 00BEB2
-	jsr	(sub_00BECA,pc)	| 00BEB6
+	jsr	(Sound_Queue,pc)	| 00BEB6
 	nop	| 00BEBA
 	move.w	#0x7,d0	| 00BEBC
-	jsr	(sub_00BECA,pc)	| 00BEC0
+	jsr	(Sound_Queue,pc)	| 00BEC0
 	nop	| 00BEC4
 	rts	| 00BEC6
 	nop	| 00BEC8
-sub_00BECA:
-	btst.b	#0x6,(ram_10870E-A5_BASE,a5)	| 00BECA
+| Sound_Queue [C] d0 = sound command, kept once per frame; nothing when the sound is masked
+Sound_Queue:
+	btst.b	#0x6,(Sound_Flags-A5_BASE,a5)	| 00BECA
 	beq.b	loc_00BED4	| 00BED0
 	rts	| 00BED2
 loc_00BED4:
-	btst.b	#0x0,(ram_10870E-A5_BASE,a5)	| 00BED4
+	btst.b	#0x0,(Sound_Flags-A5_BASE,a5)	| 00BED4
 	beq.b	loc_00BEDE	| 00BEDA
 	rts	| 00BEDC
 loc_00BEDE:
 	movem.l	d0-d1/a0,-(a7)	| 00BEDE
-	lea.l	(ram_1086E8-A5_BASE,a5),a0	| 00BEE2
+	lea.l	(Sound_FrameQueue-A5_BASE,a5),a0	| 00BEE2
 	clr.w	d1	| 00BEE6
 loc_00BEE8:
-	cmp.w	(ram_108708-A5_BASE,a5),d1	| 00BEE8
+	cmp.w	(Sound_FrameCount-A5_BASE,a5),d1	| 00BEE8
 	beq.w	loc_00BEFC	| 00BEEC
 	cmp.w	(a0,d1.w),d0	| 00BEF0
 	beq.w	loc_00BF18	| 00BEF4
 	addq.w	#0x2,d1	| 00BEF8
 	bra.b	loc_00BEE8	| 00BEFA
 loc_00BEFC:
-	move.w	(ram_108708-A5_BASE,a5),d1	| 00BEFC
+	move.w	(Sound_FrameCount-A5_BASE,a5),d1	| 00BEFC
 	move.w	d0,(a0,d1.w)	| 00BF00
 	addq.w	#0x2,d1	| 00BF04
-	move.w	d1,(ram_108708-A5_BASE,a5)	| 00BF06
+	move.w	d1,(Sound_FrameCount-A5_BASE,a5)	| 00BF06
 	cmpi.w	#0x20,d1	| 00BF0A
 	bcs.w	loc_00BF18	| 00BF0E
-	bset.b	#0x6,(ram_10870E-A5_BASE,a5)	| 00BF12
+	bset.b	#0x6,(Sound_Flags-A5_BASE,a5)	| 00BF12
 loc_00BF18:
 	movem.l	(a7)+,d0-d1/a0	| 00BF18
 	rts	| 00BF1C
-sub_00BF1E:
-	lea.l	(ram_1086A8-A5_BASE,a5),a2	| 00BF1E
-	tst.w	(ram_108708-A5_BASE,a5)	| 00BF22
+| Sound_Update [C] moves the commands of the frame to the ring and sends them to the Z80
+Sound_Update:
+	lea.l	(Sound_Ring-A5_BASE,a5),a2	| 00BF1E
+	tst.w	(Sound_FrameCount-A5_BASE,a5)	| 00BF22
 	beq.w	loc_00BF66	| 00BF26
-	lea.l	(ram_1086E8-A5_BASE,a5),a1	| 00BF2A
-	move.w	(ram_10870C-A5_BASE,a5),d2	| 00BF2E
+	lea.l	(Sound_FrameQueue-A5_BASE,a5),a1	| 00BF2A
+	move.w	(Sound_RingWrite-A5_BASE,a5),d2	| 00BF2E
 	clr.w	d1	| 00BF32
 loc_00BF34:
-	cmp.w	(ram_108708-A5_BASE,a5),d1	| 00BF34
+	cmp.w	(Sound_FrameCount-A5_BASE,a5),d1	| 00BF34
 	bcc.w	loc_00BF66	| 00BF38
 	move.w	(a1,d1.w),d0	| 00BF3C
 	move.w	d0,(a2,d2.w)	| 00BF40
@@ -11516,17 +11704,17 @@ loc_00BF34:
 	bcs.w	loc_00BF52	| 00BF4C
 	clr.w	d2	| 00BF50
 loc_00BF52:
-	move.w	d2,(ram_10870C-A5_BASE,a5)	| 00BF52
-	move.w	(ram_10870A-A5_BASE,a5),d0	| 00BF56
+	move.w	d2,(Sound_RingWrite-A5_BASE,a5)	| 00BF52
+	move.w	(Sound_RingRead-A5_BASE,a5),d0	| 00BF56
 	andi.w	#0xFFFE,d0	| 00BF5A
 	cmp.w	d0,d2	| 00BF5E
 	beq.w	loc_00BF66	| 00BF60
 	bra.b	loc_00BF34	| 00BF64
 loc_00BF66:
-	move.w	(ram_10870A-A5_BASE,a5),d2	| 00BF66
+	move.w	(Sound_RingRead-A5_BASE,a5),d2	| 00BF66
 loc_00BF6A:
-	cmp.w	(ram_10870C-A5_BASE,a5),d2	| 00BF6A
-	beq.w	loc_00BFA6	| 00BF6E
+	cmp.w	(Sound_RingWrite-A5_BASE,a5),d2	| 00BF6A
+	beq.w	Sound_FrameEnd	| 00BF6E
 	move.b	(a2,d2.w),d0	| 00BF72
 	btst.b	#0x0,d2	| 00BF76
 	bne.w	loc_00BF90	| 00BF7A
@@ -11544,10 +11732,11 @@ loc_00BF90:
 	bcs.w	loc_00BFA2	| 00BF9C
 	clr.w	d2	| 00BFA0
 loc_00BFA2:
-	move.w	d2,(ram_10870A-A5_BASE,a5)	| 00BFA2
-loc_00BFA6:
-	clr.w	(ram_108708-A5_BASE,a5)	| 00BFA6
-	bclr.b	#0x6,(ram_10870E-A5_BASE,a5)	| 00BFAA
+	move.w	d2,(Sound_RingRead-A5_BASE,a5)	| 00BFA2
+| Sound_FrameEnd [C] empties the queue of the frame
+Sound_FrameEnd:
+	clr.w	(Sound_FrameCount-A5_BASE,a5)	| 00BFA6
+	bclr.b	#0x6,(Sound_Flags-A5_BASE,a5)	| 00BFAA
 	rts	| 00BFB0
 loc_00BFB2:
 	move.l	#loc_00BFBC,0x4C(a4)	| 00BFB2
@@ -11555,59 +11744,60 @@ loc_00BFB2:
 loc_00BFBC:
 	move.w	#0x8B,d1	| 00BFBC
 	move.w	#0x18F,d2	| 00BFC0
-	jsr	(sub_00BCF0).l	| 00BFC4
+	jsr	(Palette_LoadSlot).l	| 00BFC4
 	move.w	#0x89,d1	| 00BFCA
 	move.w	#0x18F,d2	| 00BFCE
-	jsr	(sub_00BCF0).l	| 00BFD2
+	jsr	(Palette_LoadSlot).l	| 00BFD2
 	move.l	#loc_00BFE2,0x4C(a4)	| 00BFD8
 	rts	| 00BFE0
 loc_00BFE2:
-	addi.l	#0x8000,(ram_105394-A5_BASE,a5)	| 00BFE2
-	addi.l	#0x4000,(ram_1073B4-A5_BASE,a5)	| 00BFEA
-	cmpi.w	#0x980,(ram_1073B4-A5_BASE,a5)	| 00BFF2
+	addi.l	#0x8000,(Scroll1_X-A5_BASE,a5)	| 00BFE2
+	addi.l	#0x4000,(Scroll3_X-A5_BASE,a5)	| 00BFEA
+	cmpi.w	#0x980,(Scroll3_X-A5_BASE,a5)	| 00BFF2
 	bcs.w	loc_00C028	| 00BFF8
 	move.w	#0x89,d0	| 00BFFC
 	move.w	#0x189,d2	| 00C000
 	move.w	#0x7,d1	| 00C004
-	jsr	(sub_00BE22).l	| 00C008
+	jsr	(Palette_FadeTo).l	| 00C008
 	move.w	#0x8B,d0	| 00C00E
 	move.w	#0x18B,d2	| 00C012
 	move.w	#0x7,d1	| 00C016
-	jsr	(sub_00BE22).l	| 00C01A
+	jsr	(Palette_FadeTo).l	| 00C01A
 	move.l	#loc_00C02A,0x4C(a4)	| 00C020
 loc_00C028:
 	rts	| 00C028
 loc_00C02A:
-	cmpi.w	#0x1340,(ram_105394-A5_BASE,a5)	| 00C02A
+	cmpi.w	#0x1340,(Scroll1_X-A5_BASE,a5)	| 00C02A
 	bcs.w	loc_00C046	| 00C030
 	move.w	#0xA30,d0	| 00C034
-	jsr	(sub_00BECA).l	| 00C038
+	jsr	(Sound_Queue).l	| 00C038
 	move.l	#0xC046,0x4C(a4)	| 00C03E
 loc_00C046:
-	addi.l	#0x8000,(ram_105394-A5_BASE,a5)	| 00C046
-	cmpi.w	#0x13F0,(ram_105394-A5_BASE,a5)	| 00C04E
+	addi.l	#0x8000,(Scroll1_X-A5_BASE,a5)	| 00C046
+	cmpi.w	#0x13F0,(Scroll1_X-A5_BASE,a5)	| 00C04E
 	bcs.w	loc_00C0AA	| 00C054
 	move.w	#0x41,d0	| 00C058
-	jsr	(sub_00BECA).l	| 00C05C
+	jsr	(Sound_Queue).l	| 00C05C
 	move.l	#0xC0AA,0x4C(a4)	| 00C062
-	movea.l	#loc_0177F4,a0	| 00C06A
+	movea.l	#Stage3Boss_Start,a0	| 00C06A
 	move.w	#0x8000,d0	| 00C070
-	jsr	(sub_00B362).l	| 00C074
+	jsr	(Object_Create).l	| 00C074
 	movea.l	#loc_01D320,a0	| 00C07A
 	move.w	#0x8000,d0	| 00C080
-	jsr	(sub_00B362).l	| 00C084
+	jsr	(Object_Create).l	| 00C084
 	move.w	#0x140,0x10(a1)	| 00C08A
 	move.w	#0x180,0x14(a1)	| 00C090
 	move.w	#0x8B,d0	| 00C096
-	jsr	(sub_00BD42).l	| 00C09A
+	jsr	(Palette_FreeSlot).l	| 00C09A
 	move.w	#0x89,d0	| 00C0A0
-	jsr	(sub_00BD42).l	| 00C0A4
+	jsr	(Palette_FreeSlot).l	| 00C0A4
 loc_00C0AA:
 	rts	| 00C0AA
-sub_00C0AC:
+| Credits_Draw [C] CREDITS line, MVS only, when the soft DIP credit display allows it
+Credits_Draw:
 	tst.b	(BIOS_MVS_FLAG).l	| 00C0AC
 	beq.w	loc_00C138	| 00C0B2
-	tst.b	(ram_10FD8E).l	| 00C0B6
+	tst.b	(SoftDip_CreditDisplay).l	| 00C0B6
 	bne.w	loc_00C138	| 00C0BC
 	lea.l	(REG_VRAMRW).l,a0	| 00C0C0
 	move.w	#0x20,0x2(a0)	| 00C0C6
@@ -11653,15 +11843,16 @@ loc_00C138:
 	rts	| 00C138
 dat_00C13A:
 	.ascii	"CREDITS "
-loc_00C142:
+| State_AttractLogo [C] game state: animated logo of the attract mode, with the sound masked by the soft DIP demo sound
+State_AttractLogo:
 	tst.b	(BIOS_MVS_FLAG-A5_BASE,a5)	| 00C142
 	beq.w	loc_00C164	| 00C146
 	tst.b	(0xD00046).l	| 00C14A
 	bne.w	loc_00C15E	| 00C150
-	tst.b	(ram_10FD90).l	| 00C154
+	tst.b	(SoftDip_DemoSound).l	| 00C154
 	beq.w	loc_00C164	| 00C15A
 loc_00C15E:
-	bset.b	#0x0,(ram_10870E-A5_BASE,a5)	| 00C15E
+	bset.b	#0x0,(Sound_Flags-A5_BASE,a5)	| 00C15E
 loc_00C164:
 	move.w	#0x37,d0	| 00C164
 	move.w	(REG_LSPCMODE).l,d1	| 00C168
@@ -11669,38 +11860,38 @@ loc_00C164:
 	beq.w	loc_00C17A	| 00C172
 	move.w	#0x50,d0	| 00C176
 loc_00C17A:
-	jsr	(sub_00BECA).l	| 00C17A
+	jsr	(Sound_Queue).l	| 00C17A
 	move.w	#0x2B,d1	| 00C180
 	move.w	#0x2B,d2	| 00C184
-	jsr	(sub_00BCF0).l	| 00C188
+	jsr	(Palette_LoadSlot).l	| 00C188
 	move.w	#0x2E,d1	| 00C18E
 	move.w	#0x2E,d2	| 00C192
-	jsr	(sub_00BCF0).l	| 00C196
+	jsr	(Palette_LoadSlot).l	| 00C196
 	move.w	#0xD2,d1	| 00C19C
 	move.w	#0xD2,d2	| 00C1A0
-	jsr	(sub_00BCF0).l	| 00C1A4
-	move.l	#0x0,(ram_105394).l	| 00C1AA
-	move.l	#0x0,(ram_1063A4).l	| 00C1B4
-	move.l	#0x0,(ram_1073B4).l	| 00C1BE
-	move.l	#0x0,(ram_10539C).l	| 00C1C8
-	move.l	#0x0,(ram_1063AC).l	| 00C1D2
-	move.l	#0x0,(ram_1073BC).l	| 00C1DC
+	jsr	(Palette_LoadSlot).l	| 00C1A4
+	move.l	#0x0,(Scroll1_X).l	| 00C1AA
+	move.l	#0x0,(Scroll2_X).l	| 00C1B4
+	move.l	#0x0,(Scroll3_X).l	| 00C1BE
+	move.l	#0x0,(Scroll1_Y).l	| 00C1C8
+	move.l	#0x0,(Scroll2_Y).l	| 00C1D2
+	move.l	#0x0,(Scroll3_Y).l	| 00C1DC
 	movea.w	#0x7002,a0	| 00C1E6
 	move.w	#0xFF,d0	| 00C1EA
 	move.w	#0x26,d1	| 00C1EE
 	move.w	#0x1B,d2	| 00C1F2
-	jsr	(sub_00B828).l	| 00C1F6
-	jsr	(sub_00B85A).l	| 00C1FC
+	jsr	(Fix_Fill).l	| 00C1F6
+	jsr	(Scroll_ClearBuffers).l	| 00C1FC
 	moveq	#0x0,d1	| 00C202
 	movea.l	#0x59766,a1	| 00C204
-	jsr	(sub_000BCA).l	| 00C20A
-	move.b	#0x40,(ram_108020-A5_BASE,a5)	| 00C210
+	jsr	(Scroll_FillLayer2).l	| 00C20A
+	move.b	#0x40,(Scroll_ShowFlags-A5_BASE,a5)	| 00C210
 	move.b	#0x0,0x26(a4)	| 00C216
 	move.w	#0x9,d6	| 00C21C
 loc_00C220:
 	movea.l	#loc_00C396,a0	| 00C220
 	move.w	#0xF000,d0	| 00C226
-	jsr	(sub_00B342).l	| 00C22A
+	jsr	(Object_CreateAtSelf).l	| 00C22A
 	move.w	d6,d1	| 00C230
 	lsl.w	#0x3,d1	| 00C232
 	movea.l	#0x56888,a0	| 00C234
@@ -11714,26 +11905,26 @@ loc_00C220:
 	move.w	#0xE0,0x40(a4)	| 00C25A
 	movea.l	#loc_00C590,a0	| 00C260
 	move.w	#0x2000,d0	| 00C266
-	jsr	(sub_00B362).l	| 00C26A
+	jsr	(Object_Create).l	| 00C26A
 	move.l	#0xC276,(a4)	| 00C270
 	subq.w	#0x1,0x40(a4)	| 00C276
 	bne.w	loc_00C2D2	| 00C27A
 	move.w	#0x2B,d0	| 00C27E
 	move.w	#0x2D,d2	| 00C282
 	move.w	#0x5,d1	| 00C286
-	jsr	(sub_00BE22).l	| 00C28A
+	jsr	(Palette_FadeTo).l	| 00C28A
 	move.w	#0x2E,d0	| 00C290
 	move.w	#0x2D,d2	| 00C294
 	move.w	#0x5,d1	| 00C298
-	jsr	(sub_00BE22).l	| 00C29C
+	jsr	(Palette_FadeTo).l	| 00C29C
 	move.w	#0xD2,d0	| 00C2A2
 	move.w	#0x2D,d2	| 00C2A6
 	move.w	#0x0,d1	| 00C2AA
-	jsr	(sub_00BE22).l	| 00C2AE
+	jsr	(Palette_FadeTo).l	| 00C2AE
 	move.w	#0x1,d0	| 00C2B4
 	move.w	#0x1,d2	| 00C2B8
 	move.w	#0x0,d1	| 00C2BC
-	jsr	(sub_00BE22).l	| 00C2C0
+	jsr	(Palette_FadeTo).l	| 00C2C0
 	move.w	#0x40,0x40(a4)	| 00C2C6
 	move.l	#loc_00C2D4,(a4)	| 00C2CC
 loc_00C2D2:
@@ -11747,40 +11938,40 @@ loc_00C2D4:
 loc_00C2EA:
 	moveq	#0x0,d1	| 00C2EA
 	movea.l	#0x59266,a1	| 00C2EC
-	jsr	(sub_000BC0).l	| 00C2F2
+	jsr	(Scroll_FillLayer1).l	| 00C2F2
 	moveq	#0x0,d1	| 00C2F8
 	movea.l	#0x59766,a1	| 00C2FA
-	jsr	(sub_000BCA).l	| 00C300
-	move.b	#0xC0,(ram_108020-A5_BASE,a5)	| 00C306
+	jsr	(Scroll_FillLayer2).l	| 00C300
+	move.b	#0xC0,(Scroll_ShowFlags-A5_BASE,a5)	| 00C306
 	move.w	#0x80,0x40(a4)	| 00C30C
 	move.w	#0xD2,d0	| 00C312
 	move.w	#0xD2,d2	| 00C316
 	move.w	#0x7,d1	| 00C31A
-	jsr	(sub_00BE22).l	| 00C31E
+	jsr	(Palette_FadeTo).l	| 00C31E
 	move.w	#0x2E,d0	| 00C324
 	move.w	#0x2E,d2	| 00C328
 	move.w	#0x7,d1	| 00C32C
-	jsr	(sub_00BE22).l	| 00C330
+	jsr	(Palette_FadeTo).l	| 00C330
 	move.l	#0xC33C,(a4)	| 00C336
 	subq.w	#0x1,0x40(a4)	| 00C33C
 	bne.w	loc_00C394	| 00C340
-	jsr	(sub_00C51C,pc)	| 00C344
+	jsr	(Copyright_Draw,pc)	| 00C344
 	nop	| 00C348
 	move.w	#0x0,0x42(a4)	| 00C34A
 	move.w	#0x0,0x44(a4)	| 00C350
 	move.w	#0x1C0,0x40(a4)	| 00C356
 	move.l	#0xC362,(a4)	| 00C35C
-	jsr	(sub_00C41A,pc)	| 00C362
+	jsr	(PushStart_Draw,pc)	| 00C362
 	nop	| 00C366
 	subq.w	#0x1,0x40(a4)	| 00C368
 	bne.w	loc_00C394	| 00C36C
 	move.w	#0x2B,d0	| 00C370
-	jsr	(sub_00BD42).l	| 00C374
+	jsr	(Palette_FreeSlot).l	| 00C374
 	move.w	#0x2E,d0	| 00C37A
-	jsr	(sub_00BD42).l	| 00C37E
+	jsr	(Palette_FreeSlot).l	| 00C37E
 	move.w	#0xD2,d0	| 00C384
-	jsr	(sub_00BD42).l	| 00C388
-	move.l	#loc_00C4FC,(a4)	| 00C38E
+	jsr	(Palette_FreeSlot).l	| 00C388
+	move.l	#State_AttractLogoEnd,(a4)	| 00C38E
 loc_00C394:
 	rts	| 00C394
 loc_00C396:
@@ -11789,7 +11980,7 @@ loc_00C396:
 	move.w	#0x2B00,0x1A(a4)	| 00C3A2
 	movea.l	0x50(a4),a0	| 00C3A8
 	movea.l	#0x376C6,a0	| 00C3AC
-	jsr	(sub_00AA10).l	| 00C3B2
+	jsr	(Anim_Start).l	| 00C3B2
 	move.l	#0xC3BE,(a4)	| 00C3B8
 	tst.w	0x40(a4)	| 00C3BE
 	bne.w	loc_00C3CC	| 00C3C2
@@ -11798,25 +11989,26 @@ loc_00C3CC:
 	subq.w	#0x1,0x40(a4)	| 00C3CC
 	movea.l	0x28(a4),a0	| 00C3D0
 	btst.b	#0x0,0x26(a0)	| 00C3D4
-	bne.w	loc_00B3EE	| 00C3DA
+	bne.w	Object_Delete	| 00C3DA
 	rts	| 00C3DE
 loc_00C3E0:
 	movea.l	0x50(a4),a0	| 00C3E0
-	jsr	(sub_00AAA8).l	| 00C3E4
+	jsr	(Anim_DrawAndStep).l	| 00C3E4
 	bcc.w	loc_00C3F4	| 00C3EA
 	move.l	#loc_00C404,(a4)	| 00C3EE
 loc_00C3F4:
 	movea.l	0x28(a4),a0	| 00C3F4
 	btst.b	#0x0,0x26(a0)	| 00C3F8
-	bne.w	loc_00B3EE	| 00C3FE
+	bne.w	Object_Delete	| 00C3FE
 	rts	| 00C402
 loc_00C404:
-	jsr	(sub_00B43E).l	| 00C404
+	jsr	(Sprite_Queue).l	| 00C404
 	movea.l	0x28(a4),a0	| 00C40A
 	btst.b	#0x0,0x26(a0)	| 00C40E
-	bne.w	loc_00B3EE	| 00C414
+	bne.w	Object_Delete	| 00C414
 	rts	| 00C418
-sub_00C41A:
+| PushStart_Draw [C] PUSH START BUTTON or INSERT COIN, by the credits
+PushStart_Draw:
 	movea.l	#0x376AE,a6	| 00C41A
 	move.b	#0x1,(BIOS_CREDIT_DEC1-A5_BASE,a5)	| 00C420
 	movem.l	a4-a6,-(a7)	| 00C426
@@ -11834,15 +12026,16 @@ sub_00C41A:
 loc_00C45E:
 	movea.l	(a6),a0	| 00C45E
 	move.w	#0x1700,d5	| 00C460
-	jsr	(sub_036432).l	| 00C464
+	jsr	(Text_Draw).l	| 00C464
 	movea.l	0x4(a6),a0	| 00C46A
 	move.w	#0x1700,d5	| 00C46E
-	jsr	(sub_036432).l	| 00C472
+	jsr	(Text_Draw).l	| 00C472
 	movea.l	0x8(a6),a0	| 00C478
 	move.w	#0x1700,d5	| 00C47C
-	jsr	(sub_036432).l	| 00C480
+	jsr	(Text_Draw).l	| 00C480
 	rts	| 00C486
-loc_00C488:
+| DevBoard_CopyProgram [I] unused: copies the program to RAM at $280000 for a development board
+DevBoard_CopyProgram:
 	cmpi.l	#0x4D435420,(0x2A0000).l	| 00C488
 	beq.w	loc_00C4FA	| 00C492
 	move.l	#0x1234567,(0x280000).l	| 00C496
@@ -11857,9 +12050,9 @@ loc_00C488:
 	movea.l	#0x280000,a1	| 00C4D0
 loc_00C4D6:
 	move.w	(a0)+,d0	| 00C4D6
-	cmpa.l	#loc_00C488,a0	| 00C4D8
+	cmpa.l	#DevBoard_CopyProgram,a0	| 00C4D8
 	bcs.w	loc_00C4F0	| 00C4DE
-	cmpa.l	#loc_00C4FC,a0	| 00C4E2
+	cmpa.l	#State_AttractLogoEnd,a0	| 00C4E2
 	bcc.w	loc_00C4F0	| 00C4E8
 	move.w	#0x4E71,d0	| 00C4EC
 loc_00C4F0:
@@ -11868,31 +12061,33 @@ loc_00C4F0:
 	bne.b	loc_00C4D6	| 00C4F8
 loc_00C4FA:
 	rts	| 00C4FA
-loc_00C4FC:
+| State_AttractLogoEnd [C] game state: end of the logo, goes to State_DemoPlaySetup
+State_AttractLogoEnd:
 	move.w	#0xE,d1	| 00C4FC
 	move.w	#0xE,d2	| 00C500
-	jsr	(sub_00BCF0).l	| 00C504
+	jsr	(Palette_LoadSlot).l	| 00C504
 	move.l	a4,-(a7)	| 00C50A
-	movea.l	#ram_104104,a4	| 00C50C
-	move.l	#loc_002D86,(a4)	| 00C512
+	movea.l	#GameState,a4	| 00C50C
+	move.l	#State_DemoPlaySetup,(a4)	| 00C512
 	movea.l	(a7)+,a4	| 00C518
 	rts	| 00C51A
-sub_00C51C:
+| Copyright_Draw [C] SNK line of the country, on AES or MVS
+Copyright_Draw:
 	movea.l	#0x375A6,a0	| 00C51C
 	move.w	#0x3,d0	| 00C522
 	move.w	#0x15,d1	| 00C526
 	move.w	#0x3200,d5	| 00C52A
-	jsr	(sub_00A3AA).l	| 00C52E
+	jsr	(Text_DrawAt).l	| 00C52E
 	movea.l	#0x375B2,a0	| 00C534
 	move.w	#0x3,d0	| 00C53A
 	move.w	#0x16,d1	| 00C53E
 	move.w	#0x3200,d5	| 00C542
-	jsr	(sub_00A3AA).l	| 00C546
+	jsr	(Text_DrawAt).l	| 00C546
 	movea.l	#0x375BE,a0	| 00C54C
 	move.w	#0x3,d0	| 00C552
 	move.w	#0x17,d1	| 00C556
 	move.w	#0x3200,d5	| 00C55A
-	jsr	(sub_00A3AA).l	| 00C55E
+	jsr	(Text_DrawAt).l	| 00C55E
 	movea.l	#0x37696,a0	| 00C564
 	tst.b	(BIOS_MVS_FLAG-A5_BASE,a5)	| 00C56A
 	bne.w	loc_00C578	| 00C56E
@@ -11903,12 +12098,12 @@ loc_00C578:
 	lsl.w	#0x2,d0	| 00C57E
 	movea.l	(a0,d0.w),a0	| 00C580
 	move.w	#0xF500,d5	| 00C584
-	jsr	(sub_036432).l	| 00C588
+	jsr	(Text_Draw).l	| 00C588
 	rts	| 00C58E
 loc_00C590:
 	move.w	#0x1,d1	| 00C590
 	move.w	#0x1,d2	| 00C594
-	jsr	(sub_00BCF0).l	| 00C598
+	jsr	(Palette_LoadSlot).l	| 00C598
 	move.w	#0x0,0x40(a4)	| 00C59E
 	move.w	#0x0,0x42(a4)	| 00C5A4
 	move.l	#loc_00C5B2,(a4)	| 00C5AA
@@ -11934,13 +12129,13 @@ loc_00C5EC:
 	move.w	#0x1,d0	| 00C5EC
 	move.w	#0x2E,d2	| 00C5F0
 	move.w	#0x6,d1	| 00C5F4
-	jsr	(sub_00BE22).l	| 00C5F8
+	jsr	(Palette_FadeTo).l	| 00C5F8
 	rts	| 00C5FE
 loc_00C600:
 	move.w	#0x1,d0	| 00C600
 	move.w	#0x1,d2	| 00C604
 	move.w	#0x6,d1	| 00C608
-	jsr	(sub_00BE22).l	| 00C60C
+	jsr	(Palette_FadeTo).l	| 00C60C
 	rts	| 00C612
 loc_00C614:
 	move.l	#0xC638,0x4C(a4)	| 00C614
@@ -11948,50 +12143,50 @@ loc_00C614:
 	move.w	#0xB4,0x52(a4)	| 00C622
 	move.l	#0x8000,0x54(a4)	| 00C628
 	move.l	#0x0,0x58(a4)	| 00C630
-	addi.l	#0x8000,(ram_105394-A5_BASE,a5)	| 00C638
-	addi.l	#0x4000,(ram_1063A4-A5_BASE,a5)	| 00C640
-	addi.l	#0x2000,(ram_1073B4-A5_BASE,a5)	| 00C648
-	cmpi.w	#0x640,(ram_105394-A5_BASE,a5)	| 00C650
+	addi.l	#0x8000,(Scroll1_X-A5_BASE,a5)	| 00C638
+	addi.l	#0x4000,(Scroll2_X-A5_BASE,a5)	| 00C640
+	addi.l	#0x2000,(Scroll3_X-A5_BASE,a5)	| 00C648
+	cmpi.w	#0x640,(Scroll1_X-A5_BASE,a5)	| 00C650
 	bcs.w	loc_00C662	| 00C656
 	move.l	#loc_00C678,0x4C(a4)	| 00C65A
 loc_00C662:
 	jsr	(sub_00C7DA,pc)	| 00C662
 	nop	| 00C666
 	move.l	0x58(a4),d0	| 00C668
-	add.l	d0,(ram_10539C-A5_BASE,a5)	| 00C66C
+	add.l	d0,(Scroll1_Y-A5_BASE,a5)	| 00C66C
 	asr.l	#0x1,d0	| 00C670
-	add.l	d0,(ram_1063AC-A5_BASE,a5)	| 00C672
+	add.l	d0,(Scroll2_Y-A5_BASE,a5)	| 00C672
 	rts	| 00C676
 loc_00C678:
-	addi.l	#0x8000,(ram_105394-A5_BASE,a5)	| 00C678
-	addi.l	#0x4000,(ram_1063A4-A5_BASE,a5)	| 00C680
-	addi.l	#0x2000,(ram_1073B4-A5_BASE,a5)	| 00C688
-	cmpi.w	#0x7D0,(ram_105394-A5_BASE,a5)	| 00C690
+	addi.l	#0x8000,(Scroll1_X-A5_BASE,a5)	| 00C678
+	addi.l	#0x4000,(Scroll2_X-A5_BASE,a5)	| 00C680
+	addi.l	#0x2000,(Scroll3_X-A5_BASE,a5)	| 00C688
+	cmpi.w	#0x7D0,(Scroll1_X-A5_BASE,a5)	| 00C690
 	bcs.w	loc_00C6CA	| 00C696
-	bclr.b	#0x5,(ram_108020-A5_BASE,a5)	| 00C69A
+	bclr.b	#0x5,(Scroll_ShowFlags-A5_BASE,a5)	| 00C69A
 	movea.l	#0x60066,a1	| 00C6A0
 	move.w	#0x520,d1	| 00C6A6
-	move.w	#0x520,(ram_1063A4-A5_BASE,a5)	| 00C6AA
-	move.w	#0x8,(ram_1063AC-A5_BASE,a5)	| 00C6B0
-	jsr	(sub_000BCA).l	| 00C6B6
-	bclr.b	#0x5,(ram_108020-A5_BASE,a5)	| 00C6BC
+	move.w	#0x520,(Scroll2_X-A5_BASE,a5)	| 00C6AA
+	move.w	#0x8,(Scroll2_Y-A5_BASE,a5)	| 00C6B0
+	jsr	(Scroll_FillLayer2).l	| 00C6B6
+	bclr.b	#0x5,(Scroll_ShowFlags-A5_BASE,a5)	| 00C6BC
 	move.l	#loc_00C6CC,0x4C(a4)	| 00C6C2
 loc_00C6CA:
 	rts	| 00C6CA
 loc_00C6CC:
-	cmpi.w	#0x1140,(ram_105394-A5_BASE,a5)	| 00C6CC
+	cmpi.w	#0x1140,(Scroll1_X-A5_BASE,a5)	| 00C6CC
 	bcs.w	loc_00C6E8	| 00C6D2
 	move.w	#0xA40,d0	| 00C6D6
-	jsr	(sub_00BECA).l	| 00C6DA
+	jsr	(Sound_Queue).l	| 00C6DA
 	move.l	#0xC6E8,0x4C(a4)	| 00C6E0
 loc_00C6E8:
-	addi.l	#0x8000,(ram_105394-A5_BASE,a5)	| 00C6E8
-	cmpi.w	#0x1170,(ram_105394-A5_BASE,a5)	| 00C6F0
+	addi.l	#0x8000,(Scroll1_X-A5_BASE,a5)	| 00C6E8
+	cmpi.w	#0x1170,(Scroll1_X-A5_BASE,a5)	| 00C6F0
 	bcs.w	loc_00C728	| 00C6F6
 	move.w	#0x40,d0	| 00C6FA
-	jsr	(sub_00BECA).l	| 00C6FE
+	jsr	(Sound_Queue).l	| 00C6FE
 	move.w	#0x188B,d0	| 00C704
-	jsr	(sub_00BECA).l	| 00C708
+	jsr	(Sound_Queue).l	| 00C708
 	move.l	#loc_00C72A,0x4C(a4)	| 00C70E
 	move.w	#0x200,0x50(a4)	| 00C716
 	move.w	#0x0,0x52(a4)	| 00C71C
@@ -12006,7 +12201,7 @@ loc_00C72A:
 	muls.w	0x54(a4),d0	| 00C73A
 	asr.w	#0x8,d0	| 00C73E
 	addq.w	#0x8,d0	| 00C740
-	move.w	d0,(ram_1063AC-A5_BASE,a5)	| 00C742
+	move.w	d0,(Scroll2_Y-A5_BASE,a5)	| 00C742
 	addq.w	#0x1,0x52(a4)	| 00C746
 	andi.w	#0xF,0x52(a4)	| 00C74A
 	move.w	0x52(a4),-(a7)	| 00C750
@@ -12022,13 +12217,13 @@ loc_00C772:
 	subq.w	#0x1,0x50(a4)	| 00C772
 	bne.w	loc_00C7B8	| 00C776
 	move.w	#0x148B,d0	| 00C77A
-	jsr	(sub_00BECA).l	| 00C77E
-	movea.l	#loc_005926,a0	| 00C784
+	jsr	(Sound_Queue).l	| 00C77E
+	movea.l	#Stage1Boss_Start,a0	| 00C784
 	move.w	#0x2000,d0	| 00C78A
-	jsr	(sub_00B362).l	| 00C78E
+	jsr	(Object_Create).l	| 00C78E
 	movea.l	#loc_01D320,a0	| 00C794
 	move.w	#0x8000,d0	| 00C79A
-	jsr	(sub_00B362).l	| 00C79E
+	jsr	(Object_Create).l	| 00C79E
 	move.w	#0x140,0x10(a1)	| 00C7A4
 	move.w	#0x180,0x14(a1)	| 00C7AA
 	move.l	#0xC7B8,0x4C(a4)	| 00C7B0
@@ -12037,7 +12232,7 @@ loc_00C7B8:
 	dc.b	0xFF,0xFC,0xFF,0xFE,0x00,0x07,0x00,0x01,0xFF,0xFB,0x00,0x06,0xFF,0xF8,0x00,0x06
 	dc.b	0x00,0x07,0xFF,0xFC,0xFF,0xFD,0xFF,0xF8,0xFF,0xFF,0x00,0x07,0x00,0x03,0x00,0x04
 sub_00C7DA:
-	cmpi.w	#0x600,(ram_105394-A5_BASE,a5)	| 00C7DA
+	cmpi.w	#0x600,(Scroll1_X-A5_BASE,a5)	| 00C7DA
 	bcc.w	loc_00C820	| 00C7E0
 	tst.w	0x52(a4)	| 00C7E4
 	bne.w	loc_00C812	| 00C7E8
@@ -12055,22 +12250,22 @@ loc_00C812:
 	move.l	#0x0,0x58(a4)	| 00C816
 	rts	| 00C81E
 loc_00C820:
-	tst.w	(ram_10539C-A5_BASE,a5)	| 00C820
+	tst.w	(Scroll1_Y-A5_BASE,a5)	| 00C820
 	beq.w	loc_00C83E	| 00C824
 	bmi.w	loc_00C836	| 00C828
-	subi.l	#0x8000,(ram_10539C-A5_BASE,a5)	| 00C82C
+	subi.l	#0x8000,(Scroll1_Y-A5_BASE,a5)	| 00C82C
 	rts	| 00C834
 loc_00C836:
-	addi.l	#0x8000,(ram_10539C-A5_BASE,a5)	| 00C836
+	addi.l	#0x8000,(Scroll1_Y-A5_BASE,a5)	| 00C836
 loc_00C83E:
 	rts	| 00C83E
 loc_00C840:
-	bclr.b	#0x7,(ram_108020-A5_BASE,a5)	| 00C840
-	bset.b	#0x6,(ram_108022-A5_BASE,a5)	| 00C846
-	bset.b	#0x5,(ram_108022-A5_BASE,a5)	| 00C84C
-	addi.l	#0x8000,(ram_1063A4-A5_BASE,a5)	| 00C852
-	addi.l	#0x4000,(ram_1073B4-A5_BASE,a5)	| 00C85A
-	cmpi.l	#0x1000000,(ram_1063A4-A5_BASE,a5)	| 00C862
+	bclr.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 00C840
+	bset.b	#0x6,(Scroll_StopFlags-A5_BASE,a5)	| 00C846
+	bset.b	#0x5,(Scroll_StopFlags-A5_BASE,a5)	| 00C84C
+	addi.l	#0x8000,(Scroll2_X-A5_BASE,a5)	| 00C852
+	addi.l	#0x4000,(Scroll3_X-A5_BASE,a5)	| 00C85A
+	cmpi.l	#0x1000000,(Scroll2_X-A5_BASE,a5)	| 00C862
 	bcs.w	loc_00C886	| 00C86A
 	move.l	#loc_00C888,0x4C(a4)	| 00C86E
 	move.l	#0x8000,0x38(a4)	| 00C876
@@ -12089,14 +12284,14 @@ loc_00C8A4:
 	move.l	#0x60000,0x3C(a4)	| 00C8B8
 loc_00C8C0:
 	move.l	0x38(a4),d0	| 00C8C0
-	add.l	d0,(ram_1063A4-A5_BASE,a5)	| 00C8C4
+	add.l	d0,(Scroll2_X-A5_BASE,a5)	| 00C8C4
 	asr.l	#0x1,d0	| 00C8C8
-	add.l	d0,(ram_1073B4-A5_BASE,a5)	| 00C8CA
+	add.l	d0,(Scroll3_X-A5_BASE,a5)	| 00C8CA
 	move.l	0x3C(a4),d0	| 00C8CE
-	add.l	d0,(ram_1063AC-A5_BASE,a5)	| 00C8D2
+	add.l	d0,(Scroll2_Y-A5_BASE,a5)	| 00C8D2
 	asr.l	#0x1,d0	| 00C8D6
-	add.l	d0,(ram_1073BC-A5_BASE,a5)	| 00C8D8
-	cmpi.l	#0x30000000,(ram_1063A4-A5_BASE,a5)	| 00C8DC
+	add.l	d0,(Scroll3_Y-A5_BASE,a5)	| 00C8D8
+	cmpi.l	#0x30000000,(Scroll2_X-A5_BASE,a5)	| 00C8DC
 	bcs.w	loc_00C8F0	| 00C8E4
 	move.l	#loc_00C8F2,0x4C(a4)	| 00C8E8
 loc_00C8F0:
@@ -12110,24 +12305,24 @@ loc_00C8F2:
 	move.l	#0x0,0x3C(a4)	| 00C916
 	move.w	#0x0,0x70(a4)	| 00C91E
 	move.l	#0xC97C,0x4C(a4)	| 00C924
-	bset.b	#0x7,(ram_108020-A5_BASE,a5)	| 00C92C
+	bset.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 00C92C
 	move.w	#0x0,0x50(a4)	| 00C932
 	move.w	#0x0,0x52(a4)	| 00C938
 loc_00C93E:
 	move.l	0x38(a4),d0	| 00C93E
-	add.l	d0,(ram_1063A4-A5_BASE,a5)	| 00C942
+	add.l	d0,(Scroll2_X-A5_BASE,a5)	| 00C942
 	asr.l	#0x1,d0	| 00C946
-	add.l	d0,(ram_1073B4-A5_BASE,a5)	| 00C948
+	add.l	d0,(Scroll3_X-A5_BASE,a5)	| 00C948
 	move.l	0x3C(a4),d0	| 00C94C
-	add.l	d0,(ram_1063AC-A5_BASE,a5)	| 00C950
+	add.l	d0,(Scroll2_Y-A5_BASE,a5)	| 00C950
 	asr.l	#0x1,d0	| 00C954
-	add.l	d0,(ram_1073BC-A5_BASE,a5)	| 00C956
+	add.l	d0,(Scroll3_Y-A5_BASE,a5)	| 00C956
 	rts	| 00C95A
 loc_00C95C:
 	move.w	#0x0,0x70(a4)	| 00C95C
 	move.w	#0x5,0x50(a4)	| 00C962
-	bset.b	#0x6,(ram_108022-A5_BASE,a5)	| 00C968
-	bset.b	#0x5,(ram_108022-A5_BASE,a5)	| 00C96E
+	bset.b	#0x6,(Scroll_StopFlags-A5_BASE,a5)	| 00C968
+	bset.b	#0x5,(Scroll_StopFlags-A5_BASE,a5)	| 00C96E
 	move.l	#0xC97C,0x4C(a4)	| 00C974
 	jsr	(sub_00CA6A,pc)	| 00C97C
 	nop	| 00C980
@@ -12145,45 +12340,45 @@ loc_00C95C:
 	addq.w	#0x1,0x50(a4)	| 00C9B4
 loc_00C9B8:
 	move.l	0x60(a4),d0	| 00C9B8
-	add.l	d0,(ram_105394-A5_BASE,a5)	| 00C9BC
+	add.l	d0,(Scroll1_X-A5_BASE,a5)	| 00C9BC
 	move.l	0x64(a4),d0	| 00C9C0
-	add.l	d0,(ram_10539C-A5_BASE,a5)	| 00C9C4
+	add.l	d0,(Scroll1_Y-A5_BASE,a5)	| 00C9C4
 	subq.w	#0x1,0x52(a4)	| 00C9C8
-	cmpi.w	#0x380,(ram_105394-A5_BASE,a5)	| 00C9CC
+	cmpi.w	#0x380,(Scroll1_X-A5_BASE,a5)	| 00C9CC
 	bcs.w	loc_00C9FA	| 00C9D2
-	cmpi.w	#0xE00,(ram_105394-A5_BASE,a5)	| 00C9D6
+	cmpi.w	#0xE00,(Scroll1_X-A5_BASE,a5)	| 00C9D6
 	bcc.w	loc_00C9EE	| 00C9DC
-	bclr.b	#0x6,(ram_108020-A5_BASE,a5)	| 00C9E0
-	bclr.b	#0x5,(ram_108020-A5_BASE,a5)	| 00C9E6
+	bclr.b	#0x6,(Scroll_ShowFlags-A5_BASE,a5)	| 00C9E0
+	bclr.b	#0x5,(Scroll_ShowFlags-A5_BASE,a5)	| 00C9E6
 	rts	| 00C9EC
 loc_00C9EE:
-	bset.b	#0x6,(ram_108020-A5_BASE,a5)	| 00C9EE
-	bset.b	#0x5,(ram_108020-A5_BASE,a5)	| 00C9F4
+	bset.b	#0x6,(Scroll_ShowFlags-A5_BASE,a5)	| 00C9EE
+	bset.b	#0x5,(Scroll_ShowFlags-A5_BASE,a5)	| 00C9F4
 loc_00C9FA:
-	addi.l	#0x8000,(ram_1063A4-A5_BASE,a5)	| 00C9FA
-	addi.l	#0x4000,(ram_1073B4-A5_BASE,a5)	| 00CA02
+	addi.l	#0x8000,(Scroll2_X-A5_BASE,a5)	| 00C9FA
+	addi.l	#0x4000,(Scroll3_X-A5_BASE,a5)	| 00CA02
 	rts	| 00CA0A
 loc_00CA0C:
 	move.l	#0xCA38,0x4C(a4)	| 00CA0C
-	bclr.b	#0x7,(ram_108020-A5_BASE,a5)	| 00CA14
-	bset.b	#0x5,(ram_108022-A5_BASE,a5)	| 00CA1A
-	bset.b	#0x6,(ram_108022-A5_BASE,a5)	| 00CA20
-	bset.b	#0x7,(ram_108022-A5_BASE,a5)	| 00CA26
+	bclr.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 00CA14
+	bset.b	#0x5,(Scroll_StopFlags-A5_BASE,a5)	| 00CA1A
+	bset.b	#0x6,(Scroll_StopFlags-A5_BASE,a5)	| 00CA20
+	bset.b	#0x7,(Scroll_StopFlags-A5_BASE,a5)	| 00CA26
 	move.w	#0x0,0x50(a4)	| 00CA2C
 	move.w	#0x0,0x52(a4)	| 00CA32
 	movea.l	#0x4BF40,a0	| 00CA38
 	move.l	(a0),d0	| 00CA3E
-	add.l	d0,(ram_1063A4-A5_BASE,a5)	| 00CA40
+	add.l	d0,(Scroll2_X-A5_BASE,a5)	| 00CA40
 	lsr.l	#0x1,d0	| 00CA44
-	add.l	d0,(ram_1073B4-A5_BASE,a5)	| 00CA46
+	add.l	d0,(Scroll3_X-A5_BASE,a5)	| 00CA46
 	move.w	0x50(a4),d0	| 00CA4A
 	lsr.w	#0x2,d0	| 00CA4E
 	andi.w	#0x1F,d0	| 00CA50
 	lsl.w	#0x3,d0	| 00CA54
 	move.l	(a0,d0.w),d0	| 00CA56
-	add.l	d0,(ram_1063AC-A5_BASE,a5)	| 00CA5A
+	add.l	d0,(Scroll2_Y-A5_BASE,a5)	| 00CA5A
 	lsr.l	#0x1,d0	| 00CA5E
-	add.l	d0,(ram_1073BC-A5_BASE,a5)	| 00CA60
+	add.l	d0,(Scroll3_Y-A5_BASE,a5)	| 00CA60
 	addq.w	#0x1,0x50(a4)	| 00CA64
 	rts	| 00CA68
 sub_00CA6A:
@@ -12193,17 +12388,17 @@ sub_00CA6A:
 	cmpi.l	#0xFFFFFFFF,(a6,d2.w)	| 00CA76
 	beq.w	loc_00CAE0	| 00CA7E
 	move.w	0x4(a6,d2.w),d3	| 00CA82
-	cmp.w	(ram_105394-A5_BASE,a5),d3	| 00CA86
+	cmp.w	(Scroll1_X-A5_BASE,a5),d3	| 00CA86
 	bcc.w	loc_00CAE0	| 00CA8A
 	movea.l	(a6,d2.w),a0	| 00CA8E
 	move.w	0xA(a6,d2.w),d0	| 00CA92
-	jsr	(sub_00B362).l	| 00CA96
+	jsr	(Object_Create).l	| 00CA96
 	bcs.w	loc_00CAE0	| 00CA9C
 	move.l	#0x0,0x10(a1)	| 00CAA0
 	move.l	#0x0,0x14(a1)	| 00CAA8
 	move.w	0x6(a6,d2.w),0x10(a1)	| 00CAB0
 	add.w	d3,0x10(a1)	| 00CAB6
-	move.w	(ram_105398-A5_BASE,a5),d3	| 00CABA
+	move.w	(Scroll1_DeltaX-A5_BASE,a5),d3	| 00CABA
 	add.w	d3,0x10(a1)	| 00CABE
 	move.w	0x8(a6,d2.w),0x14(a1)	| 00CAC2
 	move.b	0xC(a6,d2.w),0x26(a1)	| 00CAC8
@@ -12216,31 +12411,31 @@ loc_00CAE0:
 loc_00CAE2:
 	movea.l	#loc_00CB8E,a0	| 00CAE2
 	move.w	#0x2000,d0	| 00CAE8
-	jsr	(sub_00B362).l	| 00CAEC
+	jsr	(Object_Create).l	| 00CAEC
 	move.l	#0xCAFA,0x4C(a4)	| 00CAF2
-	cmpi.w	#0x1300,(ram_105394-A5_BASE,a5)	| 00CAFA
+	cmpi.w	#0x1300,(Scroll1_X-A5_BASE,a5)	| 00CAFA
 	bcs.w	loc_00CB16	| 00CB00
 	move.l	#0xCB16,0x4C(a4)	| 00CB04
 	move.w	#0xA20,d0	| 00CB0C
-	jsr	(sub_00BECA).l	| 00CB10
+	jsr	(Sound_Queue).l	| 00CB10
 loc_00CB16:
-	addi.l	#0x8000,(ram_105394-A5_BASE,a5)	| 00CB16
-	addi.l	#0x4000,(ram_1063A4-A5_BASE,a5)	| 00CB1E
-	cmpi.l	#0x13600000,(ram_105394-A5_BASE,a5)	| 00CB26
+	addi.l	#0x8000,(Scroll1_X-A5_BASE,a5)	| 00CB16
+	addi.l	#0x4000,(Scroll2_X-A5_BASE,a5)	| 00CB1E
+	cmpi.l	#0x13600000,(Scroll1_X-A5_BASE,a5)	| 00CB26
 	bcs.w	loc_00CB8C	| 00CB2E
-	move.l	#0x13600000,(ram_105394-A5_BASE,a5)	| 00CB32
-	move.l	#0x9B00000,(ram_1063A4-A5_BASE,a5)	| 00CB3A
+	move.l	#0x13600000,(Scroll1_X-A5_BASE,a5)	| 00CB32
+	move.l	#0x9B00000,(Scroll2_X-A5_BASE,a5)	| 00CB3A
 	move.l	#0xCB8C,0x4C(a4)	| 00CB42
 	move.w	#0x42,d0	| 00CB4A
-	jsr	(sub_00BECA).l	| 00CB4E
-	movea.l	#loc_00F226,a0	| 00CB54
+	jsr	(Sound_Queue).l	| 00CB4E
+	movea.l	#Stage4Boss_Start,a0	| 00CB54
 	move.w	#0x8000,d0	| 00CB5A
-	jsr	(sub_00B362).l	| 00CB5E
+	jsr	(Object_Create).l	| 00CB5E
 	move.w	#0xA0,0x10(a4)	| 00CB64
 	move.w	#0x180,0x14(a4)	| 00CB6A
 	movea.l	#loc_01D320,a0	| 00CB70
 	move.w	#0x8000,d0	| 00CB76
-	jsr	(sub_00B362).l	| 00CB7A
+	jsr	(Object_Create).l	| 00CB7A
 	move.w	#0x140,0x10(a1)	| 00CB80
 	move.w	#0x180,0x14(a1)	| 00CB86
 loc_00CB8C:
@@ -12250,7 +12445,7 @@ loc_00CB8E:
 	move.w	#0x0,0x42(a4)	| 00CB94
 	move.w	#0xD8,d1	| 00CB9A
 	move.w	#0x1D8,d2	| 00CB9E
-	jsr	(sub_00BCF0).l	| 00CBA2
+	jsr	(Palette_LoadSlot).l	| 00CBA2
 	move.l	#loc_00CBB0,(a4)	| 00CBA8
 	rts	| 00CBAE
 loc_00CBB0:
@@ -12274,13 +12469,13 @@ loc_00CBEA:
 	move.w	#0xD8,d0	| 00CBEA
 	move.w	#0x1D9,d2	| 00CBEE
 	move.w	#0x5,d1	| 00CBF2
-	jsr	(sub_00BE22).l	| 00CBF6
+	jsr	(Palette_FadeTo).l	| 00CBF6
 	rts	| 00CBFC
 loc_00CBFE:
 	move.w	#0xD8,d0	| 00CBFE
 	move.w	#0x1D8,d2	| 00CC02
 	move.w	#0x5,d1	| 00CC06
-	jsr	(sub_00BE22).l	| 00CC0A
+	jsr	(Palette_FadeTo).l	| 00CC0A
 	rts	| 00CC10
 loc_00CC12:
 	bclr.b	#0x7,(ram_108026-A5_BASE,a5)	| 00CC12
@@ -12290,15 +12485,15 @@ loc_00CC1E:
 	cmpa.l	#0xFFFFFFFF,a0	| 00CC20
 	beq.w	loc_00CC48	| 00CC26
 	move.w	0x4(a3),d0	| 00CC2A
-	jsr	(sub_00B362).l	| 00CC2E
+	jsr	(Object_Create).l	| 00CC2E
 	move.l	0x6(a3),0x10(a1)	| 00CC34
 	move.l	0xA(a3),0x14(a1)	| 00CC3A
 	adda.l	#0xE,a3	| 00CC40
 	bra.b	loc_00CC1E	| 00CC46
 loc_00CC48:
-	bset.b	#0x5,(ram_108022-A5_BASE,a5)	| 00CC48
-	bset.b	#0x6,(ram_108022-A5_BASE,a5)	| 00CC4E
-	bclr.b	#0x7,(ram_108022-A5_BASE,a5)	| 00CC54
+	bset.b	#0x5,(Scroll_StopFlags-A5_BASE,a5)	| 00CC48
+	bset.b	#0x6,(Scroll_StopFlags-A5_BASE,a5)	| 00CC4E
+	bclr.b	#0x7,(Scroll_StopFlags-A5_BASE,a5)	| 00CC54
 	move.w	#0x0,0x50(a4)	| 00CC5A
 	move.w	#0x0,0x52(a4)	| 00CC60
 	move.w	#0x10,0x50(a4)	| 00CC66
@@ -12309,7 +12504,7 @@ loc_00CC76:
 	bne.w	loc_00CC86	| 00CC7A
 	move.l	#loc_00CC90,0x4C(a4)	| 00CC7E
 loc_00CC86:
-	addi.l	#0x80000,(ram_1063A4-A5_BASE,a5)	| 00CC86
+	addi.l	#0x80000,(Scroll2_X-A5_BASE,a5)	| 00CC86
 	rts	| 00CC8E
 loc_00CC90:
 	tst.w	0x52(a4)	| 00CC90
@@ -12326,11 +12521,11 @@ loc_00CC90:
 	addq.w	#0x1,0x50(a4)	| 00CCC2
 loc_00CCC6:
 	move.l	0x60(a4),d0	| 00CCC6
-	add.l	d0,(ram_105394-A5_BASE,a5)	| 00CCCA
+	add.l	d0,(Scroll1_X-A5_BASE,a5)	| 00CCCA
 	move.l	0x64(a4),d0	| 00CCCE
-	add.l	d0,(ram_10539C-A5_BASE,a5)	| 00CCD2
+	add.l	d0,(Scroll1_Y-A5_BASE,a5)	| 00CCD2
 	asl.l	#0x1,d0	| 00CCD6
-	add.l	d0,(ram_1063AC-A5_BASE,a5)	| 00CCD8
+	add.l	d0,(Scroll2_Y-A5_BASE,a5)	| 00CCD8
 	subq.w	#0x1,0x52(a4)	| 00CCDC
 	btst.b	#0x6,(ram_108026-A5_BASE,a5)	| 00CCE0
 	beq.w	loc_00CCFC	| 00CCE6
@@ -12339,41 +12534,41 @@ loc_00CCC6:
 	bne.w	loc_00CCFC	| 00CCF2
 	move.w	#0x0,0x52(a4)	| 00CCF6
 loc_00CCFC:
-	addi.l	#0x80000,(ram_1063A4-A5_BASE,a5)	| 00CCFC
+	addi.l	#0x80000,(Scroll2_X-A5_BASE,a5)	| 00CCFC
 	rts	| 00CD04
 loc_00CD06:
 	bset.b	#0x7,(ram_108026-A5_BASE,a5)	| 00CD06
 	move.l	#loc_00CD24,0x4C(a4)	| 00CD0C
-	move.w	#0x0,(ram_10539C-A5_BASE,a5)	| 00CD14
-	addi.l	#0x80000,(ram_1063A4-A5_BASE,a5)	| 00CD1A
+	move.w	#0x0,(Scroll1_Y-A5_BASE,a5)	| 00CD14
+	addi.l	#0x80000,(Scroll2_X-A5_BASE,a5)	| 00CD1A
 	rts	| 00CD22
 loc_00CD24:
-	cmpi.w	#0xAC0,(ram_105394-A5_BASE,a5)	| 00CD24
+	cmpi.w	#0xAC0,(Scroll1_X-A5_BASE,a5)	| 00CD24
 	bcs.w	loc_00CD78	| 00CD2A
 	move.w	#0xA20,d0	| 00CD2E
-	jsr	(sub_00BECA).l	| 00CD32
+	jsr	(Sound_Queue).l	| 00CD32
 	move.l	#0xCD40,0x4C(a4)	| 00CD38
-	cmpi.w	#0xB00,(ram_105394-A5_BASE,a5)	| 00CD40
+	cmpi.w	#0xB00,(Scroll1_X-A5_BASE,a5)	| 00CD40
 	bcs.w	loc_00CD78	| 00CD46
 	move.w	#0x43,d0	| 00CD4A
-	jsr	(sub_00BECA).l	| 00CD4E
+	jsr	(Sound_Queue).l	| 00CD4E
 	move.l	#0xCD5C,0x4C(a4)	| 00CD54
-	cmpi.w	#0xE80,(ram_105394-A5_BASE,a5)	| 00CD5C
+	cmpi.w	#0xE80,(Scroll1_X-A5_BASE,a5)	| 00CD5C
 	bcs.w	loc_00CD78	| 00CD62
 	move.w	#0xA20,d0	| 00CD66
-	jsr	(sub_00BECA).l	| 00CD6A
+	jsr	(Sound_Queue).l	| 00CD6A
 	move.l	#0xCD78,0x4C(a4)	| 00CD70
 loc_00CD78:
-	bset.b	#0x5,(ram_108022-A5_BASE,a5)	| 00CD78
-	bset.b	#0x6,(ram_108022-A5_BASE,a5)	| 00CD7E
-	bclr.b	#0x7,(ram_108022-A5_BASE,a5)	| 00CD84
-	addi.l	#0x8000,(ram_105394-A5_BASE,a5)	| 00CD8A
-	addi.l	#0x80000,(ram_1063A4-A5_BASE,a5)	| 00CD92
-	cmpi.w	#0xEE0,(ram_105394-A5_BASE,a5)	| 00CD9A
+	bset.b	#0x5,(Scroll_StopFlags-A5_BASE,a5)	| 00CD78
+	bset.b	#0x6,(Scroll_StopFlags-A5_BASE,a5)	| 00CD7E
+	bclr.b	#0x7,(Scroll_StopFlags-A5_BASE,a5)	| 00CD84
+	addi.l	#0x8000,(Scroll1_X-A5_BASE,a5)	| 00CD8A
+	addi.l	#0x80000,(Scroll2_X-A5_BASE,a5)	| 00CD92
+	cmpi.w	#0xEE0,(Scroll1_X-A5_BASE,a5)	| 00CD9A
 	bcs.w	loc_00CDCE	| 00CDA0
 	move.w	#0x44,d0	| 00CDA4
-	jsr	(sub_00BECA).l	| 00CDA8
-	move.w	#0xEE0,(ram_105394-A5_BASE,a5)	| 00CDAE
+	jsr	(Sound_Queue).l	| 00CDA8
+	move.w	#0xEE0,(Scroll1_X-A5_BASE,a5)	| 00CDAE
 	move.l	#loc_00CDD0,0x4C(a4)	| 00CDB4
 	move.w	#0x0,0x60(a4)	| 00CDBC
 	move.w	#0x0,0x62(a4)	| 00CDC2
@@ -12388,10 +12583,10 @@ loc_00CDD0:
 	movea.l	#0x4C040,a0	| 00CDDC
 	move.l	(a0,d0.w),d1	| 00CDE2
 	asl.l	#0x1,d1	| 00CDE6
-	add.l	d1,(ram_1063A4-A5_BASE,a5)	| 00CDE8
+	add.l	d1,(Scroll2_X-A5_BASE,a5)	| 00CDE8
 	move.l	0x4(a0,d0.w),d1	| 00CDEC
 	asl.l	#0x1,d1	| 00CDF0
-	add.l	d1,(ram_1063AC-A5_BASE,a5)	| 00CDF2
+	add.l	d1,(Scroll2_Y-A5_BASE,a5)	| 00CDF2
 	addq.w	#0x1,0x60(a4)	| 00CDF6
 	rts	| 00CDFA
 	move.w	#0xC000,0xA(a4)	| 00CDFC
@@ -12400,8 +12595,8 @@ loc_00CDD0:
 	move.w	#0x0,0x24(a4)	| 00CE0E
 	move.w	#0x0,0x36(a4)	| 00CE14
 	move.l	#0xCE20,(a4)	| 00CE1A
-	jsr	(sub_00A950).l	| 00CE20
-	jsr	(sub_00B43E).l	| 00CE26
+	jsr	(Object_MoveX).l	| 00CE20
+	jsr	(Sprite_Queue).l	| 00CE26
 	rts	| 00CE2C
 	.ascii	"NuNuNu"
 	addq.w	#0x1,0x70(a4)	| 00CE34
@@ -12442,16 +12637,16 @@ loc_00CFFE:
 	move.w	#0xFFFF,0x18(a4)	| 00D004
 	move.w	#0xF100,0x1A(a4)	| 00D00A
 	move.w	#0xBE00,0x34(a4)	| 00D010
-	cmpi.b	#0x3,(ram_108024-A5_BASE,a5)	| 00D016
+	cmpi.b	#0x3,(Object_FreeCount-A5_BASE,a5)	| 00D016
 	bcs.w	loc_00D17A	| 00D01C
 	movea.l	#loc_00D5F6,a0	| 00D020
 	move.w	#0x9000,d0	| 00D026
-	jsr	(sub_00B342).l	| 00D02A
+	jsr	(Object_CreateAtSelf).l	| 00D02A
 	move.b	0x26(a4),0x26(a1)	| 00D030
 	move.b	#0x0,0x27(a1)	| 00D036
 	movea.l	#loc_00D5F6,a0	| 00D03C
 	move.w	#0x9000,d0	| 00D042
-	jsr	(sub_00B342).l	| 00D046
+	jsr	(Object_CreateAtSelf).l	| 00D046
 	move.b	0x26(a4),0x26(a1)	| 00D04C
 	move.b	#0x1,0x27(a1)	| 00D052
 	move.l	#loc_00D17C,(a4)	| 00D058
@@ -12476,7 +12671,7 @@ loc_00CFFE:
 	move.l	#0x382A6,0x78(a4)	| 00D0E6
 	move.l	#0x381C6,0x7C(a4)	| 00D0EE
 loc_00D0F6:
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00D0F6
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00D0F6
 	lsl.w	#0x1,d0	| 00D0FA
 	move.w	#0x22,0x20(a4)	| 00D0FC
 	move.w	#0x22,0x22(a4)	| 00D102
@@ -12507,7 +12702,7 @@ loc_00D17C:
 	move.l	#loc_00D18A,(a4)	| 00D182
 	rts	| 00D188
 loc_00D18A:
-	jsr	(sub_00A950).l	| 00D18A
+	jsr	(Object_MoveX).l	| 00D18A
 	cmpi.w	#0x30,0x10(a4)	| 00D190
 	bcc.w	loc_00D1A6	| 00D196
 	tst.l	0x38(a4)	| 00D19A
@@ -12520,7 +12715,7 @@ loc_00D1A6:
 	bmi.w	loc_00D1BC	| 00D1B4
 	neg.l	0x38(a4)	| 00D1B8
 loc_00D1BC:
-	jsr	(sub_00B43E).l	| 00D1BC
+	jsr	(Sprite_Queue).l	| 00D1BC
 	move.l	0x4C(a4),d0	| 00D1C2
 	add.l	d0,0x68(a4)	| 00D1C6
 	bmi.w	loc_00D1EA	| 00D1CA
@@ -12556,13 +12751,13 @@ loc_00D230:
 	move.w	0x4A(a4),0x48(a4)	| 00D23E
 	movea.l	#loc_00D3F2,a0	| 00D244
 	move.w	#0xA000,d0	| 00D24A
-	jsr	(sub_00B342).l	| 00D24E
+	jsr	(Object_CreateAtSelf).l	| 00D24E
 	bcs.w	loc_00D28A	| 00D254
 	move.b	0x26(a4),0x26(a1)	| 00D258
 	move.l	0x54(a4),0x40(a1)	| 00D25E
 	movea.l	#loc_00D490,a0	| 00D264
 	move.w	#0xA000,d0	| 00D26A
-	jsr	(sub_00B342).l	| 00D26E
+	jsr	(Object_CreateAtSelf).l	| 00D26E
 	bcs.w	loc_00D28A	| 00D274
 	move.b	0x26(a4),0x26(a1)	| 00D278
 	move.l	0x58(a4),0x40(a1)	| 00D27E
@@ -12574,39 +12769,39 @@ loc_00D28A:
 	bclr.b	#0x2,0x27(a4)	| 00D298
 	move.l	#loc_00D18A,(a4)	| 00D29E
 loc_00D2A4:
-	jsr	(sub_00B43E).l	| 00D2A4
+	jsr	(Sprite_Queue).l	| 00D2A4
 	jsr	(sub_00D2B2,pc)	| 00D2AA
 	nop	| 00D2AE
 	rts	| 00D2B0
 sub_00D2B2:
 	move.l	0x5C(a4),0x1C(a4)	| 00D2B2
-	jsr	(sub_00A4EA).l	| 00D2B8
-	jsr	(sub_00A5CA).l	| 00D2BE
+	jsr	(Collision_WithShots).l	| 00D2B8
+	jsr	(Collision_WithPlayers).l	| 00D2BE
 	move.w	0x20(a4),-(a7)	| 00D2C4
 	move.w	0x22(a4),-(a7)	| 00D2C8
 	move.w	#0xFFFF,0x20(a4)	| 00D2CC
 	move.w	#0xFFFF,0x22(a4)	| 00D2D2
 	move.l	0x60(a4),0x1C(a4)	| 00D2D8
-	jsr	(sub_00A5CA).l	| 00D2DE
-	jsr	(sub_00A4EA).l	| 00D2E4
+	jsr	(Collision_WithPlayers).l	| 00D2DE
+	jsr	(Collision_WithShots).l	| 00D2E4
 	move.l	0x64(a4),0x1C(a4)	| 00D2EA
-	jsr	(sub_00A5CA).l	| 00D2F0
-	jsr	(sub_00A4EA).l	| 00D2F6
+	jsr	(Collision_WithPlayers).l	| 00D2F0
+	jsr	(Collision_WithShots).l	| 00D2F6
 	move.w	(a7)+,0x22(a4)	| 00D2FC
 	move.w	(a7)+,0x20(a4)	| 00D300
 	tst.w	0x20(a4)	| 00D304
 	bne.w	loc_00D362	| 00D308
 	move.l	#0x2000,d0	| 00D30C
-	jsr	(sub_00A738).l	| 00D312
+	jsr	(Score_Add).l	| 00D312
 	move.l	0x78(a4),0x1C(a4)	| 00D318
 	move.w	#0xFFFF,0x20(a4)	| 00D31E
 	move.w	#0xFFFF,0x22(a4)	| 00D324
 	move.l	#loc_00D364,(a4)	| 00D32A
 	move.l	0x50(a4),0xC(a4)	| 00D330
 	bset.b	#0x3,0x27(a4)	| 00D336
-	movea.l	#loc_00AE18,a0	| 00D33C
+	movea.l	#Explosion_Series,a0	| 00D33C
 	move.w	#0xFFF0,d0	| 00D342
-	jsr	(sub_00B342).l	| 00D346
+	jsr	(Object_CreateAtSelf).l	| 00D346
 	bcs.w	loc_00D362	| 00D34C
 	move.l	0x7C(a4),0x1C(a1)	| 00D350
 	move.w	#0x10,0x40(a1)	| 00D356
@@ -12614,7 +12809,7 @@ sub_00D2B2:
 loc_00D362:
 	rts	| 00D362
 loc_00D364:
-	jsr	(sub_00A950).l	| 00D364
+	jsr	(Object_MoveX).l	| 00D364
 	cmpi.w	#0x30,0x10(a4)	| 00D36A
 	bcc.w	loc_00D380	| 00D370
 	tst.l	0x38(a4)	| 00D374
@@ -12627,9 +12822,9 @@ loc_00D380:
 	bmi.w	loc_00D396	| 00D38E
 	neg.l	0x38(a4)	| 00D392
 loc_00D396:
-	jsr	(sub_00B43E).l	| 00D396
-	jsr	(sub_00A5CA).l	| 00D39C
-	jsr	(sub_00A4EA).l	| 00D3A2
+	jsr	(Sprite_Queue).l	| 00D396
+	jsr	(Collision_WithPlayers).l	| 00D39C
+	jsr	(Collision_WithShots).l	| 00D3A2
 	tst.w	0x6C(a4)	| 00D3A8
 	bne.w	loc_00D3B6	| 00D3AC
 	move.l	#loc_00D3BC,(a4)	| 00D3B0
@@ -12642,12 +12837,12 @@ loc_00D3BC:
 	bmi.w	loc_00D3CE	| 00D3C6
 	neg.l	0x38(a4)	| 00D3CA
 loc_00D3CE:
-	jsr	(sub_00A950).l	| 00D3CE
-	jsr	(sub_00B43E).l	| 00D3D4
+	jsr	(Object_MoveX).l	| 00D3CE
+	jsr	(Sprite_Queue).l	| 00D3D4
 	cmpi.w	#0xFFA0,0x10(a4)	| 00D3DA
 	bgt.w	loc_00D3F0	| 00D3E0
 	bset.b	#0x4,0x27(a4)	| 00D3E4
-	move.l	#loc_00B3EE,(a4)	| 00D3EA
+	move.l	#Object_Delete,(a4)	| 00D3EA
 loc_00D3F0:
 	rts	| 00D3F0
 loc_00D3F2:
@@ -12658,7 +12853,7 @@ loc_00D3F2:
 	move.w	#0xFFFF,0x20(a4)	| 00D40A
 	move.w	#0xFFFF,0x22(a4)	| 00D410
 	move.l	#0x38386,0x1C(a4)	| 00D416
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00D41E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00D41E
 	lsl.w	#0x2,d0	| 00D422
 	movea.l	#0xCE9E,a0	| 00D424
 	move.l	(a0,d0.w),0x3C(a4)	| 00D42A
@@ -12671,20 +12866,20 @@ loc_00D3F2:
 	eor.w	d0,d2	| 00D444
 	add.w	d2,0x14(a4)	| 00D446
 	movea.l	#0x3838E,a0	| 00D44A
-	jsr	(sub_00AA10).l	| 00D450
+	jsr	(Anim_Start).l	| 00D450
 	move.w	#0x18B4,d0	| 00D456
-	jsr	(sub_00BECA).l	| 00D45A
+	jsr	(Sound_Queue).l	| 00D45A
 	move.l	#loc_00D468,(a4)	| 00D460
 	rts	| 00D466
 loc_00D468:
-	jsr	(sub_00A95A).l	| 00D468
-	jsr	(sub_00A44E).l	| 00D46E
+	jsr	(Object_MoveY).l	| 00D468
+	jsr	(Object_CheckOffscreen).l	| 00D46E
 	bcc.w	loc_00D47E	| 00D474
-	jmp	(loc_00B3EE).l	| 00D478
+	jmp	(Object_Delete).l	| 00D478
 loc_00D47E:
 	movea.l	0x40(a4),a0	| 00D47E
-	jsr	(sub_00AAA8).l	| 00D482
-	jsr	(sub_00A5CA).l	| 00D488
+	jsr	(Anim_DrawAndStep).l	| 00D482
+	jsr	(Collision_WithPlayers).l	| 00D488
 	rts	| 00D48E
 loc_00D490:
 	move.w	#0xC800,0xA(a4)	| 00D490
@@ -12692,15 +12887,15 @@ loc_00D490:
 	move.w	#0xF200,0x1A(a4)	| 00D49C
 	move.w	#0xBE00,0x34(a4)	| 00D4A2
 	movea.l	#0x38392,a0	| 00D4A8
-	jsr	(sub_00AA10).l	| 00D4AE
+	jsr	(Anim_Start).l	| 00D4AE
 	move.l	#loc_00D4BC,(a4)	| 00D4B4
 	rts	| 00D4BA
 loc_00D4BC:
-	jsr	(sub_00A93E).l	| 00D4BC
+	jsr	(Object_CopyParentPos).l	| 00D4BC
 	movea.l	0x40(a4),a0	| 00D4C2
-	jsr	(sub_00AAA8).l	| 00D4C6
+	jsr	(Anim_DrawAndStep).l	| 00D4C6
 	bcc.w	loc_00D4D6	| 00D4CC
-	jmp	(loc_00B3EE).l	| 00D4D0
+	jmp	(Object_Delete).l	| 00D4D0
 loc_00D4D6:
 	rts	| 00D4D6
 loc_00D4D8:
@@ -12711,7 +12906,7 @@ loc_00D4D8:
 	move.w	#0xFFFF,0x20(a4)	| 00D4F0
 	move.w	#0xFFFF,0x22(a4)	| 00D4F6
 	move.l	#0x38386,0x1C(a4)	| 00D4FC
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00D504
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00D504
 	lsl.w	#0x2,d0	| 00D508
 	movea.l	#0xCEDE,a0	| 00D50A
 	move.l	(a0,d0.w),0x3C(a4)	| 00D510
@@ -12731,20 +12926,20 @@ loc_00D4D8:
 	eor.w	d0,d2	| 00D542
 	add.w	d2,0x10(a4)	| 00D544
 	movea.l	#0x38396,a0	| 00D548
-	jsr	(sub_00AA10).l	| 00D54E
+	jsr	(Anim_Start).l	| 00D54E
 	move.w	#0x18E0,d0	| 00D554
-	jsr	(sub_00BECA).l	| 00D558
+	jsr	(Sound_Queue).l	| 00D558
 	move.l	#loc_00D566,(a4)	| 00D55E
 	rts	| 00D564
 loc_00D566:
-	jsr	(sub_00A95A).l	| 00D566
-	jsr	(sub_00A44E).l	| 00D56C
+	jsr	(Object_MoveY).l	| 00D566
+	jsr	(Object_CheckOffscreen).l	| 00D56C
 	bcc.w	loc_00D57C	| 00D572
-	jmp	(loc_00B3EE).l	| 00D576
+	jmp	(Object_Delete).l	| 00D576
 loc_00D57C:
 	movea.l	0x40(a4),a0	| 00D57C
-	jsr	(sub_00AAA8).l	| 00D580
-	jsr	(sub_00A5CA).l	| 00D586
+	jsr	(Anim_DrawAndStep).l	| 00D580
+	jsr	(Collision_WithPlayers).l	| 00D586
 	rts	| 00D58C
 loc_00D58E:
 	move.w	#0xC800,0xA(a4)	| 00D58E
@@ -12752,7 +12947,7 @@ loc_00D58E:
 	move.w	#0xF200,0x1A(a4)	| 00D59A
 	move.w	#0xBE00,0x34(a4)	| 00D5A0
 	movea.l	#0x3839A,a0	| 00D5A6
-	jsr	(sub_00AA10).l	| 00D5AC
+	jsr	(Anim_Start).l	| 00D5AC
 	move.w	#0x38,d2	| 00D5B2
 	move.b	0x27(a4),d0	| 00D5B6
 	andi.l	#0x1,d0	| 00D5BA
@@ -12763,13 +12958,13 @@ loc_00D58E:
 	move.l	#loc_00D5D2,(a4)	| 00D5CA
 	rts	| 00D5D0
 loc_00D5D2:
-	jsr	(sub_00A93E).l	| 00D5D2
+	jsr	(Object_CopyParentPos).l	| 00D5D2
 	move.w	0x50(a4),d0	| 00D5D8
 	add.w	d0,0x10(a4)	| 00D5DC
 	movea.l	0x40(a4),a0	| 00D5E0
-	jsr	(sub_00AAA8).l	| 00D5E4
+	jsr	(Anim_DrawAndStep).l	| 00D5E4
 	bcc.w	loc_00D5F4	| 00D5EA
-	jmp	(loc_00B3EE).l	| 00D5EE
+	jmp	(Object_Delete).l	| 00D5EE
 loc_00D5F4:
 	rts	| 00D5F4
 loc_00D5F6:
@@ -12798,7 +12993,7 @@ loc_00D5F6:
 	move.l	(a0)+,0x68(a4)	| 00D65C
 	move.l	(a0)+,0x6C(a4)	| 00D660
 	move.l	#0x0,0x48(a4)	| 00D664
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00D66C
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00D66C
 	lsl.w	#0x1,d0	| 00D670
 	movea.l	#0xCF7E,a0	| 00D672
 	move.w	(a0,d0.w),0x78(a4)	| 00D678
@@ -12811,10 +13006,10 @@ loc_00D5F6:
 	move.l	#loc_00D69E,(a4)	| 00D696
 	rts	| 00D69C
 loc_00D69E:
-	jsr	(sub_00A93E).l	| 00D69E
+	jsr	(Object_CopyParentPos).l	| 00D69E
 	btst.b	#0x4,0x27(a0)	| 00D6A4
 	beq.w	loc_00D6B4	| 00D6AA
-	jmp	(loc_00B3EE).l	| 00D6AE
+	jmp	(Object_Delete).l	| 00D6AE
 loc_00D6B4:
 	move.l	0x68(a0),d0	| 00D6B4
 	btst.b	#0x0,0x27(a4)	| 00D6B8
@@ -12822,21 +13017,21 @@ loc_00D6B4:
 	neg.l	d0	| 00D6C2
 loc_00D6C4:
 	add.l	d0,0x10(a4)	| 00D6C4
-	jsr	(sub_00B43E).l	| 00D6C8
+	jsr	(Sprite_Queue).l	| 00D6C8
 	movea.l	0x28(a4),a0	| 00D6CE
 	subq.w	#0x1,0x78(a4)	| 00D6D2
 	bne.w	loc_00D72C	| 00D6D6
 	move.w	0x7A(a4),0x78(a4)	| 00D6DA
 	movea.l	#loc_00D4D8,a0	| 00D6E0
 	move.w	#0xA000,d0	| 00D6E6
-	jsr	(sub_00B342).l	| 00D6EA
+	jsr	(Object_CreateAtSelf).l	| 00D6EA
 	bcs.w	loc_00D72C	| 00D6F0
 	move.b	0x26(a4),0x26(a1)	| 00D6F4
 	move.b	0x27(a4),0x27(a1)	| 00D6FA
 	move.l	0x50(a4),0x40(a1)	| 00D700
 	movea.l	#loc_00D58E,a0	| 00D706
 	move.w	#0xA000,d0	| 00D70C
-	jsr	(sub_00B342).l	| 00D710
+	jsr	(Object_CreateAtSelf).l	| 00D710
 	bcs.w	loc_00D72C	| 00D716
 	move.b	0x26(a4),0x26(a1)	| 00D71A
 	move.b	0x27(a4),0x27(a1)	| 00D720
@@ -12849,21 +13044,21 @@ loc_00D72C:
 	rts	| 00D740
 loc_00D742:
 	move.l	0x5C(a4),0x1C(a4)	| 00D742
-	jsr	(sub_00A5CA).l	| 00D748
-	jsr	(sub_00A4EA).l	| 00D74E
+	jsr	(Collision_WithPlayers).l	| 00D748
+	jsr	(Collision_WithShots).l	| 00D74E
 	move.w	0x20(a4),-(a7)	| 00D754
 	move.w	0x22(a4),-(a7)	| 00D758
 	move.w	#0xFFFF,0x20(a4)	| 00D75C
 	move.w	#0xFFFF,0x22(a4)	| 00D762
 	move.l	0x58(a4),0x1C(a4)	| 00D768
-	jsr	(sub_00A5CA).l	| 00D76E
-	jsr	(sub_00A4EA).l	| 00D774
+	jsr	(Collision_WithPlayers).l	| 00D76E
+	jsr	(Collision_WithShots).l	| 00D774
 	move.l	0x60(a4),0x1C(a4)	| 00D77A
-	jsr	(sub_00A5CA).l	| 00D780
-	jsr	(sub_00A4EA).l	| 00D786
+	jsr	(Collision_WithPlayers).l	| 00D780
+	jsr	(Collision_WithShots).l	| 00D786
 	move.l	0x64(a4),0x1C(a4)	| 00D78C
-	jsr	(sub_00A5CA).l	| 00D792
-	jsr	(sub_00A4EA).l	| 00D798
+	jsr	(Collision_WithPlayers).l	| 00D792
+	jsr	(Collision_WithShots).l	| 00D798
 	move.w	(a7)+,0x22(a4)	| 00D79E
 	move.w	(a7)+,0x20(a4)	| 00D7A2
 	tst.w	0x20(a4)	| 00D7A6
@@ -12873,7 +13068,7 @@ loc_00D7B4:
 	rts	| 00D7B4
 loc_00D7B6:
 	move.l	#0x500,d0	| 00D7B6
-	jsr	(sub_00A738).l	| 00D7BC
+	jsr	(Score_Add).l	| 00D7BC
 	move.l	0x68(a4),0x1C(a4)	| 00D7C2
 	move.w	#0xFFFF,0x20(a4)	| 00D7C8
 	move.w	#0xFFFF,0x22(a4)	| 00D7CE
@@ -12888,24 +13083,24 @@ loc_00D7B6:
 	andi.w	#0x1,d0	| 00D7F4
 	add.w	d0,d2	| 00D7F8
 	move.w	d2,0x50(a4)	| 00D7FA
-	movea.l	#loc_00AE18,a0	| 00D7FE
+	movea.l	#Explosion_Series,a0	| 00D7FE
 	move.w	#0xFFF0,d0	| 00D804
-	jsr	(sub_00B342).l	| 00D808
+	jsr	(Object_CreateAtSelf).l	| 00D808
 	bcs.w	loc_00D824	| 00D80E
 	move.l	0x6C(a4),0x1C(a1)	| 00D812
 	move.w	#0x10,0x40(a1)	| 00D818
 	move.w	#0x0,0x42(a1)	| 00D81E
 loc_00D824:
-	jsr	(sub_00A93E).l	| 00D824
+	jsr	(Object_CopyParentPos).l	| 00D824
 	move.w	0x50(a4),d0	| 00D82A
 	add.w	d0,0x10(a4)	| 00D82E
-	jsr	(sub_00B43E).l	| 00D832
-	jsr	(sub_00A5CA).l	| 00D838
-	jsr	(sub_00A4EA).l	| 00D83E
+	jsr	(Sprite_Queue).l	| 00D832
+	jsr	(Collision_WithPlayers).l	| 00D838
+	jsr	(Collision_WithShots).l	| 00D83E
 	movea.l	0x28(a4),a0	| 00D844
 	btst.b	#0x4,0x27(a0)	| 00D848
 	beq.w	loc_00D858	| 00D84E
-	jmp	(loc_00B3EE).l	| 00D852
+	jmp	(Object_Delete).l	| 00D852
 loc_00D858:
 	rts	| 00D858
 	dc.b	0x4E,0x75,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x04,0x04,0x04,0x04,0x04,0x04
@@ -12919,7 +13114,7 @@ loc_00D88C:
 loc_00D89C:
 	movea.l	#loc_00D94E,a0	| 00D89C
 	move.w	#0x9000,d0	| 00D8A2
-	jsr	(sub_00B342).l	| 00D8A6
+	jsr	(Object_CreateAtSelf).l	| 00D8A6
 	bcs.w	loc_00D8C8	| 00D8AC
 	move.w	d6,d0	| 00D8B0
 	lsl.w	#0x1,d0	| 00D8B2
@@ -12929,7 +13124,7 @@ loc_00D89C:
 	andi.w	#0x1FF,0x14(a4)	| 00D8C2
 loc_00D8C8:
 	dbra	d6,loc_00D89C	| 00D8C8
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00D8CC
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00D8CC
 	lsl.w	#0x1,d0	| 00D8D0
 	movea.l	#0xD86C,a0	| 00D8D2
 	move.w	(a0,d0.w),0x40(a4)	| 00D8D8
@@ -12939,15 +13134,15 @@ loc_00D8C8:
 	move.l	#loc_00D8FA,(a4)	| 00D8F2
 	rts	| 00D8F8
 loc_00D8FA:
-	jsr	(sub_00A492).l	| 00D8FA
-	jsr	(sub_00A44E).l	| 00D900
+	jsr	(Object_ScrollLayer1).l	| 00D8FA
+	jsr	(Object_CheckOffscreen).l	| 00D900
 	bcs.w	loc_00D910	| 00D906
 	move.l	#loc_00D912,(a4)	| 00D90A
 loc_00D910:
 	rts	| 00D910
 loc_00D912:
-	jsr	(sub_00A492).l	| 00D912
-	jsr	(sub_00A44E).l	| 00D918
+	jsr	(Object_ScrollLayer1).l	| 00D912
+	jsr	(Object_CheckOffscreen).l	| 00D918
 	bcc.w	loc_00D930	| 00D91E
 	move.b	#0xFF,0x27(a4)	| 00D922
 	move.l	#loc_00D946,(a4)	| 00D928
@@ -12960,7 +13155,7 @@ loc_00D930:
 loc_00D944:
 	rts	| 00D944
 loc_00D946:
-	jsr	(loc_00B3EE).l	| 00D946
+	jsr	(Object_Delete).l	| 00D946
 	rts	| 00D94C
 loc_00D94E:
 	move.w	#0xC000,0xA(a4)	| 00D94E
@@ -12973,9 +13168,9 @@ loc_00D94E:
 	move.w	#0xFFFF,0x22(a4)	| 00D97A
 	move.w	#0xFFFF,0x20(a4)	| 00D980
 	movea.l	#0x38886,a0	| 00D986
-	jsr	(sub_00AA10).l	| 00D98C
+	jsr	(Anim_Start).l	| 00D98C
 	move.l	#0xD998,(a4)	| 00D992
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00D998
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00D998
 	movea.l	#0xD85C,a0	| 00D99C
 	move.b	(a0,d0.w),d0	| 00D9A2
 	andi.w	#0xFF,d0	| 00D9A6
@@ -12992,18 +13187,18 @@ loc_00D94E:
 loc_00D9DC:
 	tst.b	0x27(a0)	| 00D9DC
 	bne.w	loc_00DA10	| 00D9E0
-	jsr	(sub_00A95A).l	| 00D9E4
+	jsr	(Object_MoveY).l	| 00D9E4
 	andi.w	#0x1FF,0x14(a4)	| 00D9EA
-	jsr	(sub_00A44E).l	| 00D9F0
+	jsr	(Object_CheckOffscreen).l	| 00D9F0
 	bcs.w	loc_00DA0E	| 00D9F6
 	movea.l	a1,a0	| 00D9FA
-	jsr	(sub_00AAA8).l	| 00D9FC
-	jsr	(sub_00A4EA).l	| 00DA02
-	jsr	(sub_00A5CA).l	| 00DA08
+	jsr	(Anim_DrawAndStep).l	| 00D9FC
+	jsr	(Collision_WithShots).l	| 00DA02
+	jsr	(Collision_WithPlayers).l	| 00DA08
 loc_00DA0E:
 	rts	| 00DA0E
 loc_00DA10:
-	jsr	(loc_00B3EE).l	| 00DA10
+	jsr	(Object_Delete).l	| 00DA10
 	rts	| 00DA16
 	dc.b	0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x5A,0x00,0x5A
 	dc.b	0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C
@@ -13021,60 +13216,60 @@ loc_00DA68:
 	move.l	#0x3899A,0xC(a4)	| 00DA94
 	move.b	#0x0,0x26(a4)	| 00DA9C
 	ori.b	#0x6,0x26(a4)	| 00DAA2
-	cmpi.b	#0x4,(ram_108024-A5_BASE,a5)	| 00DAA8
+	cmpi.b	#0x4,(Object_FreeCount-A5_BASE,a5)	| 00DAA8
 	bcs.w	loc_00DB7A	| 00DAAE
 	movea.l	#loc_00DE36,a0	| 00DAB2
 	move.w	#0x9000,d0	| 00DAB8
-	jsr	(sub_00B342).l	| 00DABC
+	jsr	(Object_CreateAtSelf).l	| 00DABC
 	move.l	#0x10000,0x3C(a1)	| 00DAC2
 	move.l	#0x38976,0xC(a1)	| 00DACA
 	move.l	#0x3891A,0x1C(a1)	| 00DAD2
 	movea.l	#loc_00DE36,a0	| 00DADA
 	move.w	#0x9000,d0	| 00DAE0
-	jsr	(sub_00B342).l	| 00DAE4
+	jsr	(Object_CreateAtSelf).l	| 00DAE4
 	move.l	#0xFFFF0000,0x3C(a1)	| 00DAEA
 	move.l	#0x38988,0xC(a1)	| 00DAF2
 	move.l	#0x38922,0x1C(a1)	| 00DAFA
 	movea.l	#loc_00DEFC,a0	| 00DB02
 	move.w	#0x9000,d0	| 00DB08
-	jsr	(sub_00B342).l	| 00DB0C
+	jsr	(Object_CreateAtSelf).l	| 00DB0C
 	move.l	#0x389AE,0xC(a1)	| 00DB12
 	move.l	#0x38932,0x1C(a1)	| 00DB1A
 	move.w	#0xFFE8,0x50(a1)	| 00DB22
 	move.b	#0x1,0x26(a1)	| 00DB28
 	movea.l	#loc_00DEFC,a0	| 00DB2E
 	move.w	#0x9000,d0	| 00DB34
-	jsr	(sub_00B342).l	| 00DB38
+	jsr	(Object_CreateAtSelf).l	| 00DB38
 	move.l	#0x389B8,0xC(a1)	| 00DB3E
 	move.l	#0x3892A,0x1C(a1)	| 00DB46
 	move.w	#0x18,0x50(a1)	| 00DB4E
 	move.b	#0x2,0x26(a1)	| 00DB54
 	move.l	#loc_00DB82,(a4)	| 00DB5A
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00DB60
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00DB60
 	lsl.w	#0x1,d0	| 00DB64
 	movea.l	#0xDA18,a0	| 00DB66
 	move.w	(a0,d0.w),0x40(a4)	| 00DB6C
 	move.w	0x40(a4),0x42(a4)	| 00DB72
 	rts	| 00DB78
 loc_00DB7A:
-	jsr	(loc_00B3EE).l	| 00DB7A
+	jsr	(Object_Delete).l	| 00DB7A
 	rts	| 00DB80
 loc_00DB82:
-	jsr	(sub_00A492).l	| 00DB82
-	jsr	(sub_00A44E).l	| 00DB88
+	jsr	(Object_ScrollLayer1).l	| 00DB82
+	jsr	(Object_CheckOffscreen).l	| 00DB88
 	bcs.w	loc_00DB98	| 00DB8E
 	move.l	#loc_00DB9A,(a4)	| 00DB92
 loc_00DB98:
 	rts	| 00DB98
 loc_00DB9A:
-	jsr	(sub_00A492).l	| 00DB9A
-	jsr	(sub_00A44E).l	| 00DBA0
+	jsr	(Object_ScrollLayer1).l	| 00DB9A
+	jsr	(Object_CheckOffscreen).l	| 00DBA0
 	bcs.w	loc_00DD5A	| 00DBA6
-	jsr	(sub_00B43E).l	| 00DBAA
+	jsr	(Sprite_Queue).l	| 00DBAA
 	move.w	#0xFFFF,0x20(a4)	| 00DBB0
 	move.w	#0xFFFF,0x22(a4)	| 00DBB6
-	jsr	(sub_00A4EA).l	| 00DBBC
-	jsr	(sub_00A5CA).l	| 00DBC2
+	jsr	(Collision_WithShots).l	| 00DBBC
+	jsr	(Collision_WithPlayers).l	| 00DBC2
 	move.b	0x26(a4),d0	| 00DBC8
 	andi.b	#0x6,d0	| 00DBCC
 	beq.w	loc_00DD24	| 00DBD0
@@ -13084,7 +13279,7 @@ loc_00DB9A:
 	move.w	0x40(a4),0x42(a4)	| 00DBE2
 	eori.b	#0x1,0x26(a4)	| 00DBE8
 	move.b	#0xFF,0x27(a4)	| 00DBEE
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00DBF4
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00DBF4
 	lsl.w	#0x1,d0	| 00DBF8
 	movea.l	#0xDA48,a0	| 00DBFA
 	move.w	(a0,d0.w),0x44(a4)	| 00DC00
@@ -13092,7 +13287,7 @@ loc_00DB9A:
 	addi.w	#0xC,0x46(a4)	| 00DC0C
 	move.w	#0x2,0x48(a4)	| 00DC12
 	move.w	#0x189C,d0	| 00DC18
-	jsr	(sub_00BECA).l	| 00DC1C
+	jsr	(Sound_Queue).l	| 00DC1C
 	move.l	#loc_00DC2A,(a4)	| 00DC22
 loc_00DC28:
 	rts	| 00DC28
@@ -13119,9 +13314,9 @@ loc_00DC6E:
 	move.w	0x44(a4),0x46(a4)	| 00DC76
 	movea.l	#loc_00DD70,a0	| 00DC7C
 	move.w	#0x9000,d0	| 00DC82
-	jsr	(sub_00B342).l	| 00DC86
+	jsr	(Object_CreateAtSelf).l	| 00DC86
 	bcs.w	loc_00DCFE	| 00DC8C
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00DC90
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00DC90
 	movea.l	#0xDA38,a0	| 00DC94
 	move.b	(a0,d0.w),d0	| 00DC9A
 	movea.l	#0x4B000,a0	| 00DC9E
@@ -13135,7 +13330,7 @@ loc_00DC6E:
 loc_00DCC6:
 	movea.l	#loc_00DDE4,a0	| 00DCC6
 	move.w	#0x9000,d0	| 00DCCC
-	jsr	(sub_00B342).l	| 00DCD0
+	jsr	(Object_CreateAtSelf).l	| 00DCD0
 	bcs.w	loc_00DCDE	| 00DCD6
 	move.l	a6,0x40(a1)	| 00DCDA
 loc_00DCDE:
@@ -13146,30 +13341,30 @@ loc_00DCDE:
 	eori.b	#0x1,0x26(a4)	| 00DCF2
 	move.l	#loc_00DB9A,(a4)	| 00DCF8
 loc_00DCFE:
-	jsr	(sub_00A492).l	| 00DCFE
-	jsr	(sub_00B43E).l	| 00DD04
+	jsr	(Object_ScrollLayer1).l	| 00DCFE
+	jsr	(Sprite_Queue).l	| 00DD04
 	move.w	#0xFFFF,0x20(a4)	| 00DD0A
 	move.w	#0xFFFF,0x22(a4)	| 00DD10
-	jsr	(sub_00A4EA).l	| 00DD16
-	jsr	(sub_00A5CA).l	| 00DD1C
+	jsr	(Collision_WithShots).l	| 00DD16
+	jsr	(Collision_WithPlayers).l	| 00DD1C
 	rts	| 00DD22
 loc_00DD24:
 	move.l	#loc_00DD24,(a4)	| 00DD24
-	jsr	(sub_00A492).l	| 00DD2A
-	jsr	(sub_00A44E).l	| 00DD30
+	jsr	(Object_ScrollLayer1).l	| 00DD2A
+	jsr	(Object_CheckOffscreen).l	| 00DD30
 	bcs.w	loc_00DD5A	| 00DD36
-	jsr	(sub_00B43E).l	| 00DD3A
+	jsr	(Sprite_Queue).l	| 00DD3A
 	move.w	#0xFFFF,0x20(a4)	| 00DD40
 	move.w	#0xFFFF,0x22(a4)	| 00DD46
-	jsr	(sub_00A4EA).l	| 00DD4C
-	jsr	(sub_00A5CA).l	| 00DD52
+	jsr	(Collision_WithShots).l	| 00DD4C
+	jsr	(Collision_WithPlayers).l	| 00DD52
 	rts	| 00DD58
 loc_00DD5A:
 	bset.b	#0x7,0x26(a4)	| 00DD5A
 	move.l	#loc_00DD68,(a4)	| 00DD60
 	rts	| 00DD66
 loc_00DD68:
-	jsr	(loc_00B3EE).l	| 00DD68
+	jsr	(Object_Delete).l	| 00DD68
 	rts	| 00DD6E
 loc_00DD70:
 	move.w	#0xBFF0,0xA(a4)	| 00DD70
@@ -13183,14 +13378,14 @@ loc_00DD70:
 	move.l	#0x389FE,0xC(a4)	| 00DDA2
 	move.w	#0x0,0x24(a4)	| 00DDAA
 	move.w	#0x18B2,d0	| 00DDB0
-	jsr	(sub_00BECA).l	| 00DDB4
+	jsr	(Sound_Queue).l	| 00DDB4
 	move.l	#0xDDC0,(a4)	| 00DDBA
-	jsr	(sub_00A950).l	| 00DDC0
-	jsr	(sub_00B43E).l	| 00DDC6
-	jsr	(sub_00A5CA).l	| 00DDCC
-	jsr	(sub_00A44E).l	| 00DDD2
+	jsr	(Object_MoveX).l	| 00DDC0
+	jsr	(Sprite_Queue).l	| 00DDC6
+	jsr	(Collision_WithPlayers).l	| 00DDCC
+	jsr	(Object_CheckOffscreen).l	| 00DDD2
 	bcc.w	loc_00DDE2	| 00DDD8
-	jsr	(loc_00B3EE).l	| 00DDDC
+	jsr	(Object_Delete).l	| 00DDDC
 loc_00DDE2:
 	rts	| 00DDE2
 loc_00DDE4:
@@ -13201,13 +13396,13 @@ loc_00DDE4:
 	move.w	#0x0,0x70(a4)	| 00DDFC
 	move.w	#0x0,0x24(a4)	| 00DE02
 	movea.l	#0x38942,a0	| 00DE08
-	jsr	(sub_00AA10).l	| 00DE0E
+	jsr	(Anim_Start).l	| 00DE0E
 	move.l	#0xDE1A,(a4)	| 00DE14
-	jsr	(sub_00A93E).l	| 00DE1A
+	jsr	(Object_CopyParentPos).l	| 00DE1A
 	movea.l	0x40(a4),a0	| 00DE20
-	jsr	(sub_00AAA8).l	| 00DE24
+	jsr	(Anim_DrawAndStep).l	| 00DE24
 	bcc.w	loc_00DE34	| 00DE2A
-	jsr	(loc_00B3EE).l	| 00DE2E
+	jsr	(Object_Delete).l	| 00DE2E
 loc_00DE34:
 	rts	| 00DE34
 loc_00DE36:
@@ -13247,17 +13442,17 @@ loc_00DEC0:
 	nop	| 00DEC4
 	rts	| 00DEC6
 sub_00DEC8:
-	jsr	(sub_00A93E).l	| 00DEC8
+	jsr	(Object_CopyParentPos).l	| 00DEC8
 	btst.b	#0x7,0x26(a0)	| 00DECE
 	bne.w	loc_00DEF4	| 00DED4
 	move.l	0x40(a4),d0	| 00DED8
 	add.l	d0,0x14(a4)	| 00DEDC
-	jsr	(sub_00B43E).l	| 00DEE0
-	jsr	(sub_00A4EA).l	| 00DEE6
-	jsr	(sub_00A5CA).l	| 00DEEC
+	jsr	(Sprite_Queue).l	| 00DEE0
+	jsr	(Collision_WithShots).l	| 00DEE6
+	jsr	(Collision_WithPlayers).l	| 00DEEC
 	rts	| 00DEF2
 loc_00DEF4:
-	jsr	(loc_00B3EE).l	| 00DEF4
+	jsr	(Object_Delete).l	| 00DEF4
 	rts	| 00DEFA
 loc_00DEFC:
 	move.w	#0xC040,0xA(a4)	| 00DEFC
@@ -13268,13 +13463,13 @@ loc_00DEFC:
 	move.w	#0x6,0x22(a4)	| 00DF1A
 	move.w	#0x0,0x24(a4)	| 00DF20
 	move.l	#0xDF2C,(a4)	| 00DF26
-	jsr	(sub_00A93E).l	| 00DF2C
-	jsr	(sub_00B43E).l	| 00DF32
+	jsr	(Object_CopyParentPos).l	| 00DF2C
+	jsr	(Sprite_Queue).l	| 00DF32
 	movea.l	0x28(a4),a0	| 00DF38
 	tst.b	0x27(a0)	| 00DF3C
 	beq.w	loc_00DF80	| 00DF40
-	jsr	(sub_00A4EA).l	| 00DF44
-	jsr	(sub_00A5CA).l	| 00DF4A
+	jsr	(Collision_WithShots).l	| 00DF44
+	jsr	(Collision_WithPlayers).l	| 00DF4A
 	tst.w	0x20(a4)	| 00DF50
 	bne.w	loc_00DF80	| 00DF54
 	movea.l	0x28(a4),a0	| 00DF58
@@ -13283,14 +13478,14 @@ loc_00DEFC:
 	move.w	0x50(a4),d0	| 00DF64
 	add.w	d0,0x10(a4)	| 00DF68
 	move.l	#0x500,d0	| 00DF6C
-	jsr	(sub_00A738).l	| 00DF72
-	move.l	#loc_00AD10,(a4)	| 00DF78
+	jsr	(Score_Add).l	| 00DF72
+	move.l	#Explosion_Start,(a4)	| 00DF78
 	rts	| 00DF7E
 loc_00DF80:
 	movea.l	0x28(a4),a0	| 00DF80
 	btst.b	#0x7,0x26(a0)	| 00DF84
 	beq.w	loc_00DF94	| 00DF8A
-	jsr	(loc_00B3EE).l	| 00DF8E
+	jsr	(Object_Delete).l	| 00DF8E
 loc_00DF94:
 	rts	| 00DF94
 	dc.b	0x04,0x04,0x04,0x04,0x04,0x04,0x04,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08
@@ -13317,31 +13512,31 @@ loc_00DFD6:
 loc_00E03C:
 	move.w	#0x1,0x22(a4)	| 00E03C
 	move.w	#0x1,0x20(a4)	| 00E042
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00E048
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00E048
 	movea.l	#0xDF96,a0	| 00E04C
 	move.b	(a0,d0.w),d0	| 00E052
 	movea.l	#0x4B000,a0	| 00E056
 	movea.l	(a0,d0.w),a0	| 00E05C
 	move.l	(a0),0x38(a4)	| 00E060
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00E064
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00E064
 	lsl.w	#0x1,d0	| 00E068
 	movea.l	#0xDFA6,a0	| 00E06A
 	move.w	(a0,d0.w),0x50(a4)	| 00E070
 	move.w	(a0,d0.w),0x52(a4)	| 00E076
 	movea.l	#0x38A58,a0	| 00E07C
-	jsr	(sub_00AA10).l	| 00E082
+	jsr	(Anim_Start).l	| 00E082
 	move.l	#loc_00E090,(a4)	| 00E088
 	rts	| 00E08E
 loc_00E090:
-	jsr	(sub_00A492).l	| 00E090
-	jsr	(sub_00A44E).l	| 00E096
+	jsr	(Object_ScrollLayer1).l	| 00E090
+	jsr	(Object_CheckOffscreen).l	| 00E096
 	bcs.w	loc_00E0A6	| 00E09C
 	move.l	#loc_00E0A8,(a4)	| 00E0A0
 loc_00E0A6:
 	rts	| 00E0A6
 loc_00E0A8:
-	jsr	(sub_00A492).l	| 00E0A8
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00E0AE
+	jsr	(Object_ScrollLayer1).l	| 00E0A8
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00E0AE
 	movea.l	#0xDF96,a0	| 00E0B2
 	move.b	(a0,d0.w),d0	| 00E0B8
 	movea.l	#0x4B000,a0	| 00E0BC
@@ -13351,11 +13546,11 @@ loc_00E0A8:
 	beq.w	loc_00E0D8	| 00E0D0
 	neg.l	0x38(a4)	| 00E0D4
 loc_00E0D8:
-	jsr	(sub_00A950).l	| 00E0D8
-	jsr	(sub_00A44E).l	| 00E0DE
-	bcs.w	loc_00ACB0	| 00E0E4
-	jsr	(sub_00A5CA).l	| 00E0E8
-	jsr	(sub_00A4EA).l	| 00E0EE
+	jsr	(Object_MoveX).l	| 00E0D8
+	jsr	(Object_CheckOffscreen).l	| 00E0DE
+	bcs.w	Object_DeleteAndReturn	| 00E0E4
+	jsr	(Collision_WithPlayers).l	| 00E0E8
+	jsr	(Collision_WithShots).l	| 00E0EE
 	tst.w	0x20(a4)	| 00E0F4
 	beq.w	loc_00E29C	| 00E0F8
 	move.b	0x26(a4),d0	| 00E0FC
@@ -13363,21 +13558,21 @@ loc_00E0D8:
 	andi.w	#0xFF,d0	| 00E102
 	movea.l	#0x38A5C,a0	| 00E106
 	movea.l	(a0,d0.w),a0	| 00E10C
-	jsr	(sub_00AAA8).l	| 00E110
+	jsr	(Anim_DrawAndStep).l	| 00E110
 	moveq	#0x18,d6	| 00E116
 	moveq	#0x0,d7	| 00E118
 	move.w	0x78(a4),d7	| 00E11A
-	jsr	(sub_00A6A8).l	| 00E11E
+	jsr	(Collision_WithGround).l	| 00E11E
 	bcc.w	loc_00E16E	| 00E124
 	moveq	#-0x18,d6	| 00E128
 	moveq	#0x0,d7	| 00E12A
 	move.w	0x78(a4),d7	| 00E12C
-	jsr	(sub_00A6A8).l	| 00E130
+	jsr	(Collision_WithGround).l	| 00E130
 	bcc.w	loc_00E16E	| 00E136
 	subq.w	#0x1,0x52(a4)	| 00E13A
 	bne.w	loc_00E1A2	| 00E13E
 	move.l	#loc_00E1DC,(a4)	| 00E142
-	jsr	(sub_00A3A0).l	| 00E148
+	jsr	(Direction32_ToPlayer).l	| 00E148
 	addq.w	#0x8,d0	| 00E14E
 	andi.w	#0x10,d0	| 00E150
 	lsr.w	#0x4,d0	| 00E154
@@ -13402,12 +13597,12 @@ loc_00E176:
 loc_00E1A2:
 	rts	| 00E1A2
 loc_00E1A4:
-	jsr	(sub_00A492).l	| 00E1A4
-	jsr	(sub_00B43E).l	| 00E1AA
-	jsr	(sub_00A44E).l	| 00E1B0
-	bcs.w	loc_00ACB0	| 00E1B6
-	jsr	(sub_00A5CA).l	| 00E1BA
-	jsr	(sub_00A4EA).l	| 00E1C0
+	jsr	(Object_ScrollLayer1).l	| 00E1A4
+	jsr	(Sprite_Queue).l	| 00E1AA
+	jsr	(Object_CheckOffscreen).l	| 00E1B0
+	bcs.w	Object_DeleteAndReturn	| 00E1B6
+	jsr	(Collision_WithPlayers).l	| 00E1BA
+	jsr	(Collision_WithShots).l	| 00E1C0
 	tst.w	0x20(a4)	| 00E1C6
 	beq.w	loc_00E29C	| 00E1CA
 	subq.w	#0x1,0x54(a4)	| 00E1CE
@@ -13416,7 +13611,7 @@ loc_00E1A4:
 loc_00E1DA:
 	rts	| 00E1DA
 loc_00E1DC:
-	jsr	(sub_00A492).l	| 00E1DC
+	jsr	(Object_ScrollLayer1).l	| 00E1DC
 	move.b	0x26(a4),d0	| 00E1E2
 	lsl.b	#0x2,d0	| 00E1E6
 	andi.w	#0xFF,d0	| 00E1E8
@@ -13425,28 +13620,28 @@ loc_00E1DC:
 	move.w	0x70(a4),d0	| 00E1F6
 	lsl.w	#0x2,d0	| 00E1FA
 	move.l	(a0,d0.w),0xC(a4)	| 00E1FC
-	jsr	(sub_00B43E).l	| 00E202
-	jsr	(sub_00A44E).l	| 00E208
-	bcs.w	loc_00ACB0	| 00E20E
-	jsr	(sub_00A5CA).l	| 00E212
-	jsr	(sub_00A4EA).l	| 00E218
+	jsr	(Sprite_Queue).l	| 00E202
+	jsr	(Object_CheckOffscreen).l	| 00E208
+	bcs.w	Object_DeleteAndReturn	| 00E20E
+	jsr	(Collision_WithPlayers).l	| 00E212
+	jsr	(Collision_WithShots).l	| 00E218
 	tst.w	0x20(a4)	| 00E21E
 	beq.w	loc_00E29C	| 00E222
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00E226
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00E226
 	movea.l	#0xDFC6,a0	| 00E22A
 	move.b	(a0,d0.w),d0	| 00E230
 	andi.w	#0xFF,d0	| 00E234
 	movea.l	#0x4B000,a0	| 00E238
 	movea.l	(a0,d0.w),a6	| 00E23E
-	jsr	(sub_00A3A0).l	| 00E242
+	jsr	(Direction32_ToPlayer).l	| 00E242
 	move.w	d0,d7	| 00E248
 	addq.w	#0x2,d7	| 00E24A
 	andi.w	#0x1F,d7	| 00E24C
 	move.w	#0x2,d6	| 00E250
 loc_00E254:
-	movea.l	#loc_00B0C0,a0	| 00E254
+	movea.l	#EnemyShot,a0	| 00E254
 	move.w	#0xF000,d0	| 00E25A
-	jsr	(sub_00B342).l	| 00E25E
+	jsr	(Object_CreateAtSelf).l	| 00E25E
 	bcs.w	loc_00E28E	| 00E264
 	move.w	d7,0x40(a1)	| 00E268
 	move.l	a6,0x50(a1)	| 00E26C
@@ -13464,8 +13659,8 @@ loc_00E28E:
 	rts	| 00E29A
 loc_00E29C:
 	move.l	#0x200,d0	| 00E29C
-	jsr	(sub_00A738).l	| 00E2A2
-	move.l	#loc_00AD10,(a4)	| 00E2A8
+	jsr	(Score_Add).l	| 00E2A2
+	move.l	#Explosion_Start,(a4)	| 00E2A8
 	rts	| 00E2AE
 	dc.b	0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x3C,0x00,0x3C
 	dc.b	0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x24,0x00,0x24,0x00,0x24,0x00,0x24
@@ -13489,7 +13684,7 @@ loc_00E350:
 	move.w	0x22(a4),d0	| 00E380
 	lsl.w	#0x2,d0	| 00E384
 	move.l	(a0,d0.w),0x78(a4)	| 00E386
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00E38C
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00E38C
 	lsl.w	#0x1,d0	| 00E390
 	movea.l	#0xE2B0,a0	| 00E392
 	move.w	(a0,d0.w),0x50(a4)	| 00E398
@@ -13498,17 +13693,17 @@ loc_00E350:
 	move.w	(a0,d0.w),0x54(a4)	| 00E3AA
 	move.w	0x54(a4),0x56(a4)	| 00E3B0
 	movea.l	#0x38D00,a0	| 00E3B6
-	jsr	(sub_00AA10).l	| 00E3BC
+	jsr	(Anim_Start).l	| 00E3BC
 	move.l	#0x38CF0,0x1C(a4)	| 00E3C2
 	move.w	#0x3,0x20(a4)	| 00E3CA
 	move.w	#0x3,0x22(a4)	| 00E3D0
 	move.l	#loc_00E3DE,(a4)	| 00E3D6
 	rts	| 00E3DC
 loc_00E3DE:
-	jsr	(sub_00A96E).l	| 00E3DE
-	bcs.w	loc_00B3EE	| 00E3E4
-	jsr	(sub_00A4EA).l	| 00E3E8
-	jsr	(sub_00A5CA).l	| 00E3EE
+	jsr	(Object_MoveByPath).l	| 00E3DE
+	bcs.w	Object_Delete	| 00E3E4
+	jsr	(Collision_WithShots).l	| 00E3E8
+	jsr	(Collision_WithPlayers).l	| 00E3EE
 	tst.w	0x20(a4)	| 00E3F4
 	beq.w	loc_00E702	| 00E3F8
 	jsr	(sub_00E6D6,pc)	| 00E3FC
@@ -13534,21 +13729,21 @@ loc_00E452:
 	neg.w	0x74(a4)	| 00E452
 loc_00E456:
 	move.w	#0x18DA,d0	| 00E456
-	jsr	(sub_00BECA).l	| 00E45A
+	jsr	(Sound_Queue).l	| 00E45A
 	move.w	#0xF500,0x1A(a4)	| 00E460
 	move.l	#loc_00E4C8,(a4)	| 00E466
 loc_00E46C:
 	rts	| 00E46C
 loc_00E46E:
-	jsr	(sub_00A96E).l	| 00E46E
-	jsr	(sub_00A4EA).l	| 00E474
-	jsr	(sub_00A5CA).l	| 00E47A
+	jsr	(Object_MoveByPath).l	| 00E46E
+	jsr	(Collision_WithShots).l	| 00E474
+	jsr	(Collision_WithPlayers).l	| 00E47A
 	tst.w	0x20(a4)	| 00E480
 	beq.w	loc_00E702	| 00E484
 	move.l	#loc_00E3DE,(a4)	| 00E488
 	movea.l	#loc_00E726,a0	| 00E48E
 	move.w	#0x9000,d0	| 00E494
-	jsr	(sub_00B342).l	| 00E498
+	jsr	(Object_CreateAtSelf).l	| 00E498
 	move.b	0x26(a4),0x26(a1)	| 00E49E
 	move.b	#0x0,0x27(a1)	| 00E4A4
 	addq.b	#0x1,0x5A(a4)	| 00E4AA
@@ -13562,19 +13757,19 @@ loc_00E4C0:
 	rts	| 00E4C6
 loc_00E4C8:
 	movea.l	#0x38BDC,a0	| 00E4C8
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 00E4CE
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 00E4CE
 	andi.w	#0x1,(a7)+	| 00E4D2
 	bne.w	loc_00E4E0	| 00E4D6
 	movea.l	#0x38C1C,a0	| 00E4DA
 loc_00E4E0:
 	cmpi.w	#0xC,0x70(a4)	| 00E4E0
 	beq.w	loc_00E4F0	| 00E4E6
-	jsr	(sub_00AA22).l	| 00E4EA
+	jsr	(Anim_StepSigned).l	| 00E4EA
 loc_00E4F0:
 	move.w	0x70(a4),d0	| 00E4F0
 	lsl.w	#0x2,d0	| 00E4F4
 	move.l	(a0,d0.w),0xC(a4)	| 00E4F6
-	jsr	(sub_00B43E).l	| 00E4FC
+	jsr	(Sprite_Queue).l	| 00E4FC
 	subi.w	#0x202,0x18(a4)	| 00E502
 	subq.w	#0x1,0x58(a4)	| 00E508
 	bne.w	loc_00E528	| 00E50C
@@ -13586,14 +13781,14 @@ loc_00E528:
 	rts	| 00E528
 loc_00E52A:
 	movea.l	#0x38BDC,a0	| 00E52A
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 00E530
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 00E530
 	andi.w	#0x1,(a7)+	| 00E534
 	bne.w	loc_00E542	| 00E538
 	movea.l	#0x38C1C,a0	| 00E53C
 loc_00E542:
 	cmpi.w	#0x0,0x70(a4)	| 00E542
 	beq.w	loc_00E556	| 00E548
-	jsr	(sub_00AA22).l	| 00E54C
+	jsr	(Anim_StepSigned).l	| 00E54C
 	bra.w	loc_00E56E	| 00E552
 loc_00E556:
 	move.w	#0x80,0x60(a4)	| 00E556
@@ -13604,7 +13799,7 @@ loc_00E56E:
 	move.w	0x70(a4),d0	| 00E56E
 	lsl.w	#0x2,d0	| 00E572
 	move.l	(a0,d0.w),0xC(a4)	| 00E574
-	jsr	(sub_00B43E).l	| 00E57A
+	jsr	(Sprite_Queue).l	| 00E57A
 	rts	| 00E580
 loc_00E582:
 	move.w	0x60(a4),d0	| 00E582
@@ -13623,19 +13818,19 @@ loc_00E582:
 loc_00E5BA:
 	asr.l	#0x2,d0	| 00E5BA
 	move.l	d0,0x38(a4)	| 00E5BC
-	jsr	(sub_00A950).l	| 00E5C0
-	jsr	(sub_00A95A).l	| 00E5C6
+	jsr	(Object_MoveX).l	| 00E5C0
+	jsr	(Object_MoveY).l	| 00E5C6
 	subq.w	#0x1,0x56(a4)	| 00E5CC
 	bne.w	loc_00E5F0	| 00E5D0
 	move.w	#0x3F,0x58(a4)	| 00E5D4
 	move.w	0x54(a4),0x56(a4)	| 00E5DA
 	move.w	#0x18D9,d0	| 00E5E0
-	jsr	(sub_00BECA).l	| 00E5E4
+	jsr	(Sound_Queue).l	| 00E5E4
 	move.l	#loc_00E632,(a4)	| 00E5EA
 loc_00E5F0:
 	addq.w	#0x1,0x60(a4)	| 00E5F0
 	movea.l	#0x38BDC,a0	| 00E5F4
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 00E5FA
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 00E5FA
 	andi.w	#0x1,(a7)+	| 00E5FE
 	bne.w	loc_00E60C	| 00E602
 	movea.l	#0x38C1C,a0	| 00E606
@@ -13643,28 +13838,28 @@ loc_00E60C:
 	move.w	0x62(a4),d0	| 00E60C
 	cmp.w	0x70(a4),d0	| 00E610
 	beq.w	loc_00E61E	| 00E614
-	jsr	(sub_00AA22).l	| 00E618
+	jsr	(Anim_StepSigned).l	| 00E618
 loc_00E61E:
 	move.w	0x70(a4),d0	| 00E61E
 	lsl.w	#0x2,d0	| 00E622
 	move.l	(a0,d0.w),0xC(a4)	| 00E624
-	jsr	(sub_00B43E).l	| 00E62A
+	jsr	(Sprite_Queue).l	| 00E62A
 	rts	| 00E630
 loc_00E632:
 	movea.l	#0x38BDC,a0	| 00E632
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 00E638
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 00E638
 	andi.w	#0x1,(a7)+	| 00E63C
 	bne.w	loc_00E64A	| 00E640
 	movea.l	#0x38C1C,a0	| 00E644
 loc_00E64A:
 	cmpi.w	#0x4,0x70(a4)	| 00E64A
 	beq.w	loc_00E65A	| 00E650
-	jsr	(sub_00AA22).l	| 00E654
+	jsr	(Anim_StepSigned).l	| 00E654
 loc_00E65A:
 	move.w	0x70(a4),d0	| 00E65A
 	lsl.w	#0x2,d0	| 00E65E
 	move.l	(a0,d0.w),0xC(a4)	| 00E660
-	jsr	(sub_00B43E).l	| 00E666
+	jsr	(Sprite_Queue).l	| 00E666
 	addi.w	#0x202,0x18(a4)	| 00E66C
 	subq.w	#0x1,0x58(a4)	| 00E672
 	bne.w	loc_00E686	| 00E676
@@ -13674,7 +13869,7 @@ loc_00E686:
 	rts	| 00E686
 loc_00E688:
 	movea.l	#0x38BDC,a0	| 00E688
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 00E68E
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 00E68E
 	andi.w	#0x1,(a7)+	| 00E692
 	bne.w	loc_00E6A0	| 00E696
 	movea.l	#0x38C1C,a0	| 00E69A
@@ -13682,7 +13877,7 @@ loc_00E6A0:
 	move.w	0x40(a4),d0	| 00E6A0
 	cmp.w	0x70(a4),d0	| 00E6A4
 	beq.w	loc_00E6B6	| 00E6A8
-	jsr	(sub_00AA22).l	| 00E6AC
+	jsr	(Anim_StepSigned).l	| 00E6AC
 	bra.w	loc_00E6C2	| 00E6B2
 loc_00E6B6:
 	move.w	#0xB500,0x1A(a4)	| 00E6B6
@@ -13691,27 +13886,27 @@ loc_00E6C2:
 	move.w	0x70(a4),d0	| 00E6C2
 	lsl.w	#0x2,d0	| 00E6C6
 	move.l	(a0,d0.w),0xC(a4)	| 00E6C8
-	jsr	(sub_00B43E).l	| 00E6CE
+	jsr	(Sprite_Queue).l	| 00E6CE
 	rts	| 00E6D4
 sub_00E6D6:
 	move.w	0x40(a4),d0	| 00E6D6
 	lsl.w	#0x2,d0	| 00E6DA
 	movea.l	#0x38BDC,a0	| 00E6DC
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 00E6E2
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 00E6E2
 	andi.w	#0x1,(a7)+	| 00E6E6
 	bne.w	loc_00E6F4	| 00E6EA
 	movea.l	#0x38C1C,a0	| 00E6EE
 loc_00E6F4:
 	move.l	(a0,d0.w),0xC(a4)	| 00E6F4
-	jsr	(sub_00B43E).l	| 00E6FA
+	jsr	(Sprite_Queue).l	| 00E6FA
 	rts	| 00E700
 loc_00E702:
 	move.l	#0x300,d0	| 00E702
-	jsr	(sub_00A738).l	| 00E708
-	movea.l	#loc_00B236,a0	| 00E70E
+	jsr	(Score_Add).l	| 00E708
+	movea.l	#ScoreItem_Popup,a0	| 00E70E
 	move.w	#0xFF00,d0	| 00E714
-	jsr	(sub_00B342).l	| 00E718
-	move.l	#loc_00AD10,(a4)	| 00E71E
+	jsr	(Object_CreateAtSelf).l	| 00E718
+	move.l	#Explosion_Start,(a4)	| 00E71E
 	rts	| 00E724
 loc_00E726:
 	move.w	#0xFF00,0xA(a4)	| 00E726
@@ -13722,8 +13917,8 @@ loc_00E726:
 	move.w	#0x1,0x20(a4)	| 00E746
 	move.w	#0x1,0x22(a4)	| 00E74C
 	movea.l	#0x38CF8,a0	| 00E752
-	jsr	(sub_00AA10).l	| 00E758
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00E75E
+	jsr	(Anim_Start).l	| 00E758
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00E75E
 	lsl.w	#0x1,d0	| 00E762
 	movea.l	#0xE2F0,a0	| 00E764
 	move.w	(a0,d0.w),0x50(a4)	| 00E76A
@@ -13734,65 +13929,65 @@ loc_00E726:
 	move.l	#loc_00E792,(a4)	| 00E78A
 	rts	| 00E790
 loc_00E792:
-	jsr	(sub_00A4EA).l	| 00E792
-	jsr	(sub_00A5CA).l	| 00E798
+	jsr	(Collision_WithShots).l	| 00E792
+	jsr	(Collision_WithPlayers).l	| 00E798
 	tst.w	0x20(a4)	| 00E79E
 	beq.w	loc_00E87E	| 00E7A2
-	jsr	(sub_00A492).l	| 00E7A6
-	jsr	(sub_00A44E).l	| 00E7AC
-	bcs.w	loc_00B3EE	| 00E7B2
-	jsr	(sub_00B43E).l	| 00E7B6
+	jsr	(Object_ScrollLayer1).l	| 00E7A6
+	jsr	(Object_CheckOffscreen).l	| 00E7AC
+	bcs.w	Object_Delete	| 00E7B2
+	jsr	(Sprite_Queue).l	| 00E7B6
 	subq.w	#0x1,0x54(a4)	| 00E7BC
 	bne.w	loc_00E7CA	| 00E7C0
 	move.l	#loc_00E7CC,(a4)	| 00E7C4
 loc_00E7CA:
 	rts	| 00E7CA
 loc_00E7CC:
-	jsr	(sub_00A4EA).l	| 00E7CC
-	jsr	(sub_00A5CA).l	| 00E7D2
+	jsr	(Collision_WithShots).l	| 00E7CC
+	jsr	(Collision_WithPlayers).l	| 00E7D2
 	tst.w	0x20(a4)	| 00E7D8
 	beq.w	loc_00E87E	| 00E7DC
-	jsr	(sub_00A492).l	| 00E7E0
-	jsr	(sub_00A44E).l	| 00E7E6
-	bcs.w	loc_00B3EE	| 00E7EC
+	jsr	(Object_ScrollLayer1).l	| 00E7E0
+	jsr	(Object_CheckOffscreen).l	| 00E7E6
+	bcs.w	Object_Delete	| 00E7EC
 	movea.l	#0x38D04,a0	| 00E7F0
-	jsr	(sub_00AAA8).l	| 00E7F6
+	jsr	(Anim_DrawAndStep).l	| 00E7F6
 	bcc.w	loc_00E81E	| 00E7FC
 	move.w	#0x2,0x20(a4)	| 00E800
 	move.w	#0x2,0x22(a4)	| 00E806
 	movea.l	#0x38CFC,a0	| 00E80C
-	jsr	(sub_00AA10).l	| 00E812
+	jsr	(Anim_Start).l	| 00E812
 	move.l	#loc_00E820,(a4)	| 00E818
 loc_00E81E:
 	rts	| 00E81E
 loc_00E820:
-	jsr	(sub_00A4EA).l	| 00E820
-	jsr	(sub_00A5CA).l	| 00E826
+	jsr	(Collision_WithShots).l	| 00E820
+	jsr	(Collision_WithPlayers).l	| 00E826
 	tst.w	0x20(a4)	| 00E82C
 	beq.w	loc_00E87E	| 00E830
-	jsr	(sub_00A492).l	| 00E834
-	jsr	(sub_00A44E).l	| 00E83A
-	bcs.w	loc_00B3EE	| 00E840
+	jsr	(Object_ScrollLayer1).l	| 00E834
+	jsr	(Object_CheckOffscreen).l	| 00E83A
+	bcs.w	Object_Delete	| 00E840
 	movea.l	#0x38D18,a0	| 00E844
-	jsr	(sub_00AAA8).l	| 00E84A
+	jsr	(Anim_DrawAndStep).l	| 00E84A
 	subq.w	#0x1,0x52(a4)	| 00E850
 	bne.w	loc_00E87C	| 00E854
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00E858
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00E858
 	movea.l	#0xE310,a0	| 00E85C
 	move.b	(a0,d0.w),d0	| 00E862
 	andi.w	#0xFF,d0	| 00E866
 	movea.l	#0x4B000,a0	| 00E86A
 	movea.l	(a0,d0.w),a6	| 00E870
 	moveq	#0x0,d0	| 00E874
-	jsr	(sub_00B202).l	| 00E876
+	jsr	(EnemyShot_Create).l	| 00E876
 loc_00E87C:
 	rts	| 00E87C
 loc_00E87E:
 	tst.b	0x27(a4)	| 00E87E
 	bne.w	loc_0090B8	| 00E882
 	move.l	#0x200,d0	| 00E886
-	jsr	(sub_00A738).l	| 00E88C
-	jsr	(loc_00AD10).l	| 00E892
+	jsr	(Score_Add).l	| 00E88C
+	jsr	(Explosion_Start).l	| 00E892
 	rts	| 00E898
 	dc.b	0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x0C
 	dc.b	0x00,0x0C,0x00,0x0C,0x00,0x0C,0x00,0x0C,0x00,0x0C,0x00,0x0C,0x00,0x0C,0x00,0x0C
@@ -13810,7 +14005,7 @@ loc_00E8CA:
 loc_00E902:
 	movea.l	#loc_00E9CC,a0	| 00E902
 	move.w	#0x9000,d0	| 00E908
-	jsr	(sub_00B342).l	| 00E90C
+	jsr	(Object_CreateAtSelf).l	| 00E90C
 	bcs.w	loc_00E91E	| 00E912
 	move.w	d6,0x50(a1)	| 00E916
 	dbra	d6,loc_00E902	| 00E91A
@@ -13818,42 +14013,42 @@ loc_00E91E:
 	move.l	#loc_00E926,(a4)	| 00E91E
 	rts	| 00E924
 loc_00E926:
-	jsr	(sub_00A492).l	| 00E926
-	jsr	(sub_00A44E).l	| 00E92C
+	jsr	(Object_ScrollLayer1).l	| 00E926
+	jsr	(Object_CheckOffscreen).l	| 00E92C
 	bcs.w	loc_00E94C	| 00E932
 	bset.b	#0x0,0x26(a4)	| 00E936
 	move.w	#0x18CC,d0	| 00E93C
-	jsr	(sub_00BECA).l	| 00E940
+	jsr	(Sound_Queue).l	| 00E940
 	move.l	#loc_00E94E,(a4)	| 00E946
 loc_00E94C:
 	rts	| 00E94C
 loc_00E94E:
-	jsr	(sub_00A492).l	| 00E94E
-	jsr	(sub_00A44E).l	| 00E954
+	jsr	(Object_ScrollLayer1).l	| 00E94E
+	jsr	(Object_CheckOffscreen).l	| 00E954
 	bcs.w	loc_00E9B4	| 00E95A
 	addq.w	#0x2,0x40(a4)	| 00E95E
 	andi.w	#0x1FF,0x40(a4)	| 00E962
-	jsr	(sub_00A5CA).l	| 00E968
-	jsr	(sub_00A4EA).l	| 00E96E
+	jsr	(Collision_WithPlayers).l	| 00E968
+	jsr	(Collision_WithShots).l	| 00E96E
 	tst.w	0x20(a4)	| 00E974
 	beq.w	loc_00E984	| 00E978
-	jsr	(sub_00B43E).l	| 00E97C
+	jsr	(Sprite_Queue).l	| 00E97C
 	rts	| 00E982
 loc_00E984:
 	bset.b	#0x7,0x26(a4)	| 00E984
 	move.w	#0x14CC,d0	| 00E98A
-	jsr	(sub_00BECA).l	| 00E98E
+	jsr	(Sound_Queue).l	| 00E98E
 	move.l	#0x1000,d0	| 00E994
-	jsr	(sub_00A738).l	| 00E99A
+	jsr	(Score_Add).l	| 00E99A
 	move.w	#0x10,0x40(a4)	| 00E9A0
 	move.w	#0x0,0x42(a4)	| 00E9A6
-	move.l	#loc_00AE18,(a4)	| 00E9AC
+	move.l	#Explosion_Series,(a4)	| 00E9AC
 	rts	| 00E9B2
 loc_00E9B4:
 	move.w	#0x14CC,d0	| 00E9B4
-	jsr	(sub_00BECA).l	| 00E9B8
+	jsr	(Sound_Queue).l	| 00E9B8
 	bset.b	#0x7,0x26(a4)	| 00E9BE
-	move.l	#loc_00B3EE,(a4)	| 00E9C4
+	move.l	#Object_Delete,(a4)	| 00E9C4
 	rts	| 00E9CA
 loc_00E9CC:
 	move.w	#0xBFFF,0xA(a4)	| 00E9CC
@@ -13863,29 +14058,29 @@ loc_00E9CC:
 	move.w	#0x6,0x20(a4)	| 00E9E4
 	move.w	#0x6,0x22(a4)	| 00E9EA
 	move.l	#0x390BE,0x1C(a4)	| 00E9F0
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00E9F8
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00E9F8
 	lsl.w	#0x1,d0	| 00E9FC
 	movea.l	#0xE89A,a0	| 00E9FE
 	move.w	(a0,d0.w),0x60(a4)	| 00EA04
 	move.w	(a0,d0.w),0x62(a4)	| 00EA0A
-	jsr	(sub_00A71C).l	| 00EA10
+	jsr	(Random_Next).l	| 00EA10
 	andi.w	#0xFF,d0	| 00EA16
 	add.w	d0,0x60(a4)	| 00EA1A
 	add.w	d0,0x62(a4)	| 00EA1E
 	move.l	#loc_00EA2A,(a4)	| 00EA22
 	rts	| 00EA28
 loc_00EA2A:
-	jsr	(sub_00A93E).l	| 00EA2A
+	jsr	(Object_CopyParentPos).l	| 00EA2A
 	btst.b	#0x0,0x26(a0)	| 00EA30
 	beq.w	loc_00EA40	| 00EA36
 	move.l	#loc_00EA42,(a4)	| 00EA3A
 loc_00EA40:
 	rts	| 00EA40
 loc_00EA42:
-	jsr	(sub_00A93E).l	| 00EA42
+	jsr	(Object_CopyParentPos).l	| 00EA42
 	btst.b	#0x7,0x26(a0)	| 00EA48
 	beq.w	loc_00EA58	| 00EA4E
-	jmp	(loc_00AD10).l	| 00EA52
+	jmp	(Explosion_Start).l	| 00EA52
 loc_00EA58:
 	move.w	0x40(a0),d0	| 00EA58
 	move.w	0x50(a4),d1	| 00EA5C
@@ -13895,7 +14090,7 @@ loc_00EA58:
 	andi.w	#0x1FF,d0	| 00EA68
 	move.w	d0,d7	| 00EA6C
 	move.w	#0x30,d1	| 00EA6E
-	jsr	(sub_00A3D4).l	| 00EA72
+	jsr	(Math_SinCos).l	| 00EA72
 	add.l	d2,0x10(a4)	| 00EA78
 	add.l	d3,0x14(a4)	| 00EA7C
 	lsr.w	#0x3,d7	| 00EA80
@@ -13907,9 +14102,9 @@ loc_00EA58:
 	lsl.w	#0x1,d7	| 00EA98
 	movea.l	#0x3916E,a0	| 00EA9A
 	move.l	(a0,d7.w),0xC(a4)	| 00EAA0
-	jsr	(sub_00B43E).l	| 00EAA6
-	jsr	(sub_00A5CA).l	| 00EAAC
-	jsr	(sub_00A4EA).l	| 00EAB2
+	jsr	(Sprite_Queue).l	| 00EAA6
+	jsr	(Collision_WithPlayers).l	| 00EAAC
+	jsr	(Collision_WithShots).l	| 00EAB2
 	tst.w	0x20(a4)	| 00EAB8
 	beq.w	loc_00EB04	| 00EABC
 	subq.w	#0x1,0x60(a4)	| 00EAC0
@@ -13917,20 +14112,20 @@ loc_00EA58:
 	move.w	0x62(a4),0x60(a4)	| 00EAC8
 	movea.l	#loc_00EB18,a0	| 00EACE
 	move.w	#0xFF00,d0	| 00EAD4
-	jsr	(sub_00B342).l	| 00EAD8
+	jsr	(Object_CreateAtSelf).l	| 00EAD8
 	bcs.w	loc_00EB02	| 00EADE
 	move.w	0x40(a4),0x40(a1)	| 00EAE2
 	movea.l	#loc_00EBAE,a0	| 00EAE8
 	move.w	#0xFF00,d0	| 00EAEE
-	jsr	(sub_00B342).l	| 00EAF2
+	jsr	(Object_CreateAtSelf).l	| 00EAF2
 	bcs.w	loc_00EB02	| 00EAF8
 	move.w	0x40(a4),0x40(a1)	| 00EAFC
 loc_00EB02:
 	rts	| 00EB02
 loc_00EB04:
 	move.l	#0x200,d0	| 00EB04
-	jsr	(sub_00A738).l	| 00EB0A
-	move.l	#loc_00AD10,(a4)	| 00EB10
+	jsr	(Score_Add).l	| 00EB0A
+	move.l	#Explosion_Start,(a4)	| 00EB10
 	rts	| 00EB16
 loc_00EB18:
 	move.w	#0x8FFF,0xA(a4)	| 00EB18
@@ -13940,27 +14135,27 @@ loc_00EB18:
 	move.w	#0xFFFF,0x20(a4)	| 00EB30
 	move.w	#0xFFFF,0x22(a4)	| 00EB36
 	move.l	#0x390C6,0x1C(a4)	| 00EB3C
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00EB44
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00EB44
 	movea.l	#0xE8BA,a0	| 00EB48
 	move.b	(a0,d0.w),d0	| 00EB4E
 	movea.l	#0x4B000,a0	| 00EB52
 	movea.l	(a0,d0.w),a0	| 00EB58
-	jsr	(sub_00B090).l	| 00EB5C
+	jsr	(Object_SetVelocity).l	| 00EB5C
 	move.w	0x40(a4),d0	| 00EB62
 	lsl.w	#0x1,d0	| 00EB66
 	movea.l	#0x3912E,a0	| 00EB68
 	move.l	(a0,d0.w),0xC(a4)	| 00EB6E
 	move.w	#0x18B3,d0	| 00EB74
-	jsr	(sub_00BECA).l	| 00EB78
+	jsr	(Sound_Queue).l	| 00EB78
 	move.l	#0xEB84,(a4)	| 00EB7E
-	jsr	(sub_00A950).l	| 00EB84
-	jsr	(sub_00A95A).l	| 00EB8A
-	jsr	(sub_00A44E).l	| 00EB90
+	jsr	(Object_MoveX).l	| 00EB84
+	jsr	(Object_MoveY).l	| 00EB8A
+	jsr	(Object_CheckOffscreen).l	| 00EB90
 	bcc.w	loc_00EBA0	| 00EB96
-	jmp	(loc_00B3EE).l	| 00EB9A
+	jmp	(Object_Delete).l	| 00EB9A
 loc_00EBA0:
-	jsr	(sub_00B43E).l	| 00EBA0
-	jsr	(sub_00A5CA).l	| 00EBA6
+	jsr	(Sprite_Queue).l	| 00EBA0
+	jsr	(Collision_WithPlayers).l	| 00EBA6
 	rts	| 00EBAC
 loc_00EBAE:
 	move.w	#0xD000,0xA(a4)	| 00EBAE
@@ -13968,9 +14163,9 @@ loc_00EBAE:
 	move.w	#0xB300,0x1A(a4)	| 00EBBA
 	move.w	#0xBE00,0x34(a4)	| 00EBC0
 	movea.l	#0x390B2,a0	| 00EBC6
-	jsr	(sub_00AA10).l	| 00EBCC
+	jsr	(Anim_Start).l	| 00EBCC
 	move.l	#0xEBD8,(a4)	| 00EBD2
-	jsr	(sub_00A93E).l	| 00EBD8
+	jsr	(Object_CopyParentPos).l	| 00EBD8
 	move.w	0x40(a0),d0	| 00EBDE
 	lsl.w	#0x1,d0	| 00EBE2
 	movea.l	#0x391AE,a0	| 00EBE4
@@ -13979,9 +14174,9 @@ loc_00EBAE:
 	move.w	0x2(a0,d0.w),d1	| 00EBF2
 	add.w	d1,0x14(a4)	| 00EBF6
 	movea.l	#0x3910E,a0	| 00EBFA
-	jsr	(sub_00AAA8).l	| 00EC00
+	jsr	(Anim_DrawAndStep).l	| 00EC00
 	bcc.w	loc_00EC10	| 00EC06
-	jmp	(loc_00B3EE).l	| 00EC0A
+	jmp	(Object_Delete).l	| 00EC0A
 loc_00EC10:
 	rts	| 00EC10
 	dc.b	0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E
@@ -13999,7 +14194,7 @@ loc_00EC62:
 	move.w	#0xFFFF,0x20(a4)	| 00EC86
 	move.w	#0xFFFF,0x22(a4)	| 00EC8C
 	move.l	#0x393F6,0x1C(a4)	| 00EC92
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00EC9A
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00EC9A
 	movea.l	#0xEC32,a0	| 00EC9E
 	clr.l	d1	| 00ECA4
 	move.b	(a0,d0.w),d1	| 00ECA6
@@ -14014,39 +14209,39 @@ loc_00EC62:
 	move.w	(a0,d0.w),0x54(a4)	| 00ECD2
 	move.w	(a0,d0.w),0x56(a4)	| 00ECD8
 	movea.l	#0x393FE,a0	| 00ECDE
-	jsr	(sub_00AA10).l	| 00ECE4
+	jsr	(Anim_Start).l	| 00ECE4
 	move.l	#loc_00ECF2,(a4)	| 00ECEA
 	rts	| 00ECF0
 loc_00ECF2:
-	jsr	(sub_00A492).l	| 00ECF2
+	jsr	(Object_ScrollLayer1).l	| 00ECF2
 	subq.w	#0x1,0x50(a4)	| 00ECF8
 	bne.w	loc_00ED2C	| 00ECFC
 	move.w	0x52(a4),0x50(a4)	| 00ED00
 	move.l	0x60(a4),0x3C(a4)	| 00ED06
 	movea.l	#loc_00EE4E,a0	| 00ED0C
 	move.w	#0x9000,d0	| 00ED12
-	jsr	(sub_00B342).l	| 00ED16
+	jsr	(Object_CreateAtSelf).l	| 00ED16
 	move.w	#0x189F,d0	| 00ED1C
-	jsr	(sub_00BECA).l	| 00ED20
+	jsr	(Sound_Queue).l	| 00ED20
 	move.l	#loc_00ED58,(a4)	| 00ED26
 loc_00ED2C:
 	move.w	0x10(a4),d0	| 00ED2C
 	addi.w	#0x10,d0	| 00ED30
 	bmi.w	loc_00ED46	| 00ED34
-	jsr	(sub_00A5CA).l	| 00ED38
-	jsr	(sub_00A4EA).l	| 00ED3E
+	jsr	(Collision_WithPlayers).l	| 00ED38
+	jsr	(Collision_WithShots).l	| 00ED3E
 	rts	| 00ED44
 loc_00ED46:
 	move.w	#0x149F,d0	| 00ED46
-	jsr	(sub_00BECA).l	| 00ED4A
-	jsr	(loc_00B3EE).l	| 00ED50
+	jsr	(Sound_Queue).l	| 00ED4A
+	jsr	(Object_Delete).l	| 00ED50
 	rts	| 00ED56
 loc_00ED58:
-	jsr	(sub_00A492).l	| 00ED58
+	jsr	(Object_ScrollLayer1).l	| 00ED58
 	move.w	0x10(a4),d0	| 00ED5E
 	addi.w	#0x10,d0	| 00ED62
 	bmi.b	loc_00ED46	| 00ED66
-	jsr	(sub_00A95A).l	| 00ED68
+	jsr	(Object_MoveY).l	| 00ED68
 	move.l	0x3C(a4),d0	| 00ED6E
 	add.l	d0,0x48(a4)	| 00ED72
 	move.w	0x48(a4),d0	| 00ED76
@@ -14054,16 +14249,16 @@ loc_00ED58:
 	cmp.w	0x40(a4),d0	| 00ED7E
 	bcs.w	loc_00ED96	| 00ED82
 	move.w	#0x149F,d0	| 00ED86
-	jsr	(sub_00BECA).l	| 00ED8A
+	jsr	(Sound_Queue).l	| 00ED8A
 	move.l	#loc_00EDB0,(a4)	| 00ED90
 loc_00ED96:
 	movea.l	#0x39406,a0	| 00ED96
-	jsr	(sub_00AAA8).l	| 00ED9C
-	jsr	(sub_00A5CA).l	| 00EDA2
-	jsr	(sub_00A4EA).l	| 00EDA8
+	jsr	(Anim_DrawAndStep).l	| 00ED9C
+	jsr	(Collision_WithPlayers).l	| 00EDA2
+	jsr	(Collision_WithShots).l	| 00EDA8
 	rts	| 00EDAE
 loc_00EDB0:
-	jsr	(sub_00A492).l	| 00EDB0
+	jsr	(Object_ScrollLayer1).l	| 00EDB0
 	move.w	0x10(a4),d0	| 00EDB6
 	addi.w	#0x10,d0	| 00EDBA
 	bmi.b	loc_00ED46	| 00EDBE
@@ -14075,16 +14270,16 @@ loc_00EDB0:
 	move.l	#loc_00EDFE,(a4)	| 00EDDE
 loc_00EDE4:
 	movea.l	#0x39406,a0	| 00EDE4
-	jsr	(sub_00AAA8).l	| 00EDEA
-	jsr	(sub_00A5CA).l	| 00EDF0
-	jsr	(sub_00A4EA).l	| 00EDF6
+	jsr	(Anim_DrawAndStep).l	| 00EDEA
+	jsr	(Collision_WithPlayers).l	| 00EDF0
+	jsr	(Collision_WithShots).l	| 00EDF6
 	rts	| 00EDFC
 loc_00EDFE:
-	jsr	(sub_00A492).l	| 00EDFE
+	jsr	(Object_ScrollLayer1).l	| 00EDFE
 	move.w	0x10(a4),d0	| 00EE04
 	addi.w	#0x10,d0	| 00EE08
 	bmi.w	loc_00ED46	| 00EE0C
-	jsr	(sub_00A95A).l	| 00EE10
+	jsr	(Object_MoveY).l	| 00EE10
 	subi.l	#0xC00,0x3C(a4)	| 00EE16
 	cmpi.w	#0x100,0x14(a4)	| 00EE1E
 	bcc.w	loc_00EE34	| 00EE24
@@ -14092,9 +14287,9 @@ loc_00EDFE:
 	move.l	#loc_00ECF2,(a4)	| 00EE2E
 loc_00EE34:
 	movea.l	#0x39406,a0	| 00EE34
-	jsr	(sub_00AAA8).l	| 00EE3A
-	jsr	(sub_00A5CA).l	| 00EE40
-	jsr	(sub_00A4EA).l	| 00EE46
+	jsr	(Anim_DrawAndStep).l	| 00EE3A
+	jsr	(Collision_WithPlayers).l	| 00EE40
+	jsr	(Collision_WithShots).l	| 00EE46
 	rts	| 00EE4C
 loc_00EE4E:
 	move.w	#0x120,0x14(a4)	| 00EE4E
@@ -14103,15 +14298,15 @@ loc_00EE4E:
 	move.w	#0xD200,0x1A(a4)	| 00EE60
 	move.w	#0x3E00,0x34(a4)	| 00EE66
 	movea.l	#0x39402,a0	| 00EE6C
-	jsr	(sub_00AA10).l	| 00EE72
+	jsr	(Anim_Start).l	| 00EE72
 	move.w	#0x18DD,d0	| 00EE78
-	jsr	(sub_00BECA).l	| 00EE7C
+	jsr	(Sound_Queue).l	| 00EE7C
 	move.l	#0xEE88,(a4)	| 00EE82
-	jsr	(sub_00A492).l	| 00EE88
+	jsr	(Object_ScrollLayer1).l	| 00EE88
 	movea.l	#0x39416,a0	| 00EE8E
-	jsr	(sub_00AAA8).l	| 00EE94
+	jsr	(Anim_DrawAndStep).l	| 00EE94
 	bcc.w	loc_00EEA4	| 00EE9A
-	jmp	(loc_00B3EE).l	| 00EE9E
+	jmp	(Object_Delete).l	| 00EE9E
 loc_00EEA4:
 	rts	| 00EEA4
 	dc.b	0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08
@@ -14129,7 +14324,7 @@ loc_00EF06:
 	move.w	#0xFFFF,0x20(a4)	| 00EF24
 	move.w	#0xFFFF,0x22(a4)	| 00EF2A
 	move.l	#0x3956A,0x1C(a4)	| 00EF30
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00EF38
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00EF38
 	movea.l	#0xEEA6,a0	| 00EF3C
 	clr.l	d1	| 00EF42
 	move.b	(a0,d0.w),d1	| 00EF44
@@ -14148,32 +14343,32 @@ loc_00EF06:
 	move.l	#loc_00EF90,(a4)	| 00EF88
 	rts	| 00EF8E
 loc_00EF90:
-	jsr	(sub_00A492).l	| 00EF90
+	jsr	(Object_ScrollLayer1).l	| 00EF90
 	subq.w	#0x1,0x50(a4)	| 00EF96
 	bne.w	loc_00EFBA	| 00EF9A
 	move.w	0x52(a4),0x50(a4)	| 00EF9E
 	move.l	0x60(a4),0x3C(a4)	| 00EFA4
 	move.w	#0x189D,d0	| 00EFAA
-	jsr	(sub_00BECA).l	| 00EFAE
+	jsr	(Sound_Queue).l	| 00EFAE
 	move.l	#loc_00EFE6,(a4)	| 00EFB4
 loc_00EFBA:
 	move.w	0x10(a4),d0	| 00EFBA
 	addi.w	#0x10,d0	| 00EFBE
 	bmi.w	loc_00EFD4	| 00EFC2
-	jsr	(sub_00A5CA).l	| 00EFC6
-	jsr	(sub_00A4EA).l	| 00EFCC
+	jsr	(Collision_WithPlayers).l	| 00EFC6
+	jsr	(Collision_WithShots).l	| 00EFCC
 	rts	| 00EFD2
 loc_00EFD4:
 	move.w	#0x149D,d0	| 00EFD4
-	jsr	(sub_00BECA).l	| 00EFD8
-	jsr	(loc_00B3EE).l	| 00EFDE
+	jsr	(Sound_Queue).l	| 00EFD8
+	jsr	(Object_Delete).l	| 00EFDE
 	rts	| 00EFE4
 loc_00EFE6:
-	jsr	(sub_00A492).l	| 00EFE6
+	jsr	(Object_ScrollLayer1).l	| 00EFE6
 	move.w	0x10(a4),d0	| 00EFEC
 	addi.w	#0x10,d0	| 00EFF0
 	bmi.b	loc_00EFD4	| 00EFF4
-	jsr	(sub_00A95A).l	| 00EFF6
+	jsr	(Object_MoveY).l	| 00EFF6
 	move.l	0x3C(a4),d0	| 00EFFC
 	neg.l	d0	| 00F000
 	add.l	d0,0x48(a4)	| 00F002
@@ -14181,15 +14376,15 @@ loc_00EFE6:
 	cmp.w	0x40(a4),d0	| 00F00A
 	bcs.w	loc_00F022	| 00F00E
 	move.w	#0x149D,d0	| 00F012
-	jsr	(sub_00BECA).l	| 00F016
+	jsr	(Sound_Queue).l	| 00F016
 	move.l	#loc_00F036,(a4)	| 00F01C
 loc_00F022:
-	jsr	(sub_00B43E).l	| 00F022
-	jsr	(sub_00A5CA).l	| 00F028
-	jsr	(sub_00A4EA).l	| 00F02E
+	jsr	(Sprite_Queue).l	| 00F022
+	jsr	(Collision_WithPlayers).l	| 00F028
+	jsr	(Collision_WithShots).l	| 00F02E
 	rts	| 00F034
 loc_00F036:
-	jsr	(sub_00A492).l	| 00F036
+	jsr	(Object_ScrollLayer1).l	| 00F036
 	move.w	0x10(a4),d0	| 00F03C
 	addi.w	#0x10,d0	| 00F040
 	bmi.b	loc_00EFD4	| 00F044
@@ -14197,7 +14392,7 @@ loc_00F036:
 	bne.w	loc_00F07E	| 00F04A
 	move.w	0x56(a4),0x54(a4)	| 00F04E
 	move.l	#0x0,0x48(a4)	| 00F054
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00F05C
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00F05C
 	movea.l	#0xEEB6,a0	| 00F060
 	move.b	(a0,d0.w),d0	| 00F066
 	movea.l	#0x4B000,a0	| 00F06A
@@ -14205,24 +14400,24 @@ loc_00F036:
 	move.l	(a0),0x3C(a4)	| 00F074
 	move.l	#loc_00F092,(a4)	| 00F078
 loc_00F07E:
-	jsr	(sub_00B43E).l	| 00F07E
-	jsr	(sub_00A5CA).l	| 00F084
-	jsr	(sub_00A4EA).l	| 00F08A
+	jsr	(Sprite_Queue).l	| 00F07E
+	jsr	(Collision_WithPlayers).l	| 00F084
+	jsr	(Collision_WithShots).l	| 00F08A
 	rts	| 00F090
 loc_00F092:
-	jsr	(sub_00A492).l	| 00F092
+	jsr	(Object_ScrollLayer1).l	| 00F092
 	move.w	0x10(a4),d0	| 00F098
 	addi.w	#0x10,d0	| 00F09C
 	bmi.w	loc_00EFD4	| 00F0A0
-	jsr	(sub_00A95A).l	| 00F0A4
+	jsr	(Object_MoveY).l	| 00F0A4
 	cmpi.w	#0x1DC,0x14(a4)	| 00F0AA
 	bcs.w	loc_00F0C2	| 00F0B0
 	move.l	#0x1DC0000,0x14(a4)	| 00F0B4
 	move.l	#loc_00EF90,(a4)	| 00F0BC
 loc_00F0C2:
-	jsr	(sub_00B43E).l	| 00F0C2
-	jsr	(sub_00A5CA).l	| 00F0C8
-	jsr	(sub_00A4EA).l	| 00F0CE
+	jsr	(Sprite_Queue).l	| 00F0C2
+	jsr	(Collision_WithPlayers).l	| 00F0C8
+	jsr	(Collision_WithShots).l	| 00F0CE
 	rts	| 00F0D4
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0xB4,0x00,0xB4
@@ -14245,8 +14440,9 @@ loc_00F0C2:
 	dc.b	0x04,0x04,0x04,0x04,0x04,0x04,0x04,0x04,0x04,0x06,0x06,0x06,0x06,0x06,0x06,0x06
 	dc.b	0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x96,0x00,0x96
 	dc.b	0x00,0xD2,0x00,0xD2,0x00,0xD2,0x00,0xD2,0x01,0x0E,0x01,0x0E,0x01,0x0E,0x01,0x0E
-loc_00F226:
-	move.w	#0x1C20,(ram_108016-A5_BASE,a5)	| 00F226
+| Stage4Boss_Start [C] object: boss of stage 4, 7200 frames at most
+Stage4Boss_Start:
+	move.w	#0x1C20,(Boss_Timer-A5_BASE,a5)	| 00F226
 	move.w	#0xC000,0xA(a4)	| 00F22C
 	move.w	#0x0,0x18(a4)	| 00F232
 	move.w	#0xBA00,0x1A(a4)	| 00F238
@@ -14255,7 +14451,7 @@ loc_00F226:
 	move.w	#0x180,0x14(a4)	| 00F24A
 	move.b	#0x0,0x26(a4)	| 00F250
 	move.b	#0x0,0x27(a4)	| 00F256
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00F25C
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00F25C
 	lsl.w	#0x1,d0	| 00F260
 	movea.l	#0xF0E6,a0	| 00F262
 	move.w	(a0,d0.w),0x50(a4)	| 00F268
@@ -14272,31 +14468,31 @@ loc_00F226:
 	move.w	#0x0,0x60(a4)	| 00F2AA
 	move.l	#0x39A5A,0xC(a4)	| 00F2B0
 	move.w	#0x18D5,d0	| 00F2B8
-	jsr	(sub_00BECA).l	| 00F2BC
+	jsr	(Sound_Queue).l	| 00F2BC
 	move.l	#loc_00F2CA,(a4)	| 00F2C2
 	rts	| 00F2C8
 loc_00F2CA:
-	jsr	(sub_00B43E).l	| 00F2CA
+	jsr	(Sprite_Queue).l	| 00F2CA
 	addi.w	#0x404,0x18(a4)	| 00F2D0
 	bcc.w	loc_00F410	| 00F2D6
 	move.w	#0xFFFF,0x18(a4)	| 00F2DA
 	movea.l	#loc_00FC24,a0	| 00F2E0
 	move.w	#0x9000,d0	| 00F2E6
-	jsr	(sub_00B342).l	| 00F2EA
+	jsr	(Object_CreateAtSelf).l	| 00F2EA
 	move.l	#0x397BC,0xC(a1)	| 00F2F0
 	move.w	#0xFFF8,0x40(a1)	| 00F2F8
 	move.b	#0x1,0x26(a1)	| 00F2FE
 	move.l	#0x3960A,0x1C(a1)	| 00F304
 	movea.l	#loc_00FC24,a0	| 00F30C
 	move.w	#0x9000,d0	| 00F312
-	jsr	(sub_00B342).l	| 00F316
+	jsr	(Object_CreateAtSelf).l	| 00F316
 	move.l	#0x397C6,0xC(a1)	| 00F31C
 	move.w	#0x8,0x40(a1)	| 00F324
 	move.b	#0x0,0x26(a1)	| 00F32A
 	move.l	#0x39612,0x1C(a1)	| 00F330
 	movea.l	#loc_00F88A,a0	| 00F338
 	move.w	#0x9000,d0	| 00F33E
-	jsr	(sub_00B342).l	| 00F342
+	jsr	(Object_CreateAtSelf).l	| 00F342
 	move.l	#0x3976A,0xC(a1)	| 00F348
 	move.b	#0x0,0x26(a1)	| 00F350
 	move.l	a1,0x40(a4)	| 00F356
@@ -14305,7 +14501,7 @@ loc_00F2CA:
 	move.l	#0x10000,0x3C(a1)	| 00F36A
 	movea.l	#loc_00F88A,a0	| 00F372
 	move.w	#0x9000,d0	| 00F378
-	jsr	(sub_00B342).l	| 00F37C
+	jsr	(Object_CreateAtSelf).l	| 00F37C
 	move.b	#0x1,0x26(a1)	| 00F382
 	move.l	a1,0x44(a4)	| 00F388
 	move.l	#0x39782,0xC(a1)	| 00F38C
@@ -14318,14 +14514,14 @@ loc_00F2CA:
 loc_00F3B6:
 	movea.l	#loc_00FCE0,a0	| 00F3B6
 	move.w	#0x9800,d0	| 00F3BC
-	jsr	(sub_00B342).l	| 00F3C0
+	jsr	(Object_CreateAtSelf).l	| 00F3C0
 	move.l	0x40(a4),0x44(a1)	| 00F3C6
 	move.w	d5,0x40(a1)	| 00F3CC
 	move.w	d7,0x60(a1)	| 00F3D0
 	addq.w	#0x1,d7	| 00F3D4
 	movea.l	#loc_00FCE0,a0	| 00F3D6
 	move.w	#0x9800,d0	| 00F3DC
-	jsr	(sub_00B342).l	| 00F3E0
+	jsr	(Object_CreateAtSelf).l	| 00F3E0
 	move.l	0x44(a4),0x44(a1)	| 00F3E6
 	move.w	d5,0x40(a1)	| 00F3EC
 	neg.w	0x40(a1)	| 00F3F0
@@ -14338,16 +14534,16 @@ loc_00F3B6:
 loc_00F410:
 	rts	| 00F410
 loc_00F412:
-	jsr	(sub_00A3A0).l	| 00F412
-	jsr	(sub_00AB82).l	| 00F418
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00F41E
+	jsr	(Direction32_ToPlayer).l	| 00F412
+	jsr	(Object_TurnToward).l	| 00F418
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00F41E
 	movea.l	#0xF0D6,a0	| 00F422
 	move.b	(a0,d0.w),d0	| 00F428
 	andi.w	#0xFF,d0	| 00F42C
 	movea.l	#0x4B000,a0	| 00F430
 	movea.l	(a0,d0.w),a0	| 00F436
-	jsr	(sub_00B090).l	| 00F43A
-	jsr	(sub_00A950).l	| 00F440
+	jsr	(Object_SetVelocity).l	| 00F43A
+	jsr	(Object_MoveX).l	| 00F440
 	cmpi.w	#0x40,0x10(a4)	| 00F446
 	bcc.w	loc_00F456	| 00F44C
 	move.w	#0x40,0x10(a4)	| 00F450
@@ -14356,7 +14552,7 @@ loc_00F456:
 	bcs.w	loc_00F466	| 00F45C
 	move.w	#0x100,0x10(a4)	| 00F460
 loc_00F466:
-	jsr	(sub_00A95A).l	| 00F466
+	jsr	(Object_MoveY).l	| 00F466
 	cmpi.w	#0x150,0x14(a4)	| 00F46C
 	bcc.w	loc_00F47C	| 00F472
 	move.w	#0x150,0x14(a4)	| 00F476
@@ -14365,7 +14561,7 @@ loc_00F47C:
 	bcs.w	loc_00F48C	| 00F482
 	move.w	#0x1B0,0x14(a4)	| 00F486
 loc_00F48C:
-	jsr	(sub_00B43E).l	| 00F48C
+	jsr	(Sprite_Queue).l	| 00F48C
 	bclr.b	#0x5,0x26(a4)	| 00F492
 	subq.w	#0x1,0x50(a4)	| 00F498
 	bne.w	loc_00F4CE	| 00F49C
@@ -14375,10 +14571,10 @@ loc_00F48C:
 	bset.b	#0x2,0x26(a4)	| 00F4B2
 	bset.b	#0x5,0x26(a4)	| 00F4B8
 	move.w	#0x18A0,d0	| 00F4BE
-	jsr	(sub_00BECA).l	| 00F4C2
+	jsr	(Sound_Queue).l	| 00F4C2
 	move.l	#loc_00F4D6,(a4)	| 00F4C8
 loc_00F4CE:
-	jsr	(sub_00F5EA,pc)	| 00F4CE
+	jsr	(Stage4Boss_CheckTimeout,pc)	| 00F4CE
 	nop	| 00F4D2
 	rts	| 00F4D4
 loc_00F4D6:
@@ -14386,13 +14582,13 @@ loc_00F4D6:
 	andi.b	#0x3,(a7)+	| 00F4DA
 	bne.w	loc_00F4F2	| 00F4DE
 	move.w	#0x14A0,d0	| 00F4E2
-	jsr	(sub_00BECA).l	| 00F4E6
+	jsr	(Sound_Queue).l	| 00F4E6
 	move.l	#loc_00F506,(a4)	| 00F4EC
 loc_00F4F2:
-	jsr	(sub_00B43E).l	| 00F4F2
+	jsr	(Sprite_Queue).l	| 00F4F2
 	jsr	(sub_00F63C,pc)	| 00F4F8
 	nop	| 00F4FC
-	jsr	(sub_00F5EA,pc)	| 00F4FE
+	jsr	(Stage4Boss_CheckTimeout,pc)	| 00F4FE
 	nop	| 00F502
 	rts	| 00F504
 loc_00F506:
@@ -14418,10 +14614,10 @@ loc_00F538:
 	move.w	0x5C(a4),0x5E(a4)	| 00F552
 	move.l	#loc_00F572,(a4)	| 00F558
 loc_00F55E:
-	jsr	(sub_00B43E).l	| 00F55E
+	jsr	(Sprite_Queue).l	| 00F55E
 	jsr	(sub_00F63C,pc)	| 00F564
 	nop	| 00F568
-	jsr	(sub_00F5EA,pc)	| 00F56A
+	jsr	(Stage4Boss_CheckTimeout,pc)	| 00F56A
 	nop	| 00F56E
 	rts	| 00F570
 loc_00F572:
@@ -14433,13 +14629,13 @@ loc_00F572:
 	bclr.b	#0x2,0x26(a4)	| 00F58C
 	bclr.b	#0x6,0x26(a4)	| 00F592
 	move.w	#0x18A0,d0	| 00F598
-	jsr	(sub_00BECA).l	| 00F59C
+	jsr	(Sound_Queue).l	| 00F59C
 	move.l	#loc_00F5BC,(a4)	| 00F5A2
 loc_00F5A8:
-	jsr	(sub_00B43E).l	| 00F5A8
+	jsr	(Sprite_Queue).l	| 00F5A8
 	jsr	(sub_00F63C,pc)	| 00F5AE
 	nop	| 00F5B2
-	jsr	(sub_00F5EA,pc)	| 00F5B4
+	jsr	(Stage4Boss_CheckTimeout,pc)	| 00F5B4
 	nop	| 00F5B8
 	rts	| 00F5BA
 loc_00F5BC:
@@ -14447,26 +14643,27 @@ loc_00F5BC:
 	andi.b	#0x3,(a7)+	| 00F5C0
 	bne.b	loc_00F5A8	| 00F5C4
 	move.w	#0x14A0,d0	| 00F5C6
-	jsr	(sub_00BECA).l	| 00F5CA
+	jsr	(Sound_Queue).l	| 00F5CA
 	move.l	#loc_00F412,(a4)	| 00F5D0
-	jsr	(sub_00B43E).l	| 00F5D6
+	jsr	(Sprite_Queue).l	| 00F5D6
 	jsr	(sub_00F63C,pc)	| 00F5DC
 	nop	| 00F5E0
-	jsr	(sub_00F5EA,pc)	| 00F5E2
+	jsr	(Stage4Boss_CheckTimeout,pc)	| 00F5E2
 	nop	| 00F5E6
 	rts	| 00F5E8
-sub_00F5EA:
-	subq.w	#0x1,(ram_108016-A5_BASE,a5)	| 00F5EA
+| Stage4Boss_CheckTimeout [I] ends the stage after 7200 frames or when the parts are destroyed
+Stage4Boss_CheckTimeout:
+	subq.w	#0x1,(Boss_Timer-A5_BASE,a5)	| 00F5EA
 	beq.w	loc_00F602	| 00F5EE
 	move.b	0x26(a4),d0	| 00F5F2
 	andi.b	#0x18,d0	| 00F5F6
 	cmpi.b	#0x18,d0	| 00F5FA
 	bne.w	loc_00F632	| 00F5FE
 loc_00F602:
-	bset.b	#0x4,(ram_108028-A5_BASE,a5)	| 00F602
-	movea.l	#loc_00AEA4,a0	| 00F608
+	bset.b	#0x4,(Play_Flags-A5_BASE,a5)	| 00F602
+	movea.l	#Explosion_Boss,a0	| 00F608
 	move.w	#0xF000,d0	| 00F60E
-	jsr	(sub_00B342).l	| 00F612
+	jsr	(Object_CreateAtSelf).l	| 00F612
 	move.l	#0x3961A,0x1C(a1)	| 00F618
 	move.w	#0x20,0x40(a1)	| 00F620
 	move.w	#0x0,0x42(a1)	| 00F626
@@ -14474,24 +14671,24 @@ loc_00F602:
 loc_00F632:
 	rts	| 00F632
 loc_00F634:
-	jsr	(sub_00B43E).l	| 00F634
+	jsr	(Sprite_Queue).l	| 00F634
 	rts	| 00F63A
 sub_00F63C:
 	move.w	#0xFFFF,0x20(a4)	| 00F63C
 	move.w	#0xFFFF,0x22(a4)	| 00F642
 	move.l	#0x395E2,0x1C(a4)	| 00F648
-	jsr	(sub_00A5CA).l	| 00F650
-	jsr	(sub_00A4EA).l	| 00F656
+	jsr	(Collision_WithPlayers).l	| 00F650
+	jsr	(Collision_WithShots).l	| 00F656
 	move.w	#0xFFFF,0x20(a4)	| 00F65C
 	move.w	#0xFFFF,0x22(a4)	| 00F662
 	move.l	#0x395EA,0x1C(a4)	| 00F668
-	jsr	(sub_00A5CA).l	| 00F670
-	jsr	(sub_00A4EA).l	| 00F676
+	jsr	(Collision_WithPlayers).l	| 00F670
+	jsr	(Collision_WithShots).l	| 00F676
 	move.w	#0xFFFF,0x20(a4)	| 00F67C
 	move.w	#0xFFFF,0x22(a4)	| 00F682
 	move.l	#0x395F2,0x1C(a4)	| 00F688
-	jsr	(sub_00A5CA).l	| 00F690
-	jsr	(sub_00A4EA).l	| 00F696
+	jsr	(Collision_WithPlayers).l	| 00F690
+	jsr	(Collision_WithShots).l	| 00F696
 	rts	| 00F69C
 loc_00F69E:
 	movea.l	0x28(a4),a0	| 00F69E
@@ -14508,11 +14705,11 @@ loc_00F69E:
 	andi.w	#0x1F,d4	| 00F6C0
 	move.w	#0x4,d6	| 00F6C4
 loc_00F6C8:
-	movea.l	#loc_00B0C0,a0	| 00F6C8
+	movea.l	#EnemyShot,a0	| 00F6C8
 	move.w	#0xF000,d0	| 00F6CE
-	jsr	(sub_00B342).l	| 00F6D2
+	jsr	(Object_CreateAtSelf).l	| 00F6D2
 	bcs.w	loc_00F70A	| 00F6D8
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00F6DC
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00F6DC
 	movea.l	#0xF176,a0	| 00F6E0
 	move.b	(a0,d0.w),d0	| 00F6E6
 	andi.l	#0xFF,d0	| 00F6EA
@@ -14535,7 +14732,7 @@ loc_00F70C:
 	move.b	0x26(a4),d5	| 00F722
 	cmp.b	d5,d6	| 00F726
 	bne.w	loc_00F780	| 00F728
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00F72C
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00F72C
 	movea.l	#0xF186,a0	| 00F730
 	move.b	(a0,d0.w),d6	| 00F736
 	andi.w	#0xFF,d6	| 00F73A
@@ -14543,13 +14740,13 @@ loc_00F70C:
 loc_00F740:
 	movea.l	#loc_00F782,a0	| 00F740
 	move.w	#0xF000,d0	| 00F746
-	jsr	(sub_00B342).l	| 00F74A
+	jsr	(Object_CreateAtSelf).l	| 00F74A
 	bcs.w	loc_00F780	| 00F750
 	move.w	d4,0x40(a1)	| 00F754
 	move.w	d7,0x50(a1)	| 00F758
 	movea.l	#loc_00F820,a0	| 00F75C
 	move.w	#0xF001,d0	| 00F762
-	jsr	(sub_00B342).l	| 00F766
+	jsr	(Object_CreateAtSelf).l	| 00F766
 	bcs.w	loc_00F780	| 00F76C
 	move.w	d4,0x40(a1)	| 00F770
 	move.w	d7,0x50(a1)	| 00F774
@@ -14566,7 +14763,7 @@ loc_00F782:
 	movea.l	#0x4BA40,a0	| 00F79A
 	move.l	(a0,d0.w),0x38(a4)	| 00F7A0
 	movea.l	#0x395C2,a0	| 00F7A6
-	jsr	(sub_00AA10).l	| 00F7AC
+	jsr	(Anim_Start).l	| 00F7AC
 	move.l	#0x3962A,0x1C(a4)	| 00F7B2
 	move.l	#0x396A2,0x60(a4)	| 00F7BA
 	tst.w	0x40(a4)	| 00F7C2
@@ -14575,30 +14772,30 @@ loc_00F782:
 loc_00F7D2:
 	move.l	#0xF7D8,(a4)	| 00F7D2
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 00F7D8
-	bne.w	loc_00B3EE	| 00F7DE
+	bne.w	Object_Delete	| 00F7DE
 	tst.w	0x50(a4)	| 00F7E2
 	bne.w	loc_00F7FA	| 00F7E6
 	move.w	#0x18B7,d0	| 00F7EA
-	jsr	(sub_00BECA).l	| 00F7EE
+	jsr	(Sound_Queue).l	| 00F7EE
 	move.l	#loc_00F800,(a4)	| 00F7F4
 loc_00F7FA:
 	subq.w	#0x1,0x50(a4)	| 00F7FA
 	rts	| 00F7FE
 loc_00F800:
-	jsr	(sub_00A950).l	| 00F800
+	jsr	(Object_MoveX).l	| 00F800
 	movea.l	0x60(a4),a0	| 00F806
-	jsr	(sub_00AAA8).l	| 00F80A
+	jsr	(Anim_DrawAndStep).l	| 00F80A
 	moveq	#0x0,d6	| 00F810
 	moveq	#0x0,d7	| 00F812
-	jsr	(sub_00A6A8).l	| 00F814
-	bcs.w	loc_00B3EE	| 00F81A
+	jsr	(Collision_WithGround).l	| 00F814
+	bcs.w	Object_Delete	| 00F81A
 	rts	| 00F81E
 loc_00F820:
 	move.w	#0xC091,0xA(a4)	| 00F820
 	move.w	#0xFFFF,0x18(a4)	| 00F826
 	move.w	#0xBD00,0x1A(a4)	| 00F82C
 	movea.l	#0x395C6,a0	| 00F832
-	jsr	(sub_00AA10).l	| 00F838
+	jsr	(Anim_Start).l	| 00F838
 	move.l	#0x396CE,0x60(a4)	| 00F83E
 	tst.w	0x40(a4)	| 00F846
 	beq.w	loc_00F856	| 00F84A
@@ -14606,7 +14803,7 @@ loc_00F820:
 loc_00F856:
 	move.l	#0xF85C,(a4)	| 00F856
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 00F85C
-	bne.w	loc_00B3EE	| 00F862
+	bne.w	Object_Delete	| 00F862
 	tst.w	0x50(a4)	| 00F866
 	bne.w	loc_00F874	| 00F86A
 	move.l	#loc_00F87A,(a4)	| 00F86E
@@ -14615,8 +14812,8 @@ loc_00F874:
 	rts	| 00F878
 loc_00F87A:
 	movea.l	0x60(a4),a0	| 00F87A
-	jsr	(sub_00AAA8).l	| 00F87E
-	bcs.w	loc_00B3EE	| 00F884
+	jsr	(Anim_DrawAndStep).l	| 00F87E
+	bcs.w	Object_Delete	| 00F884
 	rts	| 00F888
 loc_00F88A:
 	move.w	#0xD000,0xA(a4)	| 00F88A
@@ -14625,7 +14822,7 @@ loc_00F88A:
 	move.w	#0xBE00,0x34(a4)	| 00F89C
 	move.w	#0xFFFF,0x20(a4)	| 00F8A2
 	move.w	#0xFFFF,0x22(a4)	| 00F8A8
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00F8AE
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00F8AE
 	lsl.w	#0x1,d0	| 00F8B2
 	movea.l	#0xF1C6,a0	| 00F8B4
 	move.w	(a0,d0.w),0x50(a4)	| 00F8BA
@@ -14659,11 +14856,11 @@ loc_00F90A:
 	movea.l	0x44(a4),a1	| 00F92C
 	move.w	(a1),d6	| 00F930
 	move.w	0x2(a1),d7	| 00F932
-	jsr	(sub_00A6A8).l	| 00F936
+	jsr	(Collision_WithGround).l	| 00F936
 	bcs.w	loc_00F95E	| 00F93C
 	move.w	0x4(a1),d6	| 00F940
 	move.w	0x6(a1),d7	| 00F944
-	jsr	(sub_00A6A8).l	| 00F948
+	jsr	(Collision_WithGround).l	| 00F948
 	bcs.w	loc_00F95E	| 00F94E
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 00F952
 	bne.w	loc_00FA00	| 00F958
@@ -14691,35 +14888,35 @@ loc_00F99A:
 	bne.w	loc_00FA00	| 00F9A6
 	rts	| 00F9AA
 sub_00F9AC:
-	jsr	(sub_00A93E).l	| 00F9AC
+	jsr	(Object_CopyParentPos).l	| 00F9AC
 	move.l	0x40(a4),d0	| 00F9B2
 	add.l	d0,0x14(a4)	| 00F9B6
-	jsr	(sub_00B43E).l	| 00F9BA
+	jsr	(Sprite_Queue).l	| 00F9BA
 	move.w	0x1A(a4),-(a7)	| 00F9C0
 	move.w	0xA(a4),-(a7)	| 00F9C4
 	move.l	0xC(a4),-(a7)	| 00F9C8
 	move.w	#0xBC00,0x1A(a4)	| 00F9CC
 	move.w	#0xC040,0xA(a4)	| 00F9D2
 	move.l	#0x3979A,0xC(a4)	| 00F9D8
-	jsr	(sub_00B43E).l	| 00F9E0
+	jsr	(Sprite_Queue).l	| 00F9E0
 	move.l	(a7)+,0xC(a4)	| 00F9E6
 	move.w	(a7)+,0xA(a4)	| 00F9EA
 	move.w	(a7)+,0x1A(a4)	| 00F9EE
-	jsr	(sub_00A5CA).l	| 00F9F2
-	jsr	(sub_00A4EA).l	| 00F9F8
+	jsr	(Collision_WithPlayers).l	| 00F9F2
+	jsr	(Collision_WithShots).l	| 00F9F8
 	rts	| 00F9FE
 loc_00FA00:
 	move.w	#0x20,0x46(a4)	| 00FA00
 	move.w	#0x20,0x42(a4)	| 00FA06
 	move.w	#0x20,0x44(a4)	| 00FA0C
 	move.w	#0x10,0x40(a4)	| 00FA12
-	move.l	#loc_00AE18,(a4)	| 00FA18
+	move.l	#Explosion_Series,(a4)	| 00FA18
 	rts	| 00FA1E
 sub_00FA20:
 	subq.w	#0x1,0x52(a4)	| 00FA20
 	bne.w	loc_00FA8A	| 00FA24
 	move.w	0x50(a4),0x52(a4)	| 00FA28
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00FA2E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00FA2E
 	movea.l	#0x3972A,a6	| 00FA32
 	btst.b	#0x0,0x26(a4)	| 00FA38
 	beq.w	loc_00FA48	| 00FA3E
@@ -14732,7 +14929,7 @@ loc_00FA48:
 loc_00FA58:
 	movea.l	#loc_00FA8C,a0	| 00FA58
 	move.w	#0xF000,d0	| 00FA5E
-	jsr	(sub_00B342).l	| 00FA62
+	jsr	(Object_CreateAtSelf).l	| 00FA62
 	bcs.w	loc_00FA8A	| 00FA68
 	move.w	d6,d0	| 00FA6C
 	lsl.w	#0x3,d0	| 00FA6E
@@ -14753,87 +14950,87 @@ loc_00FA8C:
 	move.w	#0x1,0x22(a4)	| 00FAAA
 	move.l	#0x3964A,0x1C(a4)	| 00FAB0
 	movea.l	#0x395CA,a0	| 00FAB8
-	jsr	(sub_00AA10).l	| 00FABE
-	move.w	(ram_107DFC-A5_BASE,a5),d1	| 00FAC4
+	jsr	(Anim_Start).l	| 00FABE
+	move.w	(Difficulty_Rank-A5_BASE,a5),d1	| 00FAC4
 	movea.l	#0xF1E6,a0	| 00FAC8
 	move.b	(a0,d1.w),d0	| 00FACE
 	andi.w	#0xFF,d0	| 00FAD2
 	movea.l	#0x4B000,a0	| 00FAD6
 	movea.l	(a0,d0.w),a0	| 00FADC
-	jsr	(sub_00B090).l	| 00FAE0
+	jsr	(Object_SetVelocity).l	| 00FAE0
 	lsl.w	#0x1,d1	| 00FAE6
 	movea.l	#0xF206,a0	| 00FAE8
 	move.w	(a0,d1.w),0x50(a4)	| 00FAEE
 	move.w	#0x18B5,d0	| 00FAF4
-	jsr	(sub_00BECA).l	| 00FAF8
+	jsr	(Sound_Queue).l	| 00FAF8
 	move.l	#0xFB04,(a4)	| 00FAFE
 	subq.w	#0x1,0x50(a4)	| 00FB04
 	beq.w	loc_00FC00	| 00FB08
-	jsr	(sub_00A950).l	| 00FB0C
-	jsr	(sub_00A95A).l	| 00FB12
+	jsr	(Object_MoveX).l	| 00FB0C
+	jsr	(Object_MoveY).l	| 00FB12
 	moveq	#0x8,d6	| 00FB18
 	moveq	#0x0,d7	| 00FB1A
-	jsr	(sub_00A6A8).l	| 00FB1C
+	jsr	(Collision_WithGround).l	| 00FB1C
 	bcc.w	loc_00FB52	| 00FB22
 	neg.l	0x38(a4)	| 00FB26
 	jsr	(sub_009F58).l	| 00FB2A
 	movea.l	#0x3970A,a0	| 00FB30
-	jsr	(sub_00AAD8).l	| 00FB36
-	jsr	(sub_00A5CA).l	| 00FB3C
-	jsr	(sub_00A4EA).l	| 00FB42
+	jsr	(Anim_DrawUntilEnd).l	| 00FB36
+	jsr	(Collision_WithPlayers).l	| 00FB3C
+	jsr	(Collision_WithShots).l	| 00FB42
 	tst.w	0x20(a4)	| 00FB48
 	beq.w	loc_00FC00	| 00FB4C
 	rts	| 00FB50
 loc_00FB52:
 	moveq	#-0x8,d6	| 00FB52
 	moveq	#0x0,d7	| 00FB54
-	jsr	(sub_00A6A8).l	| 00FB56
+	jsr	(Collision_WithGround).l	| 00FB56
 	bcc.w	loc_00FB8C	| 00FB5C
 	neg.l	0x38(a4)	| 00FB60
 	jsr	(sub_009F72).l	| 00FB64
 	movea.l	#0x3970A,a0	| 00FB6A
-	jsr	(sub_00AAD8).l	| 00FB70
-	jsr	(sub_00A5CA).l	| 00FB76
-	jsr	(sub_00A4EA).l	| 00FB7C
+	jsr	(Anim_DrawUntilEnd).l	| 00FB70
+	jsr	(Collision_WithPlayers).l	| 00FB76
+	jsr	(Collision_WithShots).l	| 00FB7C
 	tst.w	0x20(a4)	| 00FB82
 	beq.w	loc_00FC00	| 00FB86
 	rts	| 00FB8A
 loc_00FB8C:
 	moveq	#0x0,d6	| 00FB8C
 	moveq	#0x8,d7	| 00FB8E
-	jsr	(sub_00A6A8).l	| 00FB90
+	jsr	(Collision_WithGround).l	| 00FB90
 	bcc.w	loc_00FBC6	| 00FB96
 	neg.l	0x3C(a4)	| 00FB9A
 	jsr	(sub_009F8C).l	| 00FB9E
 	movea.l	#0x3970A,a0	| 00FBA4
-	jsr	(sub_00AAD8).l	| 00FBAA
-	jsr	(sub_00A5CA).l	| 00FBB0
-	jsr	(sub_00A4EA).l	| 00FBB6
+	jsr	(Anim_DrawUntilEnd).l	| 00FBAA
+	jsr	(Collision_WithPlayers).l	| 00FBB0
+	jsr	(Collision_WithShots).l	| 00FBB6
 	tst.w	0x20(a4)	| 00FBBC
 	beq.w	loc_00FC00	| 00FBC0
 	rts	| 00FBC4
 loc_00FBC6:
 	moveq	#0x0,d6	| 00FBC6
 	moveq	#-0x8,d7	| 00FBC8
-	jsr	(sub_00A6A8).l	| 00FBCA
+	jsr	(Collision_WithGround).l	| 00FBCA
 	bcc.w	loc_00FBDE	| 00FBD0
 	neg.l	0x3C(a4)	| 00FBD4
 	jsr	(sub_009FA6).l	| 00FBD8
 loc_00FBDE:
 	movea.l	#0x3970A,a0	| 00FBDE
-	jsr	(sub_00AAD8).l	| 00FBE4
-	jsr	(sub_00A5CA).l	| 00FBEA
-	jsr	(sub_00A4EA).l	| 00FBF0
+	jsr	(Anim_DrawUntilEnd).l	| 00FBE4
+	jsr	(Collision_WithPlayers).l	| 00FBEA
+	jsr	(Collision_WithShots).l	| 00FBF0
 	tst.w	0x20(a4)	| 00FBF6
 	beq.w	loc_00FC00	| 00FBFA
 	rts	| 00FBFE
 loc_00FC00:
 	movea.l	#0x395CE,a0	| 00FC00
-	jsr	(sub_00AA10).l	| 00FC06
+	jsr	(Anim_Start).l	| 00FC06
 	move.l	#0xFC12,(a4)	| 00FC0C
 	movea.l	#0x3971A,a0	| 00FC12
-	jsr	(sub_00AAA8).l	| 00FC18
-	bcs.w	loc_00B3EE	| 00FC1E
+	jsr	(Anim_DrawAndStep).l	| 00FC18
+	bcs.w	Object_Delete	| 00FC1E
 	rts	| 00FC22
 loc_00FC24:
 	move.w	#0xC001,0xA(a4)	| 00FC24
@@ -14843,24 +15040,24 @@ loc_00FC24:
 	move.w	#0x1E,0x20(a4)	| 00FC3C
 	move.w	#0x1E,0x22(a4)	| 00FC42
 	move.l	#0xFC4E,(a4)	| 00FC48
-	jsr	(sub_00A93E).l	| 00FC4E
+	jsr	(Object_CopyParentPos).l	| 00FC4E
 	move.w	0x40(a4),d0	| 00FC54
 	add.w	d0,0x10(a4)	| 00FC58
-	jsr	(sub_00B43E).l	| 00FC5C
+	jsr	(Sprite_Queue).l	| 00FC5C
 	movea.l	0x28(a4),a0	| 00FC62
 	btst.b	#0x5,0x26(a0)	| 00FC66
 	beq.w	loc_00FCA6	| 00FC6C
-	jsr	(sub_00A5CA).l	| 00FC70
-	jsr	(sub_00A4EA).l	| 00FC76
+	jsr	(Collision_WithPlayers).l	| 00FC70
+	jsr	(Collision_WithShots).l	| 00FC76
 	tst.w	0x20(a4)	| 00FC7C
 	bne.w	loc_00FCA6	| 00FC80
 	move.b	0x26(a4),d0	| 00FC84
 	addq.b	#0x3,d0	| 00FC88
 	movea.l	0x28(a4),a0	| 00FC8A
 	bset.b	d0,0x26(a0)	| 00FC8E
-	jsr	(loc_00AD10).l	| 00FC92
+	jsr	(Explosion_Start).l	| 00FC92
 	move.l	#0x2500,d0	| 00FC98
-	jsr	(sub_00A738).l	| 00FC9E
+	jsr	(Score_Add).l	| 00FC9E
 	rts	| 00FCA4
 loc_00FCA6:
 	movea.l	0x28(a4),a0	| 00FCA6
@@ -14868,7 +15065,7 @@ loc_00FCA6:
 	btst.l	d0,0x27(a0)	| 00FCAE
 	beq.w	loc_00FCDE	| 00FCB2
 	movea.l	#loc_00F69E,a1	| 00FCB6
-	jsr	(sub_00A71C).l	| 00FCBC
+	jsr	(Random_Next).l	| 00FCBC
 	btst.b	#0x0,d0	| 00FCC2
 	beq.w	loc_00FCD0	| 00FCC6
 	movea.l	#loc_00F70C,a1	| 00FCCA
@@ -14896,7 +15093,7 @@ loc_00FCE0:
 	move.l	#loc_00FD3A,(a4)	| 00FD28
 loc_00FD2E:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 00FD2E
-	bne.w	loc_00B3EE	| 00FD34
+	bne.w	Object_Delete	| 00FD34
 	rts	| 00FD38
 loc_00FD3A:
 	jsr	(sub_01005C,pc)	| 00FD3A
@@ -14949,7 +15146,7 @@ sub_00FD9E:
 loc_00FDCE:
 	movea.l	#loc_00FDF0,a0	| 00FDCE
 	move.w	#0xF000,d0	| 00FDD4
-	jsr	(sub_00B342).l	| 00FDD8
+	jsr	(Object_CreateAtSelf).l	| 00FDD8
 	bcs.w	loc_00FDEE	| 00FDDE
 	move.w	0x60(a4),d0	| 00FDE2
 	lsl.w	#0x1,d0	| 00FDE6
@@ -14963,21 +15160,21 @@ loc_00FDF0:
 	move.w	#0xBD00,0x34(a4)	| 00FE02
 	move.w	#0x1,0x20(a4)	| 00FE08
 	move.w	#0x1,0x22(a4)	| 00FE0E
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00FE14
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00FE14
 	movea.l	#0xF196,a0	| 00FE18
 	move.l	(a0),d0	| 00FE1E
 	andi.w	#0xF,d0	| 00FE20
 	movea.l	#0x4B000,a0	| 00FE24
 	movea.l	(a0,d0.w),a0	| 00FE2A
 	move.l	a0,0x60(a4)	| 00FE2E
-	jsr	(sub_00B090).l	| 00FE32
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 00FE38
+	jsr	(Object_SetVelocity).l	| 00FE32
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 00FE38
 	lsl.w	#0x1,d0	| 00FE3C
 	movea.l	#0xF1A6,a0	| 00FE3E
 	move.w	(a0,d0.w),0x50(a4)	| 00FE44
 	move.w	#0x30,0x52(a4)	| 00FE4A
 	movea.l	#0x395BA,a0	| 00FE50
-	jsr	(sub_00AA10).l	| 00FE56
+	jsr	(Anim_Start).l	| 00FE56
 	move.l	#0x39622,0x1C(a4)	| 00FE5C
 	move.l	#0xFE6A,(a4)	| 00FE64
 	jsr	(sub_00FEB8,pc)	| 00FE6A
@@ -14992,26 +15189,26 @@ loc_00FE8A:
 loc_00FE8C:
 	subq.w	#0x1,0x64(a4)	| 00FE8C
 	bne.w	loc_00FEA6	| 00FE90
-	jsr	(sub_00A3A0).l	| 00FE94
-	jsr	(sub_00AB82).l	| 00FE9A
+	jsr	(Direction32_ToPlayer).l	| 00FE94
+	jsr	(Object_TurnToward).l	| 00FE9A
 	move.w	0x66(a4),0x64(a4)	| 00FEA0
 loc_00FEA6:
 	movea.l	0x60(a4),a0	| 00FEA6
-	jsr	(sub_00B090).l	| 00FEAA
+	jsr	(Object_SetVelocity).l	| 00FEAA
 	jsr	(sub_00FEB8,pc)	| 00FEB0
 	nop	| 00FEB4
 	rts	| 00FEB6
 sub_00FEB8:
-	jsr	(sub_00A950).l	| 00FEB8
-	jsr	(sub_00A95A).l	| 00FEBE
+	jsr	(Object_MoveX).l	| 00FEB8
+	jsr	(Object_MoveY).l	| 00FEBE
 	moveq	#0x0,d6	| 00FEC4
 	moveq	#0x0,d7	| 00FEC6
-	jsr	(sub_00A6A8).l	| 00FEC8
+	jsr	(Collision_WithGround).l	| 00FEC8
 	bcs.w	loc_00FEFC	| 00FECE
 	movea.l	#0x39652,a0	| 00FED2
-	jsr	(sub_00AAA8).l	| 00FED8
-	jsr	(sub_00A5CA).l	| 00FEDE
-	jsr	(sub_00A4EA).l	| 00FEE4
+	jsr	(Anim_DrawAndStep).l	| 00FED8
+	jsr	(Collision_WithPlayers).l	| 00FEDE
+	jsr	(Collision_WithShots).l	| 00FEE4
 	tst.w	0x20(a4)	| 00FEEA
 	beq.w	loc_00FEFC	| 00FEEE
 	subq.w	#0x1,0x50(a4)	| 00FEF2
@@ -15019,71 +15216,71 @@ sub_00FEB8:
 	rts	| 00FEFA
 loc_00FEFC:
 	movea.l	#0x395BE,a0	| 00FEFC
-	jsr	(sub_00AA10).l	| 00FF02
+	jsr	(Anim_Start).l	| 00FF02
 	move.l	#0xFF0E,(a4)	| 00FF08
 	movea.l	#0x39672,a0	| 00FF0E
-	jsr	(sub_00AAA8).l	| 00FF14
-	bcs.w	loc_00B3EE	| 00FF1A
+	jsr	(Anim_DrawAndStep).l	| 00FF14
+	bcs.w	Object_Delete	| 00FF1A
 	rts	| 00FF1E
 sub_00FF20:
-	jsr	(sub_00A93E).l	| 00FF20
+	jsr	(Object_CopyParentPos).l	| 00FF20
 	move.w	0x40(a4),d0	| 00FF26
 	add.w	d0,0x14(a4)	| 00FF2A
 	move.l	#0x39A44,0xC(a4)	| 00FF2E
 	move.w	#0x0,0x24(a4)	| 00FF36
-	jsr	(sub_00B43E).l	| 00FF3C
+	jsr	(Sprite_Queue).l	| 00FF3C
 	btst.b	#0x0,0x26(a4)	| 00FF42
 	bne.w	loc_00FFBC	| 00FF48
 	move.w	0x50(a4),0x20(a4)	| 00FF4C
 	move.l	#0x3963A,0x1C(a4)	| 00FF52
-	jsr	(sub_00A5CA).l	| 00FF5A
-	jsr	(sub_00A4EA).l	| 00FF60
+	jsr	(Collision_WithPlayers).l	| 00FF5A
+	jsr	(Collision_WithShots).l	| 00FF60
 	move.w	0x24(a4),0x56(a4)	| 00FF66
 	move.w	0x20(a4),0x50(a4)	| 00FF6C
 	bne.w	loc_00FFA2	| 00FF72
 	move.l	#0x200,d0	| 00FF76
-	jsr	(sub_00A738).l	| 00FF7C
+	jsr	(Score_Add).l	| 00FF7C
 	bset.b	#0x0,0x26(a4)	| 00FF82
 	movea.l	#0xAD30,a0	| 00FF88
 	move.w	#0xFF00,d0	| 00FF8E
-	jsr	(sub_00B342).l	| 00FF92
+	jsr	(Object_CreateAtSelf).l	| 00FF92
 	bcs.w	loc_00FFA2	| 00FF98
 	addi.w	#0x10,0x10(a1)	| 00FF9C
 loc_00FFA2:
 	move.l	#0x39A3A,0xC(a4)	| 00FFA2
 	move.w	0x56(a4),0x24(a4)	| 00FFAA
-	jsr	(sub_00B43E).l	| 00FFB0
+	jsr	(Sprite_Queue).l	| 00FFB0
 	move.w	0x24(a4),0x56(a4)	| 00FFB6
 loc_00FFBC:
 	btst.b	#0x1,0x26(a4)	| 00FFBC
 	bne.w	loc_010036	| 00FFC2
 	move.w	0x52(a4),0x20(a4)	| 00FFC6
 	move.l	#0x39632,0x1C(a4)	| 00FFCC
-	jsr	(sub_00A5CA).l	| 00FFD4
-	jsr	(sub_00A4EA).l	| 00FFDA
+	jsr	(Collision_WithPlayers).l	| 00FFD4
+	jsr	(Collision_WithShots).l	| 00FFDA
 	move.w	0x24(a4),0x54(a4)	| 00FFE0
 	move.w	0x20(a4),0x52(a4)	| 00FFE6
 	bne.w	loc_01001C	| 00FFEC
 	move.l	#0x200,d0	| 00FFF0
-	jsr	(sub_00A738).l	| 00FFF6
+	jsr	(Score_Add).l	| 00FFF6
 	bset.b	#0x1,0x26(a4)	| 00FFFC
 	movea.l	#0xAD30,a0	| 010002
 	move.w	#0xFF00,d0	| 010008
-	jsr	(sub_00B342).l	| 01000C
+	jsr	(Object_CreateAtSelf).l	| 01000C
 	bcs.w	loc_01001C	| 010012
 	addi.w	#0xFFF0,0x10(a1)	| 010016
 loc_01001C:
 	move.l	#0x39A30,0xC(a4)	| 01001C
 	move.w	0x54(a4),0x24(a4)	| 010024
-	jsr	(sub_00B43E).l	| 01002A
+	jsr	(Sprite_Queue).l	| 01002A
 	move.w	0x24(a4),0x54(a4)	| 010030
 loc_010036:
 	move.w	#0xFFFF,0x20(a4)	| 010036
 	move.l	#0x39642,0x1C(a4)	| 01003C
-	jsr	(sub_00A5CA).l	| 010044
-	jsr	(sub_00A4EA).l	| 01004A
+	jsr	(Collision_WithPlayers).l	| 010044
+	jsr	(Collision_WithShots).l	| 01004A
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 010050
-	bne.w	loc_00AD10	| 010056
+	bne.w	Explosion_Start	| 010056
 	rts	| 01005A
 sub_01005C:
 	movea.l	0x44(a4),a0	| 01005C
@@ -15117,7 +15314,7 @@ loc_010094:
 loc_0100D4:
 	movea.l	#loc_010324,a0	| 0100D4
 	move.w	#0x9000,d0	| 0100DA
-	jsr	(sub_00B342).l	| 0100DE
+	jsr	(Object_CreateAtSelf).l	| 0100DE
 	bcs.w	loc_010148	| 0100E4
 	move.l	0x2C(a4),0x60(a4)	| 0100E8
 	move.w	#0xC000,0xA(a4)	| 0100EE
@@ -15129,10 +15326,10 @@ loc_0100D4:
 	move.w	#0x2,0x22(a4)	| 010112
 	move.l	#0x39D4A,0x1C(a4)	| 010118
 	movea.l	#0x39BC6,a0	| 010120
-	jsr	(sub_00AA10).l	| 010126
+	jsr	(Anim_Start).l	| 010126
 	move.l	#0x10132,(a4)	| 01012C
-	jsr	(sub_00A492).l	| 010132
-	jsr	(sub_00A44E).l	| 010138
+	jsr	(Object_ScrollLayer1).l	| 010132
+	jsr	(Object_CheckOffscreen).l	| 010138
 	bcs.w	loc_010148	| 01013E
 	move.l	#loc_01014A,(a4)	| 010142
 loc_010148:
@@ -15149,13 +15346,13 @@ loc_01014A:
 loc_01016A:
 	move.w	#0xFFFF,0x20(a4)	| 01016A
 	move.w	#0xFFFF,0x22(a4)	| 010170
-	jsr	(sub_00A4EA).l	| 010176
-	jsr	(sub_00A5CA).l	| 01017C
-	jsr	(sub_00A44E).l	| 010182
+	jsr	(Collision_WithShots).l	| 010176
+	jsr	(Collision_WithPlayers).l	| 01017C
+	jsr	(Object_CheckOffscreen).l	| 010182
 	bcc.w	loc_01019C	| 010188
 	movea.l	0x60(a4),a0	| 01018C
 	bset.b	#0x2,0x26(a0)	| 010190
-	jsr	(loc_00B3EE).l	| 010196
+	jsr	(Object_Delete).l	| 010196
 loc_01019C:
 	rts	| 01019C
 loc_01019E:
@@ -15170,21 +15367,21 @@ loc_01019E:
 loc_0101BE:
 	move.w	0x42(a4),0x20(a4)	| 0101BE
 	move.w	#0x1,0x22(a4)	| 0101C4
-	jsr	(sub_00A4EA).l	| 0101CA
-	jsr	(sub_00A5CA).l	| 0101D0
+	jsr	(Collision_WithShots).l	| 0101CA
+	jsr	(Collision_WithPlayers).l	| 0101D0
 	move.w	0x20(a4),0x42(a4)	| 0101D6
 	tst.w	0x42(a4)	| 0101DC
 	bne.w	loc_010276	| 0101E0
 	move.l	#0x300,d0	| 0101E4
-	jsr	(sub_00A738).l	| 0101EA
+	jsr	(Score_Add).l	| 0101EA
 	movea.l	#0x39BBE,a0	| 0101F0
-	jsr	(sub_00AA10).l	| 0101F6
+	jsr	(Anim_Start).l	| 0101F6
 	movea.l	0x60(a4),a0	| 0101FC
 	bset.b	#0x1,0x26(a0)	| 010200
 	move.w	#0x0,0x24(a4)	| 010206
 	movea.l	#loc_00AD80,a0	| 01020C
 	move.w	#0xFFFE,d0	| 010212
-	jsr	(sub_00B342).l	| 010216
+	jsr	(Object_CreateAtSelf).l	| 010216
 	bcs.w	loc_01026E	| 01021C
 	move.w	#0x1800,0x1A(a1)	| 010220
 	move.w	#0x0,0x24(a1)	| 010226
@@ -15195,45 +15392,45 @@ loc_0101BE:
 	move.w	#0xDB,d0	| 010244
 	move.w	#0xDC,d1	| 010248
 	move.w	#0xDD,d2	| 01024C
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 010250
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 010250
 	andi.w	#0x1,(a7)+	| 010254
 	beq.w	loc_010268	| 010258
 	move.w	#0xE7,d0	| 01025C
 	move.w	#0xE8,d1	| 010260
 	move.w	#0xE9,d2	| 010264
 loc_010268:
-	jsr	(sub_0363A2).l	| 010268
+	jsr	(Sound_QueueByX).l	| 010268
 loc_01026E:
 	move.l	#loc_01028C,(a4)	| 01026E
 	rts	| 010274
 loc_010276:
-	jsr	(sub_00A44E).l	| 010276
+	jsr	(Object_CheckOffscreen).l	| 010276
 	bcc.w	loc_01028A	| 01027C
 	movea.l	0x60(a4),a0	| 010280
 	bset.b	#0x2,0x26(a0)	| 010284
 loc_01028A:
 	rts	| 01028A
 loc_01028C:
-	jsr	(sub_00A492).l	| 01028C
+	jsr	(Object_ScrollLayer1).l	| 01028C
 	movea.l	#0x39C7E,a0	| 010292
-	jsr	(sub_00AAA8).l	| 010298
-	bcs.w	loc_00ACB0	| 01029E
+	jsr	(Anim_DrawAndStep).l	| 010298
+	bcs.w	Object_DeleteAndReturn	| 01029E
 	rts	| 0102A2
 sub_0102A4:
-	jsr	(sub_00A492).l	| 0102A4
+	jsr	(Object_ScrollLayer1).l	| 0102A4
 	move.w	0x50(a4),d0	| 0102AA
 	lsr.w	#0x1,d0	| 0102AE
 	andi.w	#0x1F,d0	| 0102B0
 	lsl.w	#0x3,d0	| 0102B4
 	movea.l	#0x4B140,a0	| 0102B6
 	move.l	(a0,d0.w),0x3C(a4)	| 0102BC
-	jsr	(sub_00A95A).l	| 0102C2
+	jsr	(Object_MoveY).l	| 0102C2
 	addq.w	#0x1,0x50(a4)	| 0102C8
 	movea.l	#0x39C2E,a0	| 0102CC
-	jsr	(sub_00AAA8).l	| 0102D2
+	jsr	(Anim_DrawAndStep).l	| 0102D2
 	rts	| 0102D8
 sub_0102DA:
-	jsr	(sub_00A330).l	| 0102DA
+	jsr	(Player_FindNearest).l	| 0102DA
 	move.w	0x10(a4),d0	| 0102E0
 	subi.w	#0xA4,d0	| 0102E4
 	cmp.w	0x10(a0),d0	| 0102E8
@@ -15269,7 +15466,7 @@ loc_010324:
 	move.l	#loc_01038E,(a4)	| 01036C
 loc_010372:
 	btst.b	#0x2,0x26(a4)	| 010372
-	bne.w	loc_00B3EE	| 010378
+	bne.w	Object_Delete	| 010378
 	btst.b	#0x1,0x26(a4)	| 01037C
 	beq.w	loc_01038C	| 010382
 	move.l	#loc_0104E2,(a4)	| 010386
@@ -15280,7 +15477,7 @@ loc_01038E:
 	nop	| 010392
 	addq.w	#0x1,0x50(a4)	| 010394
 	bne.w	loc_0103BA	| 010398
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01039C
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01039C
 	lsl.w	#0x1,d0	| 0103A0
 	movea.l	#0x100A4,a0	| 0103A2
 	move.w	(a0,d0.w),0x52(a4)	| 0103A8
@@ -15288,14 +15485,14 @@ loc_01038E:
 	move.l	#loc_010400,(a4)	| 0103B4
 loc_0103BA:
 	btst.b	#0x2,0x26(a4)	| 0103BA
-	bne.w	loc_00B3EE	| 0103C0
+	bne.w	Object_Delete	| 0103C0
 	btst.b	#0x1,0x26(a4)	| 0103C4
 	beq.w	loc_0103D4	| 0103CA
 	move.l	#loc_0104E2,(a4)	| 0103CE
 loc_0103D4:
 	rts	| 0103D4
 sub_0103D6:
-	jsr	(sub_00A93E).l	| 0103D6
+	jsr	(Object_CopyParentPos).l	| 0103D6
 	move.w	0x50(a4),d0	| 0103DC
 	add.w	d0,0x14(a4)	| 0103E0
 	move.w	0x40(a4),d0	| 0103E4
@@ -15303,12 +15500,12 @@ sub_0103D6:
 	lsl.w	#0x2,d0	| 0103EA
 	movea.l	#0x39C3E,a0	| 0103EC
 	move.l	(a0,d0.w),0xC(a4)	| 0103F2
-	jsr	(sub_00B43E).l	| 0103F8
+	jsr	(Sprite_Queue).l	| 0103F8
 	rts	| 0103FE
 loc_010400:
 	subq.w	#0x1,0x52(a4)	| 010400
-	jsr	(sub_00A3A0).l	| 010404
-	jsr	(sub_00AB82).l	| 01040A
+	jsr	(Direction32_ToPlayer).l	| 010404
+	jsr	(Object_TurnToward).l	| 01040A
 	bcc.w	loc_010476	| 010410
 	tst.w	0x52(a4)	| 010414
 	bne.w	loc_010476	| 010418
@@ -15320,14 +15517,14 @@ loc_010400:
 	move.w	0x2(a0,d0.w),d3	| 01042E
 	movea.l	#loc_0105CC,a0	| 010432
 	move.w	#0xA000,d0	| 010438
-	jsr	(sub_00B342).l	| 01043C
+	jsr	(Object_CreateAtSelf).l	| 01043C
 	bcs.w	loc_010476	| 010442
 	move.w	0x40(a4),0x40(a1)	| 010446
 	add.w	d2,0x10(a1)	| 01044C
 	add.w	d3,0x14(a1)	| 010450
 	movea.l	#loc_010562,a0	| 010454
 	move.w	#0xA000,d0	| 01045A
-	jsr	(sub_00B342).l	| 01045E
+	jsr	(Object_CreateAtSelf).l	| 01045E
 	bcs.w	loc_010470	| 010464
 	move.w	d2,0x42(a1)	| 010468
 	move.w	d3,0x44(a1)	| 01046C
@@ -15340,7 +15537,7 @@ loc_010476:
 	move.l	#loc_0104A6,(a4)	| 010484
 loc_01048A:
 	btst.b	#0x2,0x26(a4)	| 01048A
-	bne.w	loc_00B3EE	| 010490
+	bne.w	Object_Delete	| 010490
 	btst.b	#0x1,0x26(a4)	| 010494
 	beq.w	loc_0104A4	| 01049A
 	move.l	#loc_0104E2,(a4)	| 01049E
@@ -15354,7 +15551,7 @@ loc_0104A6:
 	move.l	#0x1035C,(a4)	| 0104B8
 loc_0104BE:
 	btst.b	#0x2,0x26(a4)	| 0104BE
-	bne.w	loc_00B3EE	| 0104C4
+	bne.w	Object_Delete	| 0104C4
 	btst.b	#0x1,0x26(a4)	| 0104C8
 	beq.w	loc_0104D8	| 0104CE
 	move.l	#loc_0104E2,(a4)	| 0104D2
@@ -15364,24 +15561,24 @@ loc_0104D8:
 loc_0104E2:
 	move.l	#0x104DA,0x1C(a4)	| 0104E2
 	movea.l	#0x39BC2,a0	| 0104EA
-	jsr	(sub_00AA10).l	| 0104F0
+	jsr	(Anim_Start).l	| 0104F0
 	move.l	#0x38000,0x3C(a4)	| 0104F6
 	move.l	#0x10504,(a4)	| 0104FE
-	jsr	(sub_00A95A).l	| 010504
+	jsr	(Object_MoveY).l	| 010504
 	movea.l	#0x39D0A,a0	| 01050A
-	jsr	(sub_00AAA8).l	| 010510
+	jsr	(Anim_DrawAndStep).l	| 010510
 	subi.l	#0x1800,0x3C(a4)	| 010516
-	jsr	(sub_00A44E).l	| 01051E
-	bcs.w	loc_00B3EE	| 010524
+	jsr	(Object_CheckOffscreen).l	| 01051E
+	bcs.w	Object_Delete	| 010524
 	cmpi.w	#0x130,0x14(a4)	| 010528
 	bcc.w	loc_010560	| 01052E
 	tst.w	0x50(a4)	| 010532
 	bne.w	loc_010560	| 010536
 	move.w	#0x188C,d0	| 01053A
-	jsr	(sub_00BECA).l	| 01053E
+	jsr	(Sound_Queue).l	| 01053E
 	movea.l	#loc_01A50A,a0	| 010544
 	move.w	#0xF000,d0	| 01054A
-	jsr	(sub_00B342).l	| 01054E
+	jsr	(Object_CreateAtSelf).l	| 01054E
 	move.w	#0x5D00,0x1A(a4)	| 010554
 	move.w	#0xFFFF,0x50(a4)	| 01055A
 loc_010560:
@@ -15394,18 +15591,18 @@ loc_010562:
 	move.w	#0x0,0x24(a4)	| 01057C
 	move.w	#0x0,0x36(a4)	| 010582
 	movea.l	#0x39BBA,a0	| 010588
-	jsr	(sub_00AA10).l	| 01058E
+	jsr	(Anim_Start).l	| 01058E
 	move.l	#0x1059A,(a4)	| 010594
-	jsr	(sub_00A93E).l	| 01059A
+	jsr	(Object_CopyParentPos).l	| 01059A
 	btst.b	#0x1,0x26(a0)	| 0105A0
-	bne.w	loc_00B3EE	| 0105A6
+	bne.w	Object_Delete	| 0105A6
 	move.w	0x42(a4),d0	| 0105AA
 	add.w	d0,0x10(a4)	| 0105AE
 	move.w	0x44(a4),d0	| 0105B2
 	add.w	d0,0x14(a4)	| 0105B6
 	movea.l	#0x39C5E,a0	| 0105BA
-	jsr	(sub_00AAA8).l	| 0105C0
-	bcs.w	loc_00B3EE	| 0105C6
+	jsr	(Anim_DrawAndStep).l	| 0105C0
+	bcs.w	Object_Delete	| 0105C6
 	rts	| 0105CA
 loc_0105CC:
 	move.w	#0xC001,0xA(a4)	| 0105CC
@@ -15418,9 +15615,9 @@ loc_0105CC:
 	move.w	#0x1,0x22(a4)	| 0105F8
 	move.l	#0x39D52,0x1C(a4)	| 0105FE
 	movea.l	#0x39BCA,a0	| 010606
-	jsr	(sub_00AA10).l	| 01060C
+	jsr	(Anim_Start).l	| 01060C
 	movea.l	#0x100C4,a0	| 010612
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 010618
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 010618
 	move.b	(a0,d0.w),d0	| 01061C
 	andi.w	#0xFF,d0	| 010620
 	movea.l	#0x4B000,a0	| 010624
@@ -15428,17 +15625,17 @@ loc_0105CC:
 	move.w	0x40(a4),d0	| 01062E
 	andi.w	#0x1C,d0	| 010632
 	move.w	d0,0x40(a4)	| 010636
-	jsr	(sub_00B090).l	| 01063A
+	jsr	(Object_SetVelocity).l	| 01063A
 	movea.l	#0x39BCE,a0	| 010640
 	move.w	0x40(a4),d0	| 010646
 	move.l	(a0,d0.w),0x50(a4)	| 01064A
 	move.l	#0x0,0x40(a4)	| 010650
 	move.l	#0x0,0x44(a4)	| 010658
 	move.w	#0x18AB,d0	| 010660
-	jsr	(sub_00BECA).l	| 010664
+	jsr	(Sound_Queue).l	| 010664
 	move.l	#0x10670,(a4)	| 01066A
-	jsr	(sub_00A950).l	| 010670
-	jsr	(sub_00A95A).l	| 010676
+	jsr	(Object_MoveX).l	| 010670
+	jsr	(Object_MoveY).l	| 010676
 	move.l	0x38(a4),d0	| 01067C
 	bpl.w	loc_010686	| 010680
 	neg.l	d0	| 010684
@@ -15453,21 +15650,21 @@ loc_0106A0:
 	add.l	d0,0x44(a4)	| 0106A0
 	cmpi.l	#0x760000,0x44(a4)	| 0106A4
 	bcc.w	loc_0106D0	| 0106AC
-	jsr	(sub_00A5CA).l	| 0106B0
+	jsr	(Collision_WithPlayers).l	| 0106B0
 	bcs.w	loc_0106D0	| 0106B6
-	jsr	(sub_00A4C8).l	| 0106BA
+	jsr	(Collision_WithUnits).l	| 0106BA
 	bcs.w	loc_0106D0	| 0106C0
 	movea.l	0x50(a4),a0	| 0106C4
-	jsr	(sub_00AAA8).l	| 0106C8
+	jsr	(Anim_DrawAndStep).l	| 0106C8
 	rts	| 0106CE
 loc_0106D0:
 	movea.l	#0x39BBA,a0	| 0106D0
-	jsr	(sub_00AA10).l	| 0106D6
+	jsr	(Anim_Start).l	| 0106D6
 	move.l	#0x106E2,(a4)	| 0106DC
-	jsr	(sub_00A492).l	| 0106E2
+	jsr	(Object_ScrollLayer1).l	| 0106E2
 	movea.l	#0x39C5E,a0	| 0106E8
-	jsr	(sub_00AAA8).l	| 0106EE
-	bcs.w	loc_00B3EE	| 0106F4
+	jsr	(Anim_DrawAndStep).l	| 0106EE
+	bcs.w	Object_Delete	| 0106F4
 	rts	| 0106F8
 	dc.b	0x04,0x04,0x04,0x04,0x04,0x04,0x08,0x08,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C
 	dc.b	0x01,0x0E,0x01,0x0E,0x01,0x0E,0x00,0xF0,0x00,0xF0,0x00,0xB4,0x00,0xB4,0x00,0x78
@@ -15477,7 +15674,7 @@ loc_01073A:
 	move.w	#0xC000,0xA(a4)	| 01073A
 	move.w	#0xFFFF,0x18(a4)	| 010740
 	move.w	#0x5F00,0x1A(a4)	| 010746
-	cmpi.w	#0x2,(ram_107DF6-A5_BASE,a5)	| 01074C
+	cmpi.w	#0x2,(Stage_Number-A5_BASE,a5)	| 01074C
 	bne.w	loc_01075C	| 010752
 	move.w	#0xF400,0x1A(a4)	| 010756
 loc_01075C:
@@ -15486,7 +15683,7 @@ loc_01075C:
 	move.w	#0xA,0x22(a4)	| 010768
 	movea.l	#loc_010984,a0	| 01076E
 	move.w	#0xA000,d0	| 010774
-	jsr	(sub_00B342).l	| 010778
+	jsr	(Object_CreateAtSelf).l	| 010778
 	bcs.w	loc_01082C	| 01077E
 	move.l	#0x39FD0,0x50(a4)	| 010782
 	move.l	#0x39FDC,0x54(a4)	| 01078A
@@ -15500,8 +15697,8 @@ loc_01075C:
 	move.l	#0x3A178,0x1C(a4)	| 0107C2
 loc_0107CA:
 	movea.l	#0x3A198,a0	| 0107CA
-	jsr	(sub_00AA10).l	| 0107D0
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0107D6
+	jsr	(Anim_Start).l	| 0107D0
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0107D6
 	movea.l	#0x106FA,a0	| 0107DA
 	move.b	(a0,d0.w),d0	| 0107E0
 	andi.w	#0xFF,d0	| 0107E4
@@ -15512,7 +15709,7 @@ loc_0107CA:
 	bcs.w	loc_010804	| 0107FC
 	neg.l	0x38(a4)	| 010800
 loc_010804:
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 010804
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 010804
 	lsl.w	#0x1,d0	| 010808
 	movea.l	#0x1070A,a0	| 01080A
 	move.w	(a0,d0.w),0x60(a4)	| 010810
@@ -15523,10 +15720,10 @@ loc_010804:
 loc_01082C:
 	rts	| 01082C
 loc_01082E:
-	jsr	(sub_00A492).l	| 01082E
-	jsr	(sub_00A950).l	| 010834
+	jsr	(Object_ScrollLayer1).l	| 01082E
+	jsr	(Object_MoveX).l	| 010834
 	movea.l	0x50(a4),a0	| 01083A
-	jsr	(sub_00AAA8).l	| 01083E
+	jsr	(Anim_DrawAndStep).l	| 01083E
 	subq.w	#0x1,0x42(a4)	| 010844
 	bne.w	loc_010866	| 010848
 	addq.w	#0x1,0x40(a4)	| 01084C
@@ -15540,43 +15737,43 @@ loc_010866:
 	move.w	#0x20,0x60(a4)	| 01086E
 	bset.b	#0x0,0x27(a4)	| 010874
 	movea.l	#0x3A198,a0	| 01087A
-	jsr	(sub_00AA10).l	| 010880
+	jsr	(Anim_Start).l	| 010880
 	jsr	(sub_010A38,pc)	| 010886
 	nop	| 01088A
 	move.l	#loc_010910,(a4)	| 01088C
 loc_010892:
-	jsr	(sub_00A4EA).l	| 010892
-	jsr	(sub_00A5CA).l	| 010898
+	jsr	(Collision_WithShots).l	| 010892
+	jsr	(Collision_WithPlayers).l	| 010898
 	tst.w	0x20(a4)	| 01089E
 	bne.w	loc_0108CC	| 0108A2
 	bset.b	#0x1,0x27(a4)	| 0108A6
 	move.l	#0x500,d0	| 0108AC
-	jsr	(sub_00A738).l	| 0108B2
+	jsr	(Score_Add).l	| 0108B2
 	move.w	#0x10,0x40(a4)	| 0108B8
 	move.w	#0x0,0x42(a4)	| 0108BE
-	move.l	#loc_00AE18,(a4)	| 0108C4
+	move.l	#Explosion_Series,(a4)	| 0108C4
 	rts	| 0108CA
 loc_0108CC:
-	jsr	(sub_00A44E).l	| 0108CC
+	jsr	(Object_CheckOffscreen).l	| 0108CC
 	bcc.w	loc_0108E2	| 0108D2
 	bset.b	#0x1,0x27(a4)	| 0108D6
-	move.l	#loc_00ACB0,(a4)	| 0108DC
+	move.l	#Object_DeleteAndReturn,(a4)	| 0108DC
 loc_0108E2:
 	movea.l	0x5C(a4),a1	| 0108E2
 	move.w	(a1),d6	| 0108E6
 	move.w	0x2(a1),d7	| 0108E8
-	jsr	(sub_00A6A8).l	| 0108EC
+	jsr	(Collision_WithGround).l	| 0108EC
 	bcs.w	loc_01090A	| 0108F2
 	move.w	0x4(a1),d6	| 0108F6
 	move.w	0x6(a1),d7	| 0108FA
-	jsr	(sub_00A6A8).l	| 0108FE
+	jsr	(Collision_WithGround).l	| 0108FE
 	bcs.w	loc_01090A	| 010904
 	rts	| 010908
 loc_01090A:
 	neg.l	0x38(a4)	| 01090A
 	rts	| 01090E
 loc_010910:
-	jsr	(sub_00A492).l	| 010910
+	jsr	(Object_ScrollLayer1).l	| 010910
 	subq.w	#0x1,0x60(a4)	| 010916
 	bne.w	loc_010930	| 01091A
 	move.w	0x62(a4),0x60(a4)	| 01091E
@@ -15584,22 +15781,22 @@ loc_010910:
 	move.l	#loc_01082E,(a4)	| 01092A
 loc_010930:
 	movea.l	0x54(a4),a0	| 010930
-	jsr	(sub_00AAD8).l	| 010934
-	jsr	(sub_00A4EA).l	| 01093A
-	jsr	(sub_00A5CA).l	| 010940
+	jsr	(Anim_DrawUntilEnd).l	| 010934
+	jsr	(Collision_WithShots).l	| 01093A
+	jsr	(Collision_WithPlayers).l	| 010940
 	tst.w	0x20(a4)	| 010946
 	bne.w	loc_01096C	| 01094A
 	bset.b	#0x1,0x27(a4)	| 01094E
-	movea.l	#loc_00B236,a0	| 010954
+	movea.l	#ScoreItem_Popup,a0	| 010954
 	move.w	#0xFF00,d0	| 01095A
-	jsr	(sub_00B342).l	| 01095E
-	move.l	#loc_00AD10,(a4)	| 010964
+	jsr	(Object_CreateAtSelf).l	| 01095E
+	move.l	#Explosion_Start,(a4)	| 010964
 	rts	| 01096A
 loc_01096C:
-	jsr	(sub_00A44E).l	| 01096C
+	jsr	(Object_CheckOffscreen).l	| 01096C
 	bcc.w	loc_010982	| 010972
 	bset.b	#0x1,0x27(a4)	| 010976
-	move.l	#loc_00ACB0,(a4)	| 01097C
+	move.l	#Object_DeleteAndReturn,(a4)	| 01097C
 loc_010982:
 	rts	| 010982
 loc_010984:
@@ -15619,9 +15816,9 @@ loc_010984:
 	move.l	#0x3A060,0x44(a4)	| 0109D2
 loc_0109DA:
 	movea.l	#0x3A19C,a0	| 0109DA
-	jsr	(sub_00AA10).l	| 0109E0
+	jsr	(Anim_Start).l	| 0109E0
 	move.l	#0x109EC,(a4)	| 0109E6
-	jsr	(sub_00A93E).l	| 0109EC
+	jsr	(Object_CopyParentPos).l	| 0109EC
 	move.w	#0x20,d0	| 0109F2
 	movea.l	0x40(a4),a0	| 0109F6
 	movea.l	0x28(a4),a1	| 0109FA
@@ -15634,23 +15831,23 @@ loc_010A14:
 	add.w	d0,0x10(a4)	| 010A14
 	movea.l	0x28(a4),a1	| 010A18
 	btst.b	#0x1,0x27(a1)	| 010A1C
-	bne.w	loc_00B3EE	| 010A22
+	bne.w	Object_Delete	| 010A22
 	btst.b	#0x0,0x27(a1)	| 010A26
 	bne.w	loc_010A36	| 010A2C
-	jsr	(sub_00AAA8).l	| 010A30
+	jsr	(Anim_DrawAndStep).l	| 010A30
 loc_010A36:
 	rts	| 010A36
 sub_010A38:
 	movea.l	#loc_010ADE,a0	| 010A38
 	move.w	#0xA000,d0	| 010A3E
-	jsr	(sub_00B342).l	| 010A42
+	jsr	(Object_CreateAtSelf).l	| 010A42
 	bcs.w	loc_010ADC	| 010A48
 	move.w	#0xFFFD,0x50(a1)	| 010A4C
 	move.w	#0x1A,0x52(a1)	| 010A52
 	move.w	#0x0,0x60(a1)	| 010A58
 	movea.l	#loc_010B70,a0	| 010A5E
 	move.w	#0x9000,d0	| 010A64
-	jsr	(sub_00B342).l	| 010A68
+	jsr	(Object_CreateAtSelf).l	| 010A68
 	bcs.w	loc_010ADC	| 010A6E
 	move.w	#0xFFFD,0x50(a1)	| 010A72
 	move.w	#0x1A,0x52(a1)	| 010A78
@@ -15658,14 +15855,14 @@ sub_010A38:
 	move.w	0x1A(a4),0x1A(a1)	| 010A84
 	movea.l	#loc_010ADE,a0	| 010A8A
 	move.w	#0xA000,d0	| 010A90
-	jsr	(sub_00B342).l	| 010A94
+	jsr	(Object_CreateAtSelf).l	| 010A94
 	bcs.w	loc_010ADC	| 010A9A
 	move.w	#0x4,0x50(a1)	| 010A9E
 	move.w	#0x28,0x52(a1)	| 010AA4
 	move.w	#0xA,0x60(a1)	| 010AAA
 	movea.l	#loc_010B70,a0	| 010AB0
 	move.w	#0x9000,d0	| 010AB6
-	jsr	(sub_00B342).l	| 010ABA
+	jsr	(Object_CreateAtSelf).l	| 010ABA
 	bcs.w	loc_010ADC	| 010AC0
 	move.w	#0x4,0x50(a1)	| 010AC4
 	move.w	#0x28,0x52(a1)	| 010ACA
@@ -15688,7 +15885,7 @@ loc_010ADE:
 	neg.w	0x52(a4)	| 010B20
 loc_010B24:
 	movea.l	#0x3A1A0,a0	| 010B24
-	jsr	(sub_00AA10).l	| 010B2A
+	jsr	(Anim_Start).l	| 010B2A
 	move.l	#0x10B36,(a4)	| 010B30
 	tst.w	0x60(a4)	| 010B36
 	bne.w	loc_010B44	| 010B3A
@@ -15697,14 +15894,14 @@ loc_010B44:
 	subq.w	#0x1,0x60(a4)	| 010B44
 	rts	| 010B48
 loc_010B4A:
-	jsr	(sub_00A93E).l	| 010B4A
+	jsr	(Object_CopyParentPos).l	| 010B4A
 	move.w	0x50(a4),d0	| 010B50
 	add.w	d0,0x10(a4)	| 010B54
 	move.w	0x52(a4),d0	| 010B58
 	add.w	d0,0x14(a4)	| 010B5C
 	movea.l	0x40(a4),a0	| 010B60
-	jsr	(sub_00AAA8).l	| 010B64
-	bcs.w	loc_00B3EE	| 010B6A
+	jsr	(Anim_DrawAndStep).l	| 010B64
+	bcs.w	Object_Delete	| 010B6A
 	rts	| 010B6E
 loc_010B70:
 	move.w	#0xC080,0xA(a4)	| 010B70
@@ -15731,24 +15928,24 @@ loc_010BC0:
 	bne.w	loc_010C24	| 010BDA
 	move.w	#0x10,0x60(a4)	| 010BDE
 	movea.l	#0x1072A,a0	| 010BE4
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 010BEA
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 010BEA
 	move.b	(a0,d0.w),d0	| 010BEE
 	andi.w	#0xFF,d0	| 010BF2
 	movea.l	#0x4B000,a0	| 010BF6
 	movea.l	(a0,d0.w),a0	| 010BFC
-	jsr	(sub_00B090).l	| 010C00
+	jsr	(Object_SetVelocity).l	| 010C00
 	movea.l	#0x3A1A8,a0	| 010C06
-	jsr	(sub_00AA10).l	| 010C0C
+	jsr	(Anim_Start).l	| 010C0C
 	move.w	#0x18BD,d0	| 010C12
-	jsr	(sub_00BECA).l	| 010C16
+	jsr	(Sound_Queue).l	| 010C16
 	move.l	#loc_010C2A,(a4)	| 010C1C
 	rts	| 010C22
 loc_010C24:
 	subq.w	#0x1,0x60(a4)	| 010C24
 	rts	| 010C28
 loc_010C2A:
-	jsr	(sub_00A950).l	| 010C2A
-	jsr	(sub_00A95A).l	| 010C30
+	jsr	(Object_MoveX).l	| 010C2A
+	jsr	(Object_MoveY).l	| 010C30
 	jsr	(sub_010D78,pc)	| 010C36
 	nop	| 010C3A
 	subq.w	#0x1,0x60(a4)	| 010C3C
@@ -15763,12 +15960,12 @@ loc_010C5E:
 	cmpi.w	#0x4,0x78(a4)	| 010C5E
 	bne.w	loc_010C7A	| 010C64
 	move.w	#0x0,0x78(a4)	| 010C68
-	jsr	(sub_00A3A0).l	| 010C6E
-	jsr	(sub_00AB82).l	| 010C74
+	jsr	(Direction32_ToPlayer).l	| 010C6E
+	jsr	(Object_TurnToward).l	| 010C74
 loc_010C7A:
 	addq.w	#0x1,0x78(a4)	| 010C7A
 	movea.l	#0x1072A,a0	| 010C7E
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 010C84
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 010C84
 	move.b	(a0,d0.w),d0	| 010C88
 	andi.w	#0xFF,d0	| 010C8C
 	movea.l	#0x4B000,a0	| 010C90
@@ -15778,15 +15975,15 @@ loc_010C7A:
 	lsl.w	#0x3,d0	| 010CA2
 	move.l	(a0,d0.w),0x38(a4)	| 010CA4
 	move.l	0x4(a0,d0.w),0x3C(a4)	| 010CAA
-	jsr	(sub_00A950).l	| 010CB0
-	jsr	(sub_00A95A).l	| 010CB6
+	jsr	(Object_MoveX).l	| 010CB0
+	jsr	(Object_MoveY).l	| 010CB6
 	jsr	(sub_010D78,pc)	| 010CBC
 	nop	| 010CC0
-	jsr	(sub_00A5CA).l	| 010CC2
-	jsr	(sub_00A4EA).l	| 010CC8
+	jsr	(Collision_WithPlayers).l	| 010CC2
+	jsr	(Collision_WithShots).l	| 010CC8
 	moveq	#0x0,d6	| 010CCE
 	moveq	#0x0,d7	| 010CD0
-	jsr	(sub_00A6A8).l	| 010CD2
+	jsr	(Collision_WithGround).l	| 010CD2
 	bcs.w	loc_010CE4	| 010CD8
 	tst.w	0x20(a4)	| 010CDC
 	bne.w	loc_010CEC	| 010CE0
@@ -15800,20 +15997,20 @@ loc_010CEC:
 loc_010CFA:
 	rts	| 010CFA
 loc_010CFC:
-	jsr	(sub_00A950).l	| 010CFC
-	jsr	(sub_00A95A).l	| 010D02
+	jsr	(Object_MoveX).l	| 010CFC
+	jsr	(Object_MoveY).l	| 010D02
 	jsr	(sub_010D78,pc)	| 010D08
 	nop	| 010D0C
-	jsr	(sub_00A5CA).l	| 010D0E
-	jsr	(sub_00A4EA).l	| 010D14
+	jsr	(Collision_WithPlayers).l	| 010D0E
+	jsr	(Collision_WithShots).l	| 010D14
 	tst.w	0x20(a4)	| 010D1A
 	bne.w	loc_010D2A	| 010D1E
 	move.l	#loc_00ACB8,(a4)	| 010D22
 	rts	| 010D28
 loc_010D2A:
-	jsr	(sub_00A44E).l	| 010D2A
+	jsr	(Object_CheckOffscreen).l	| 010D2A
 	bcc.w	loc_010D3A	| 010D30
-	move.l	#loc_00ACB0,(a4)	| 010D34
+	move.l	#Object_DeleteAndReturn,(a4)	| 010D34
 loc_010D3A:
 	rts	| 010D3A
 loc_010D3C:
@@ -15821,12 +16018,12 @@ loc_010D3C:
 	move.w	#0xFFFF,0x18(a4)	| 010D42
 	move.w	#0x1700,0x1A(a4)	| 010D48
 	movea.l	#0x3A1A4,a0	| 010D4E
-	jsr	(sub_00AA10).l	| 010D54
+	jsr	(Anim_Start).l	| 010D54
 	move.l	#0x10D60,(a4)	| 010D5A
-	jsr	(sub_00A492).l	| 010D60
+	jsr	(Object_ScrollLayer1).l	| 010D60
 	movea.l	#0x3A138,a0	| 010D66
-	jsr	(sub_00AAA8).l	| 010D6C
-	bcs.w	loc_00B3EE	| 010D72
+	jsr	(Anim_DrawAndStep).l	| 010D6C
+	bcs.w	Object_Delete	| 010D72
 	rts	| 010D76
 sub_010D78:
 	move.w	0x40(a4),d0	| 010D78
@@ -15834,7 +16031,7 @@ sub_010D78:
 	lsl.w	#0x2,d0	| 010D7E
 	movea.l	#0x3A1F4,a0	| 010D80
 	move.l	(a0,d0.w),0xC(a4)	| 010D86
-	jsr	(sub_00B43E).l	| 010D8C
+	jsr	(Sprite_Queue).l	| 010D8C
 	move.w	0x40(a4),d0	| 010D92
 	lsr.w	#0x1,d0	| 010D96
 	lsl.w	#0x2,d0	| 010D98
@@ -15847,12 +16044,12 @@ sub_010D78:
 	add.w	d2,0x14(a4)	| 010DB4
 	move.w	0x1A(a4),-(a7)	| 010DB8
 	move.w	#0x5E00,0x1A(a4)	| 010DBC
-	cmpi.w	#0x2,(ram_107DF6-A5_BASE,a5)	| 010DC2
+	cmpi.w	#0x2,(Stage_Number-A5_BASE,a5)	| 010DC2
 	bne.w	loc_010DD2	| 010DC8
 	move.w	#0xF300,0x1A(a4)	| 010DCC
 loc_010DD2:
 	movea.l	#0x3A158,a0	| 010DD2
-	jsr	(sub_00AAA8).l	| 010DD8
+	jsr	(Anim_DrawAndStep).l	| 010DD8
 	move.w	(a7)+,0x1A(a4)	| 010DDE
 	addq.w	#0x1,0x62(a4)	| 010DE2
 	cmpi.w	#0x5,0x62(a4)	| 010DE6
@@ -15860,7 +16057,7 @@ loc_010DD2:
 	move.w	#0x0,0x62(a4)	| 010DF0
 	movea.l	#loc_010D3C,a0	| 010DF6
 	move.w	#0xF000,d0	| 010DFC
-	jsr	(sub_00B342).l	| 010E00
+	jsr	(Object_CreateAtSelf).l	| 010E00
 loc_010E06:
 	move.l	(a7)+,0x14(a4)	| 010E06
 	move.l	(a7)+,0x10(a4)	| 010E0A
@@ -15886,43 +16083,45 @@ loc_010E06:
 	dc.b	0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x14,0x14,0x14,0x14,0x18,0x18,0x18,0x18,0x1C,0x1C
 loc_010F40:
 	move.w	#0x25,d0	| 010F40
-	jsr	(sub_00BECA).l	| 010F44
-	move.w	#0x1C20,(ram_108016-A5_BASE,a5)	| 010F4A
+	jsr	(Sound_Queue).l	| 010F44
+| Stage2Boss_Start [C] object: boss of stage 2, 7200 frames at most
+Stage2Boss_Start:
+	move.w	#0x1C20,(Boss_Timer-A5_BASE,a5)	| 010F4A
 	movea.l	#loc_01100A,a0	| 010F50
 	move.w	#0xB000,d0	| 010F56
-	jsr	(sub_00B362).l	| 010F5A
+	jsr	(Object_Create).l	| 010F5A
 	move.l	#0x1800000,0x14(a1)	| 010F60
 	movea.l	a1,a3	| 010F68
 	movea.l	#loc_011A98,a0	| 010F6A
 	move.w	#0x9000,d0	| 010F70
-	jsr	(sub_00B362).l	| 010F74
+	jsr	(Object_Create).l	| 010F74
 	move.w	#0x120,0x14(a1)	| 010F7A
 	move.b	#0xFF,0x26(a1)	| 010F80
 	move.b	#0x0,0x27(a1)	| 010F86
 	movea.l	a1,a6	| 010F8C
 	movea.l	#loc_012016,a0	| 010F8E
 	move.w	#0xA000,d0	| 010F94
-	jsr	(sub_00B362).l	| 010F98
+	jsr	(Object_Create).l	| 010F98
 	move.l	a6,0x28(a1)	| 010F9E
 	move.l	a3,0x2C(a1)	| 010FA2
-	move.l	#ram_1063B4,0x50(a1)	| 010FA6
+	move.l	#Scroll3_Map,0x50(a1)	| 010FA6
 	move.b	#0x1,0x26(a1)	| 010FAE
 	movea.l	#loc_011A98,a0	| 010FB4
 	move.w	#0x9000,d0	| 010FBA
-	jsr	(sub_00B362).l	| 010FBE
+	jsr	(Object_Create).l	| 010FBE
 	move.w	#0x1E0,0x14(a1)	| 010FC4
 	move.b	#0x0,0x26(a1)	| 010FCA
 	move.b	#0x0,0x27(a1)	| 010FD0
 	movea.l	a1,a6	| 010FD6
 	movea.l	#loc_012016,a0	| 010FD8
 	move.w	#0xA000,d0	| 010FDE
-	jsr	(sub_00B362).l	| 010FE2
+	jsr	(Object_Create).l	| 010FE2
 	move.l	a6,0x28(a1)	| 010FE8
 	move.l	a3,0x2C(a1)	| 010FEC
 	move.l	#ram_106BB4,0x50(a1)	| 010FF0
 	move.b	#0x0,0x26(a1)	| 010FF8
 	move.l	a1,0x28(a3)	| 010FFE
-	jsr	(loc_00B3EE).l	| 011002
+	jsr	(Object_Delete).l	| 011002
 	rts	| 011008
 loc_01100A:
 	movea.l	0x28(a4),a0	| 01100A
@@ -15939,26 +16138,26 @@ loc_01101E:
 	move.l	#0x3AAA0,0x1C(a4)	| 01103C
 	movea.l	#loc_0113A4,a0	| 011044
 	move.w	#0xB100,d0	| 01104A
-	jsr	(sub_00B342).l	| 01104E
+	jsr	(Object_CreateAtSelf).l	| 01104E
 	movea.l	#loc_0114D6,a0	| 011054
 	move.w	#0xB100,d0	| 01105A
-	jsr	(sub_00B342).l	| 01105E
+	jsr	(Object_CreateAtSelf).l	| 01105E
 	movea.l	#loc_011886,a0	| 011064
 	move.w	#0xB100,d0	| 01106A
-	jsr	(sub_00B342).l	| 01106E
+	jsr	(Object_CreateAtSelf).l	| 01106E
 	movea.l	#loc_01195A,a0	| 011074
 	move.w	#0xB100,d0	| 01107A
-	jsr	(sub_00B342).l	| 01107E
+	jsr	(Object_CreateAtSelf).l	| 01107E
 	movea.l	#loc_0118F0,a0	| 011084
 	move.w	#0xB100,d0	| 01108A
-	jsr	(sub_00B342).l	| 01108E
+	jsr	(Object_CreateAtSelf).l	| 01108E
 	move.l	#loc_01110A,(a4)	| 011094
 	movea.l	#loc_0119C4,a0	| 01109A
 	move.w	#0xB100,d0	| 0110A0
-	jsr	(sub_00B342).l	| 0110A4
+	jsr	(Object_CreateAtSelf).l	| 0110A4
 	movea.l	#0x3AA78,a0	| 0110AA
-	jsr	(sub_00AA10).l	| 0110B0
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0110B6
+	jsr	(Anim_Start).l	| 0110B0
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0110B6
 	movea.l	#0x10E10,a0	| 0110BA
 	move.b	(a0,d0.w),d1	| 0110C0
 	andi.w	#0xFF,d1	| 0110C4
@@ -15999,7 +16198,7 @@ loc_011152:
 	nop	| 011156
 	rts	| 011158
 loc_01115A:
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01115A
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01115A
 	lsl.w	#0x1,d0	| 01115E
 	movea.l	#0x10E40,a0	| 011160
 	move.w	(a0,d0.w),0x60(a4)	| 011166
@@ -16011,25 +16210,25 @@ loc_01115A:
 	move.w	0x60(a4),0x62(a4)	| 011186
 	movea.l	#loc_0112C8,a0	| 01118C
 	move.w	#0xC000,d0	| 011192
-	jsr	(sub_00B342).l	| 011196
+	jsr	(Object_CreateAtSelf).l	| 011196
 	bcs.w	loc_01121A	| 01119C
 	subi.w	#0x40,0x10(a1)	| 0111A0
 	subi.w	#0x18,0x14(a1)	| 0111A6
 	movea.l	#loc_01134C,a0	| 0111AC
 	move.w	#0xC000,d0	| 0111B2
-	jsr	(sub_00B342).l	| 0111B6
+	jsr	(Object_CreateAtSelf).l	| 0111B6
 	bcs.w	loc_01121A	| 0111BC
 	move.w	#0xFFC0,0x40(a1)	| 0111C0
 	move.w	#0xFFE8,0x42(a1)	| 0111C6
 	movea.l	#loc_0112C8,a0	| 0111CC
 	move.w	#0xC000,d0	| 0111D2
-	jsr	(sub_00B342).l	| 0111D6
+	jsr	(Object_CreateAtSelf).l	| 0111D6
 	bcs.w	loc_01121A	| 0111DC
 	subi.w	#0x30,0x10(a1)	| 0111E0
 	addi.w	#0x18,0x14(a1)	| 0111E6
 	movea.l	#loc_01134C,a0	| 0111EC
 	move.w	#0xC000,d0	| 0111F2
-	jsr	(sub_00B342).l	| 0111F6
+	jsr	(Object_CreateAtSelf).l	| 0111F6
 	bcs.w	loc_01121A	| 0111FC
 	move.w	#0xFFD0,0x40(a1)	| 011200
 	move.w	#0x18,0x42(a1)	| 011206
@@ -16041,7 +16240,7 @@ loc_01121A:
 	nop	| 01121E
 	rts	| 011220
 sub_011222:
-	jsr	(sub_00A95A).l	| 011222
+	jsr	(Object_MoveY).l	| 011222
 	cmpi.w	#0x197,0x14(a4)	| 011228
 	bcs.w	loc_01123A	| 01122E
 	neg.l	0x3C(a4)	| 011232
@@ -16055,7 +16254,7 @@ loc_011248:
 	move.l	0x10(a0),0x10(a4)	| 01124C
 	move.w	#0x6000,0x1A(a4)	| 011252
 	move.l	#0x3AB20,0xC(a4)	| 011258
-	jsr	(sub_00B43E).l	| 011260
+	jsr	(Sprite_Queue).l	| 011260
 	movea.l	#0x3A968,a0	| 011266
 	move.w	0x70(a4),d0	| 01126C
 	lsl.w	#0x2,d0	| 011270
@@ -16063,17 +16262,17 @@ loc_011248:
 	move.w	#0x5900,0x1A(a4)	| 011278
 	move.w	0x14(a4),-(a7)	| 01127E
 	addi.w	#0x20,0x14(a4)	| 011282
-	jsr	(sub_00B43E).l	| 011288
+	jsr	(Sprite_Queue).l	| 011288
 	subi.w	#0x48,0x14(a4)	| 01128E
-	jsr	(sub_00B43E).l	| 011294
+	jsr	(Sprite_Queue).l	| 011294
 	move.w	(a7)+,0x14(a4)	| 01129A
-	jsr	(sub_00AA5E).l	| 01129E
+	jsr	(Anim_Step).l	| 01129E
 	move.w	#0xFFFF,0x20(a4)	| 0112A4
 	move.w	#0xFFFF,0x22(a4)	| 0112AA
-	jsr	(sub_00A4EA).l	| 0112B0
-	jsr	(sub_00A5CA).l	| 0112B6
+	jsr	(Collision_WithShots).l	| 0112B0
+	jsr	(Collision_WithPlayers).l	| 0112B6
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 0112BC
-	bne.w	loc_00B3EE	| 0112C2
+	bne.w	Object_Delete	| 0112C2
 	rts	| 0112C6
 loc_0112C8:
 	move.w	#0x0,0x24(a4)	| 0112C8
@@ -16085,20 +16284,20 @@ loc_0112C8:
 	move.w	#0xFFFF,0x22(a4)	| 0112EC
 	move.l	#0x3AAA8,0x1C(a4)	| 0112F2
 	movea.l	#0x3AA94,a0	| 0112FA
-	jsr	(sub_00AA10).l	| 011300
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 011306
+	jsr	(Anim_Start).l	| 011300
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 011306
 	lsl.w	#0x2,d0	| 01130A
 	movea.l	#0x10E60,a0	| 01130C
 	move.l	(a0,d0.w),0x38(a4)	| 011312
 	move.w	#0x18AC,d0	| 011318
-	jsr	(sub_00BECA).l	| 01131C
+	jsr	(Sound_Queue).l	| 01131C
 	move.l	#0x11328,(a4)	| 011322
-	jsr	(sub_00A950).l	| 011328
+	jsr	(Object_MoveX).l	| 011328
 	movea.l	#0x3AA08,a0	| 01132E
-	jsr	(sub_00AAA8).l	| 011334
-	jsr	(sub_00A44E).l	| 01133A
-	bcs.w	loc_00B3EE	| 011340
-	jsr	(sub_00A5CA).l	| 011344
+	jsr	(Anim_DrawAndStep).l	| 011334
+	jsr	(Object_CheckOffscreen).l	| 01133A
+	bcs.w	Object_Delete	| 011340
+	jsr	(Collision_WithPlayers).l	| 011344
 	rts	| 01134A
 loc_01134C:
 	move.w	#0x0,0x24(a4)	| 01134C
@@ -16107,16 +16306,16 @@ loc_01134C:
 	move.w	#0xFFFF,0x18(a4)	| 01135E
 	move.w	#0x6F00,0x1A(a4)	| 011364
 	movea.l	#0x3AA98,a0	| 01136A
-	jsr	(sub_00AA10).l	| 011370
+	jsr	(Anim_Start).l	| 011370
 	move.l	#0x1137C,(a4)	| 011376
-	jsr	(sub_00A93E).l	| 01137C
+	jsr	(Object_CopyParentPos).l	| 01137C
 	move.w	0x40(a4),d0	| 011382
 	add.w	d0,0x10(a4)	| 011386
 	move.w	0x42(a4),d0	| 01138A
 	add.w	d0,0x14(a4)	| 01138E
 	movea.l	#0x3AA28,a0	| 011392
-	jsr	(sub_00AAA8).l	| 011398
-	bcs.w	loc_00B3EE	| 01139E
+	jsr	(Anim_DrawAndStep).l	| 011398
+	bcs.w	Object_Delete	| 01139E
 	rts	| 0113A2
 loc_0113A4:
 	move.w	#0xFFF0,0x50(a4)	| 0113A4
@@ -16127,66 +16326,66 @@ loc_0113A4:
 	move.w	#0xFFFF,0x18(a4)	| 0113C2
 	move.w	#0x6000,0x1A(a4)	| 0113C8
 	movea.l	#0x3AA5C,a0	| 0113CE
-	jsr	(sub_00AA10).l	| 0113D4
+	jsr	(Anim_Start).l	| 0113D4
 	move.l	#0x113E0,(a4)	| 0113DA
-	jsr	(sub_00A93E).l	| 0113E0
+	jsr	(Object_CopyParentPos).l	| 0113E0
 	move.w	0x50(a4),d0	| 0113E6
 	add.w	d0,0x10(a4)	| 0113EA
 	move.w	0x52(a4),d0	| 0113EE
 	add.w	d0,0x14(a4)	| 0113F2
 	move.l	#0x3AB78,0xC(a4)	| 0113F6
-	jsr	(sub_00B43E).l	| 0113FE
+	jsr	(Sprite_Queue).l	| 0113FE
 	movea.l	0x28(a4),a0	| 011404
 	btst.b	#0x0,0x26(a0)	| 011408
 	beq.w	loc_011418	| 01140E
 	move.l	#loc_011424,(a4)	| 011412
 loc_011418:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 011418
-	bne.w	loc_00B3EE	| 01141E
+	bne.w	Object_Delete	| 01141E
 	rts	| 011422
 loc_011424:
-	jsr	(sub_00A93E).l	| 011424
+	jsr	(Object_CopyParentPos).l	| 011424
 	move.w	0x50(a4),d0	| 01142A
 	add.w	d0,0x10(a4)	| 01142E
 	move.w	0x52(a4),d0	| 011432
 	add.w	d0,0x14(a4)	| 011436
 	movea.l	#0x3A8F4,a0	| 01143A
-	jsr	(sub_00AAA8).l	| 011440
+	jsr	(Anim_DrawAndStep).l	| 011440
 	cmpi.w	#0x4,0x70(a4)	| 011446
 	bne.w	loc_011456	| 01144C
 	move.l	#loc_011462,(a4)	| 011450
 loc_011456:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 011456
-	bne.w	loc_00B3EE	| 01145C
+	bne.w	Object_Delete	| 01145C
 	rts	| 011460
 loc_011462:
-	jsr	(sub_00A93E).l	| 011462
+	jsr	(Object_CopyParentPos).l	| 011462
 	move.w	0x50(a4),d0	| 011468
 	add.w	d0,0x10(a4)	| 01146C
 	move.w	0x52(a4),d0	| 011470
 	add.w	d0,0x14(a4)	| 011474
-	jsr	(sub_00B43E).l	| 011478
+	jsr	(Sprite_Queue).l	| 011478
 	movea.l	0x28(a4),a0	| 01147E
 	btst.b	#0x0,0x26(a0)	| 011482
 	bne.w	loc_011492	| 011488
 	move.l	#loc_01149E,(a4)	| 01148C
 loc_011492:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 011492
-	bne.w	loc_00B3EE	| 011498
+	bne.w	Object_Delete	| 011498
 	rts	| 01149C
 loc_01149E:
-	jsr	(sub_00A93E).l	| 01149E
+	jsr	(Object_CopyParentPos).l	| 01149E
 	move.w	0x50(a4),d0	| 0114A4
 	add.w	d0,0x10(a4)	| 0114A8
 	move.w	0x52(a4),d0	| 0114AC
 	add.w	d0,0x14(a4)	| 0114B0
 	movea.l	#0x3A8F4,a0	| 0114B4
-	jsr	(sub_00AAA8).l	| 0114BA
+	jsr	(Anim_DrawAndStep).l	| 0114BA
 	bcc.w	loc_0114CA	| 0114C0
 	move.l	#0x113E0,(a4)	| 0114C4
 loc_0114CA:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 0114CA
-	bne.w	loc_00B3EE	| 0114D0
+	bne.w	Object_Delete	| 0114D0
 	rts	| 0114D4
 loc_0114D6:
 	move.w	#0xFFF0,0x50(a4)	| 0114D6
@@ -16199,31 +16398,31 @@ loc_0114D6:
 	move.w	#0x28,0x22(a4)	| 011500
 	move.l	#0x3AAB0,0x1C(a4)	| 011506
 	movea.l	#0x3AA60,a0	| 01150E
-	jsr	(sub_00AA10).l	| 011514
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01151A
+	jsr	(Anim_Start).l	| 011514
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01151A
 	lsl.w	#0x1,d0	| 01151E
 	movea.l	#0x10ED0,a0	| 011520
 	move.w	(a0,d0.w),0x68(a4)	| 011526
 	move.w	(a0,d0.w),0x6A(a4)	| 01152C
 	move.l	#0x11538,(a4)	| 011532
-	jsr	(sub_00A93E).l	| 011538
+	jsr	(Object_CopyParentPos).l	| 011538
 	move.w	0x50(a4),d0	| 01153E
 	add.w	d0,0x10(a4)	| 011542
 	move.w	0x52(a4),d0	| 011546
 	add.w	d0,0x14(a4)	| 01154A
 	move.l	#0x3ABDA,0xC(a4)	| 01154E
-	jsr	(sub_00B43E).l	| 011556
+	jsr	(Sprite_Queue).l	| 011556
 	movea.l	0x28(a4),a0	| 01155C
 	btst.b	#0x0,0x26(a0)	| 011560
 	beq.w	loc_011576	| 011566
 	move.w	#0x0,0x60(a4)	| 01156A
 	move.l	#loc_011580,(a4)	| 011570
 loc_011576:
-	subq.w	#0x1,(ram_108016-A5_BASE,a5)	| 011576
+	subq.w	#0x1,(Boss_Timer-A5_BASE,a5)	| 011576
 	beq.w	loc_011824	| 01157A
 	rts	| 01157E
 loc_011580:
-	jsr	(sub_00A93E).l	| 011580
+	jsr	(Object_CopyParentPos).l	| 011580
 	move.w	0x50(a4),d0	| 011586
 	add.w	d0,0x10(a4)	| 01158A
 	move.w	0x60(a4),d0	| 01158E
@@ -16231,25 +16430,25 @@ loc_011580:
 	move.w	0x52(a4),d0	| 011596
 	add.w	d0,0x14(a4)	| 01159A
 	move.l	#0x3ABDA,0xC(a4)	| 01159E
-	jsr	(sub_00B43E).l	| 0115A6
+	jsr	(Sprite_Queue).l	| 0115A6
 	subq.w	#0x1,0x60(a4)	| 0115AC
 	cmpi.w	#0xFFDC,0x60(a4)	| 0115B0
 	bne.w	loc_0115D8	| 0115B6
 	move.w	#0x10,0x40(a4)	| 0115BA
 	movea.l	#0x3AA60,a0	| 0115C0
-	jsr	(sub_00AA10).l	| 0115C6
+	jsr	(Anim_Start).l	| 0115C6
 	move.w	#0x0,0x78(a4)	| 0115CC
 	move.l	#loc_0115F6,(a4)	| 0115D2
 loc_0115D8:
-	jsr	(sub_00A4EA).l	| 0115D8
-	jsr	(sub_00A5CA).l	| 0115DE
+	jsr	(Collision_WithShots).l	| 0115D8
+	jsr	(Collision_WithPlayers).l	| 0115DE
 	tst.w	0x20(a4)	| 0115E4
 	beq.w	loc_011818	| 0115E8
-	subq.w	#0x1,(ram_108016-A5_BASE,a5)	| 0115EC
+	subq.w	#0x1,(Boss_Timer-A5_BASE,a5)	| 0115EC
 	beq.w	loc_011824	| 0115F0
 	rts	| 0115F4
 loc_0115F6:
-	jsr	(sub_00A93E).l	| 0115F6
+	jsr	(Object_CopyParentPos).l	| 0115F6
 	move.w	0x50(a4),d0	| 0115FC
 	add.w	d0,0x10(a4)	| 011600
 	move.w	0x60(a4),d0	| 011604
@@ -16257,20 +16456,20 @@ loc_0115F6:
 	move.w	0x52(a4),d0	| 01160C
 	add.w	d0,0x14(a4)	| 011610
 	movea.l	#0x3A910,a0	| 011614
-	jsr	(sub_00AAA8).l	| 01161A
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 011620
+	jsr	(Anim_DrawAndStep).l	| 01161A
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 011620
 	andi.w	#0x7,(a7)+	| 011624
 	bne.w	loc_011690	| 011628
 	cmpi.w	#0xE0,0x10(a4)	| 01162C
 	bcs.w	loc_0116CC	| 011632
 	movea.l	#loc_01173E,a0	| 011636
 	move.w	#0xC000,d0	| 01163C
-	jsr	(sub_00B342).l	| 011640
+	jsr	(Object_CreateAtSelf).l	| 011640
 	bcs.w	loc_011690	| 011646
 	tst.w	0x78(a4)	| 01164A
 	bne.w	loc_011662	| 01164E
 	move.w	#0xE6,d0	| 011652
-	jsr	(sub_00BECA).l	| 011656
+	jsr	(Sound_Queue).l	| 011656
 	move.w	#0xFFFF,0x78(a4)	| 01165C
 loc_011662:
 	move.w	0x70(a4),d0	| 011662
@@ -16289,43 +16488,43 @@ loc_011690:
 	bne.w	loc_0116AE	| 011694
 	move.w	0x6A(a4),0x68(a4)	| 011698
 	move.w	#0x14E6,d0	| 01169E
-	jsr	(sub_00BECA).l	| 0116A2
+	jsr	(Sound_Queue).l	| 0116A2
 	move.l	#loc_0116E4,(a4)	| 0116A8
 loc_0116AE:
-	jsr	(sub_00A4EA).l	| 0116AE
-	jsr	(sub_00A5CA).l	| 0116B4
+	jsr	(Collision_WithShots).l	| 0116AE
+	jsr	(Collision_WithPlayers).l	| 0116B4
 	tst.w	0x20(a4)	| 0116BA
 	beq.w	loc_011818	| 0116BE
-	subq.w	#0x1,(ram_108016-A5_BASE,a5)	| 0116C2
+	subq.w	#0x1,(Boss_Timer-A5_BASE,a5)	| 0116C2
 	beq.w	loc_011824	| 0116C6
 	rts	| 0116CA
 loc_0116CC:
 	tst.w	0x78(a4)	| 0116CC
 	beq.b	loc_011690	| 0116D0
 	move.w	#0x14E6,d0	| 0116D2
-	jsr	(sub_00BECA).l	| 0116D6
+	jsr	(Sound_Queue).l	| 0116D6
 	move.w	#0x0,0x78(a4)	| 0116DC
 	bra.b	loc_011690	| 0116E2
 loc_0116E4:
-	jsr	(sub_00A93E).l	| 0116E4
+	jsr	(Object_CopyParentPos).l	| 0116E4
 	move.w	0x50(a4),d0	| 0116EA
 	add.w	d0,0x10(a4)	| 0116EE
 	move.w	0x60(a4),d0	| 0116F2
 	add.w	d0,0x10(a4)	| 0116F6
 	move.w	0x52(a4),d0	| 0116FA
 	add.w	d0,0x14(a4)	| 0116FE
-	jsr	(sub_00B43E).l	| 011702
+	jsr	(Sprite_Queue).l	| 011702
 	addq.w	#0x1,0x60(a4)	| 011708
 	bne.w	loc_011720	| 01170C
 	movea.l	0x28(a4),a0	| 011710
 	bclr.b	#0x0,0x26(a0)	| 011714
 	move.l	#0x11538,(a4)	| 01171A
 loc_011720:
-	jsr	(sub_00A4EA).l	| 011720
-	jsr	(sub_00A5CA).l	| 011726
+	jsr	(Collision_WithShots).l	| 011720
+	jsr	(Collision_WithPlayers).l	| 011726
 	tst.w	0x20(a4)	| 01172C
 	beq.w	loc_011818	| 011730
-	subq.w	#0x1,(ram_108016-A5_BASE,a5)	| 011734
+	subq.w	#0x1,(Boss_Timer-A5_BASE,a5)	| 011734
 	beq.w	loc_011824	| 011738
 	rts	| 01173C
 loc_01173E:
@@ -16335,16 +16534,16 @@ loc_01173E:
 	move.w	#0x808,0x18(a4)	| 011750
 	move.w	#0x5500,0x1A(a4)	| 011756
 	movea.l	#0x4B740,a0	| 01175C
-	jsr	(sub_00B090).l	| 011762
+	jsr	(Object_SetVelocity).l	| 011762
 	movea.l	#0x3AA8C,a0	| 011768
-	jsr	(sub_00AA10).l	| 01176E
+	jsr	(Anim_Start).l	| 01176E
 	move.l	#0x3AAD0,0x1C(a4)	| 011774
 	move.w	#0xFFFF,0x20(a4)	| 01177C
 	move.w	#0xFFFF,0x22(a4)	| 011782
 	move.l	#0x0,0x60(a4)	| 011788
 	move.l	#0x11796,(a4)	| 011790
-	jsr	(sub_00A950).l	| 011796
-	jsr	(sub_00A95A).l	| 01179C
+	jsr	(Object_MoveX).l	| 011796
+	jsr	(Object_MoveY).l	| 01179C
 	cmpi.w	#0xFFFF,0x18(a4)	| 0117A2
 	beq.w	loc_0117BC	| 0117A8
 	addi.w	#0x1010,0x18(a4)	| 0117AC
@@ -16352,49 +16551,49 @@ loc_01173E:
 	move.w	#0xFFFF,0x18(a4)	| 0117B6
 loc_0117BC:
 	movea.l	#0x3A9C8,a0	| 0117BC
-	jsr	(sub_00AAA8).l	| 0117C2
+	jsr	(Anim_DrawAndStep).l	| 0117C2
 	movea.l	0x28(a4),a0	| 0117C8
-	jsr	(sub_00A232).l	| 0117CC
+	jsr	(Distance_To).l	| 0117CC
 	cmpi.w	#0x5A,d0	| 0117D2
 	bcs.w	loc_0117EC	| 0117D6
 	movea.l	#0x3AA90,a0	| 0117DA
-	jsr	(sub_00AA10).l	| 0117E0
+	jsr	(Anim_Start).l	| 0117E0
 	move.l	#loc_0117F4,(a4)	| 0117E6
 loc_0117EC:
-	jsr	(sub_00A5CA).l	| 0117EC
+	jsr	(Collision_WithPlayers).l	| 0117EC
 	rts	| 0117F2
 loc_0117F4:
-	jsr	(sub_00A950).l	| 0117F4
-	jsr	(sub_00A95A).l	| 0117FA
+	jsr	(Object_MoveX).l	| 0117F4
+	jsr	(Object_MoveY).l	| 0117FA
 	movea.l	#0x3A9D8,a0	| 011800
-	jsr	(sub_00AAA8).l	| 011806
-	bcs.w	loc_00B3EE	| 01180C
-	jsr	(sub_00A5CA).l	| 011810
+	jsr	(Anim_DrawAndStep).l	| 011806
+	bcs.w	Object_Delete	| 01180C
+	jsr	(Collision_WithPlayers).l	| 011810
 	rts	| 011816
 loc_011818:
 	move.l	#0x5000,d0	| 011818
-	jsr	(sub_00A738).l	| 01181E
+	jsr	(Score_Add).l	| 01181E
 loc_011824:
-	movea.l	#loc_00AEA4,a0	| 011824
+	movea.l	#Explosion_Boss,a0	| 011824
 	move.w	#0xF000,d0	| 01182A
-	jsr	(sub_00B342).l	| 01182E
+	jsr	(Object_CreateAtSelf).l	| 01182E
 	move.l	#0x3AAC8,0x1C(a1)	| 011834
 	move.w	#0x20,0x40(a1)	| 01183C
 	move.w	#0x0,0x42(a1)	| 011842
-	bset.b	#0x4,(ram_108028-A5_BASE,a5)	| 011848
+	bset.b	#0x4,(Play_Flags-A5_BASE,a5)	| 011848
 	move.l	#loc_011860,(a4)	| 01184E
 	move.w	#0x14E6,d0	| 011854
-	jsr	(sub_00BECA).l	| 011858
+	jsr	(Sound_Queue).l	| 011858
 	rts	| 01185E
 loc_011860:
-	jsr	(sub_00A93E).l	| 011860
+	jsr	(Object_CopyParentPos).l	| 011860
 	move.w	0x50(a4),d0	| 011866
 	add.w	d0,0x10(a4)	| 01186A
 	move.w	0x60(a4),d0	| 01186E
 	add.w	d0,0x10(a4)	| 011872
 	move.w	0x52(a4),d0	| 011876
 	add.w	d0,0x14(a4)	| 01187A
-	jsr	(sub_00B43E).l	| 01187E
+	jsr	(Sprite_Queue).l	| 01187E
 	rts	| 011884
 loc_011886:
 	move.w	#0xFFD8,0x50(a4)	| 011886
@@ -16405,17 +16604,17 @@ loc_011886:
 	move.w	#0xFFFF,0x18(a4)	| 0118A4
 	move.w	#0x6000,0x1A(a4)	| 0118AA
 	movea.l	#0x3AA64,a0	| 0118B0
-	jsr	(sub_00AA10).l	| 0118B6
+	jsr	(Anim_Start).l	| 0118B6
 	move.l	#0x118C2,(a4)	| 0118BC
-	jsr	(sub_00A93E).l	| 0118C2
+	jsr	(Object_CopyParentPos).l	| 0118C2
 	move.w	0x50(a4),d0	| 0118C8
 	add.w	d0,0x10(a4)	| 0118CC
 	move.w	0x52(a4),d0	| 0118D0
 	add.w	d0,0x14(a4)	| 0118D4
 	movea.l	#0x3A930,a0	| 0118D8
-	jsr	(sub_00AAA8).l	| 0118DE
+	jsr	(Anim_DrawAndStep).l	| 0118DE
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 0118E4
-	bne.w	loc_00B3EE	| 0118EA
+	bne.w	Object_Delete	| 0118EA
 	rts	| 0118EE
 loc_0118F0:
 	move.w	#0xFFE8,0x50(a4)	| 0118F0
@@ -16426,17 +16625,17 @@ loc_0118F0:
 	move.w	#0xFFFF,0x18(a4)	| 01190E
 	move.w	#0x6000,0x1A(a4)	| 011914
 	movea.l	#0x3AA6C,a0	| 01191A
-	jsr	(sub_00AA10).l	| 011920
+	jsr	(Anim_Start).l	| 011920
 	move.l	#0x1192C,(a4)	| 011926
-	jsr	(sub_00A93E).l	| 01192C
+	jsr	(Object_CopyParentPos).l	| 01192C
 	move.w	0x50(a4),d0	| 011932
 	add.w	d0,0x10(a4)	| 011936
 	move.w	0x52(a4),d0	| 01193A
 	add.w	d0,0x14(a4)	| 01193E
 	movea.l	#0x3A954,a0	| 011942
-	jsr	(sub_00AAA8).l	| 011948
+	jsr	(Anim_DrawAndStep).l	| 011948
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 01194E
-	bne.w	loc_00B3EE	| 011954
+	bne.w	Object_Delete	| 011954
 	rts	| 011958
 loc_01195A:
 	move.w	#0x20,0x50(a4)	| 01195A
@@ -16447,17 +16646,17 @@ loc_01195A:
 	move.w	#0xFFFF,0x18(a4)	| 011978
 	move.w	#0x6000,0x1A(a4)	| 01197E
 	movea.l	#0x3AA68,a0	| 011984
-	jsr	(sub_00AA10).l	| 01198A
+	jsr	(Anim_Start).l	| 01198A
 	move.l	#0x11996,(a4)	| 011990
-	jsr	(sub_00A93E).l	| 011996
+	jsr	(Object_CopyParentPos).l	| 011996
 	move.w	0x50(a4),d0	| 01199C
 	add.w	d0,0x10(a4)	| 0119A0
 	move.w	0x52(a4),d0	| 0119A4
 	add.w	d0,0x14(a4)	| 0119A8
 	movea.l	#0x3A948,a0	| 0119AC
-	jsr	(sub_00AAA8).l	| 0119B2
+	jsr	(Anim_DrawAndStep).l	| 0119B2
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 0119B8
-	bne.w	loc_00B3EE	| 0119BE
+	bne.w	Object_Delete	| 0119BE
 	rts	| 0119C2
 loc_0119C4:
 	move.w	#0xFFC0,0x50(a4)	| 0119C4
@@ -16468,42 +16667,42 @@ loc_0119C4:
 	move.w	#0xFFFF,0x18(a4)	| 0119E2
 	move.w	#0x1800,0x1A(a4)	| 0119E8
 	movea.l	#0x3AA70,a0	| 0119EE
-	jsr	(sub_00AA10).l	| 0119F4
+	jsr	(Anim_Start).l	| 0119F4
 	move.w	#0x40,0x42(a4)	| 0119FA
 	move.w	#0x1891,d0	| 011A00
-	jsr	(sub_00BECA).l	| 011A04
+	jsr	(Sound_Queue).l	| 011A04
 	move.l	#0x11A10,(a4)	| 011A0A
-	jsr	(sub_00A93E).l	| 011A10
+	jsr	(Object_CopyParentPos).l	| 011A10
 	move.w	0x50(a4),d0	| 011A16
 	add.w	d0,0x10(a4)	| 011A1A
 	move.w	0x52(a4),d0	| 011A1E
 	add.w	d0,0x14(a4)	| 011A22
 	movea.l	#0x3A95C,a0	| 011A26
-	jsr	(sub_00AAA8).l	| 011A2C
+	jsr	(Anim_DrawAndStep).l	| 011A2C
 	subq.w	#0x1,0x42(a4)	| 011A32
 	bne.w	loc_011A68	| 011A36
 	move.w	#0x40,0x42(a4)	| 011A3A
-	jsr	(sub_00A71C).l	| 011A40
+	jsr	(Random_Next).l	| 011A40
 	andi.w	#0x7,d0	| 011A46
 	lsl.w	#0x1,d0	| 011A4A
 	movea.l	#0x3AAE0,a0	| 011A4C
 	move.w	(a0,d0.w),0x40(a4)	| 011A52
 	move.w	#0x1491,d0	| 011A58
-	jsr	(sub_00BECA).l	| 011A5C
+	jsr	(Sound_Queue).l	| 011A5C
 	move.l	#loc_011A74,(a4)	| 011A62
 loc_011A68:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 011A68
-	bne.w	loc_00B3EE	| 011A6E
+	bne.w	Object_Delete	| 011A6E
 	rts	| 011A72
 loc_011A74:
 	subq.w	#0x1,0x40(a4)	| 011A74
 	bne.w	loc_011A8C	| 011A78
 	move.w	#0x1891,d0	| 011A7C
-	jsr	(sub_00BECA).l	| 011A80
+	jsr	(Sound_Queue).l	| 011A80
 	move.l	#0x11A10,(a4)	| 011A86
 loc_011A8C:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 011A8C
-	bne.w	loc_00B3EE	| 011A92
+	bne.w	Object_Delete	| 011A92
 	rts	| 011A96
 loc_011A98:
 	move.l	#0x3B37E,0x50(a4)	| 011A98
@@ -16525,22 +16724,22 @@ loc_011AE2:
 	move.l	#0x8000,0x60(a4)	| 011B02
 	movea.l	#loc_011E84,a0	| 011B0A
 	move.w	#0xA000,d0	| 011B10
-	jsr	(sub_00B342).l	| 011B14
+	jsr	(Object_CreateAtSelf).l	| 011B14
 	movea.l	#loc_011F16,a0	| 011B1A
 	move.w	#0xA000,d0	| 011B20
-	jsr	(sub_00B342).l	| 011B24
+	jsr	(Object_CreateAtSelf).l	| 011B24
 	movea.l	#loc_011F96,a0	| 011B2A
 	move.w	#0xA000,d0	| 011B30
-	jsr	(sub_00B342).l	| 011B34
+	jsr	(Object_CreateAtSelf).l	| 011B34
 	movea.l	#0x3AA7C,a0	| 011B3A
-	jsr	(sub_00AA10).l	| 011B40
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 011B46
+	jsr	(Anim_Start).l	| 011B40
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 011B46
 	lsl.w	#0x1,d0	| 011B4A
 	movea.l	#0x10EF0,a0	| 011B4C
 	move.w	(a0,d0.w),0x68(a4)	| 011B52
 	move.w	(a0,d0.w),0x6A(a4)	| 011B58
 	move.l	#0x11B64,(a4)	| 011B5E
-	jsr	(sub_00A950).l	| 011B64
+	jsr	(Object_MoveX).l	| 011B64
 	jsr	(sub_011DC2,pc)	| 011B6A
 	nop	| 011B6E
 	cmpi.w	#0x180,0x10(a4)	| 011B70
@@ -16552,7 +16751,7 @@ loc_011AE2:
 loc_011B96:
 	rts	| 011B96
 loc_011B98:
-	jsr	(sub_00A950).l	| 011B98
+	jsr	(Object_MoveX).l	| 011B98
 	jsr	(sub_011DC2,pc)	| 011B9E
 	nop	| 011BA2
 	move.l	0x60(a4),d0	| 011BA4
@@ -16570,7 +16769,7 @@ loc_011BD8:
 	nop	| 011BDC
 	rts	| 011BDE
 loc_011BE0:
-	jsr	(sub_00A950).l	| 011BE0
+	jsr	(Object_MoveX).l	| 011BE0
 	jsr	(sub_011DC2,pc)	| 011BE6
 	nop	| 011BEA
 	move.l	0x60(a4),d0	| 011BEC
@@ -16584,7 +16783,7 @@ loc_011C0E:
 	nop	| 011C12
 	rts	| 011C14
 loc_011C16:
-	jsr	(sub_00A950).l	| 011C16
+	jsr	(Object_MoveX).l	| 011C16
 	jsr	(sub_011DC2,pc)	| 011C1C
 	nop	| 011C20
 	move.l	0x60(a4),d0	| 011C22
@@ -16602,7 +16801,7 @@ loc_011C56:
 	nop	| 011C5A
 	rts	| 011C5C
 loc_011C5E:
-	jsr	(sub_00A950).l	| 011C5E
+	jsr	(Object_MoveX).l	| 011C5E
 	jsr	(sub_011DC2,pc)	| 011C64
 	nop	| 011C68
 	move.l	0x60(a4),d0	| 011C6A
@@ -16621,11 +16820,11 @@ sub_011C94:
 	move.w	0x6A(a4),0x68(a4)	| 011C9C
 	movea.l	#loc_011D1C,a0	| 011CA2
 	move.w	#0xFF00,d0	| 011CA8
-	jsr	(sub_00B342).l	| 011CAC
+	jsr	(Object_CreateAtSelf).l	| 011CAC
 	bcs.w	loc_011CC6	| 011CB2
 	movea.l	#loc_011CC8,a0	| 011CB6
 	move.w	#0xFF00,d0	| 011CBC
-	jsr	(sub_00B342).l	| 011CC0
+	jsr	(Object_CreateAtSelf).l	| 011CC0
 loc_011CC6:
 	rts	| 011CC6
 loc_011CC8:
@@ -16635,14 +16834,14 @@ loc_011CC8:
 	move.w	#0x3700,0x1A(a4)	| 011CDA
 	move.w	#0x2F00,0x34(a4)	| 011CE0
 	movea.l	#0x3AA9C,a0	| 011CE6
-	jsr	(sub_00AA10).l	| 011CEC
+	jsr	(Anim_Start).l	| 011CEC
 	move.l	#0x11CF8,(a4)	| 011CF2
-	jsr	(sub_00A93E).l	| 011CF8
+	jsr	(Object_CopyParentPos).l	| 011CF8
 	addi.w	#0xFFE8,0x10(a4)	| 011CFE
 	movea.l	#0x3AA4C,a0	| 011D04
-	jsr	(sub_00AAA8).l	| 011D0A
+	jsr	(Anim_DrawAndStep).l	| 011D0A
 	bcc.w	loc_011D1A	| 011D10
-	jmp	(loc_00B3EE).l	| 011D14
+	jmp	(Object_Delete).l	| 011D14
 loc_011D1A:
 	rts	| 011D1A
 loc_011D1C:
@@ -16659,37 +16858,37 @@ loc_011D1C:
 	move.w	#0x1,0x20(a4)	| 011D5A
 	move.l	#0x2F7F8,0x1C(a4)	| 011D60
 	movea.l	#0x2F708,a0	| 011D68
-	jsr	(sub_00AA10).l	| 011D6E
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 011D74
+	jsr	(Anim_Start).l	| 011D6E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 011D74
 	movea.l	#0x10F30,a0	| 011D78
 	move.b	(a0,d0.w),0x5A(a4)	| 011D7E
 	movea.l	#0x10F10,a0	| 011D84
 	lsl.w	#0x1,d0	| 011D8A
 	move.w	(a0,d0.w),0x58(a4)	| 011D8C
 	move.w	#0x18,0x56(a4)	| 011D92
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 011D98
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 011D98
 	movea.l	#0x10F30,a0	| 011D9C
 	move.b	(a0,d0.w),d0	| 011DA2
 	andi.w	#0xFF,d0	| 011DA6
 	movea.l	#0x4B000,a0	| 011DAA
 	movea.l	(a0,d0.w),a0	| 011DB0
-	jsr	(sub_00B090).l	| 011DB4
+	jsr	(Object_SetVelocity).l	| 011DB4
 	move.l	#loc_004B0C,(a4)	| 011DBA
 	rts	| 011DC0
 sub_011DC2:
 	moveq	#0x0,d6	| 011DC2
 	moveq	#0x0,d7	| 011DC4
-	jsr	(sub_00A6A8).l	| 011DC6
+	jsr	(Collision_WithGround).l	| 011DC6
 	bcs.w	loc_011DD6	| 011DCC
-	jsr	(sub_00A95A).l	| 011DD0
+	jsr	(Object_MoveY).l	| 011DD0
 loc_011DD6:
 	moveq	#0x20,d6	| 011DD6
 	moveq	#0x0,d7	| 011DD8
-	jsr	(sub_00A6A8).l	| 011DDA
+	jsr	(Collision_WithGround).l	| 011DDA
 	bcs.w	loc_011DF2	| 011DE0
 	moveq	#0x0,d6	| 011DE4
 	moveq	#0x0,d7	| 011DE6
-	jsr	(sub_00A6A8).l	| 011DE8
+	jsr	(Collision_WithGround).l	| 011DE8
 	bcc.w	loc_011DFC	| 011DEE
 loc_011DF2:
 	move.l	0x3C(a4),d0	| 011DF2
@@ -16699,7 +16898,7 @@ loc_011DFC:
 	move.w	#0x5300,0x1A(a4)	| 011DFC
 	move.w	#0x8000,0xA(a4)	| 011E02
 	move.l	0x50(a4),0xC(a4)	| 011E08
-	jsr	(sub_00B43E).l	| 011E0E
+	jsr	(Sprite_Queue).l	| 011E0E
 	btst.b	#0x0,0x27(a4)	| 011E14
 	beq.w	loc_011E60	| 011E1A
 	move.w	0x10(a4),-(a7)	| 011E1E
@@ -16713,16 +16912,16 @@ loc_011DFC:
 	addi.w	#0xFFC0,0x14(a4)	| 011E46
 loc_011E4C:
 	movea.l	#0x3A988,a0	| 011E4C
-	jsr	(sub_00AAA8).l	| 011E52
+	jsr	(Anim_DrawAndStep).l	| 011E52
 	move.w	(a7)+,0x14(a4)	| 011E58
 	move.w	(a7)+,0x10(a4)	| 011E5C
 loc_011E60:
 	move.w	#0xFFFF,0x20(a4)	| 011E60
 	move.w	#0xFFFF,0x22(a4)	| 011E66
-	jsr	(sub_00A4EA).l	| 011E6C
-	jsr	(sub_00A5CA).l	| 011E72
+	jsr	(Collision_WithShots).l	| 011E6C
+	jsr	(Collision_WithPlayers).l	| 011E72
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 011E78
-	bne.w	loc_00B3EE	| 011E7E
+	bne.w	Object_Delete	| 011E7E
 	rts	| 011E82
 loc_011E84:
 	move.l	#0x11ED8,(a4)	| 011E84
@@ -16730,7 +16929,7 @@ loc_011E84:
 	move.w	#0x7FFF,0xA(a4)	| 011E90
 	move.w	#0xFFFF,0x18(a4)	| 011E96
 	movea.l	#0x3AA80,a0	| 011E9C
-	jsr	(sub_00AA10).l	| 011EA2
+	jsr	(Anim_Start).l	| 011EA2
 	move.w	#0xFFF0,0x50(a4)	| 011EA8
 	move.w	#0xFFF8,0x52(a4)	| 011EAE
 	move.l	#0x3A898,0x40(a4)	| 011EB4
@@ -16740,18 +16939,18 @@ loc_011E84:
 	move.l	#0x3A88C,0x40(a4)	| 011ECA
 	move.w	#0x8,0x52(a4)	| 011ED2
 loc_011ED8:
-	jsr	(sub_00A93E).l	| 011ED8
+	jsr	(Object_CopyParentPos).l	| 011ED8
 	move.w	0x50(a4),d0	| 011EDE
 	add.w	d0,0x10(a4)	| 011EE2
 	move.w	0x52(a4),d0	| 011EE6
 	add.w	d0,0x14(a4)	| 011EEA
 	movea.l	0x40(a4),a0	| 011EEE
-	jsr	(sub_00AAA8).l	| 011EF2
+	jsr	(Anim_DrawAndStep).l	| 011EF2
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 011EF8
 	beq.w	loc_011F14	| 011EFE
 	move.w	#0x4,0x40(a4)	| 011F02
 	move.w	#0x0,0x42(a4)	| 011F08
-	move.l	#loc_00AE18,(a4)	| 011F0E
+	move.l	#Explosion_Series,(a4)	| 011F0E
 loc_011F14:
 	rts	| 011F14
 loc_011F16:
@@ -16760,7 +16959,7 @@ loc_011F16:
 	move.w	#0x8001,0xA(a4)	| 011F22
 	move.w	#0xFFFF,0x18(a4)	| 011F28
 	movea.l	#0x3AA84,a0	| 011F2E
-	jsr	(sub_00AA10).l	| 011F34
+	jsr	(Anim_Start).l	| 011F34
 	move.w	#0x8,0x50(a4)	| 011F3A
 	move.w	#0xFFF0,0x52(a4)	| 011F40
 	move.l	#0x3A8AC,0x40(a4)	| 011F46
@@ -16770,15 +16969,15 @@ loc_011F16:
 	move.w	#0x10,0x52(a4)	| 011F5C
 	move.l	#0x3A8A4,0x40(a4)	| 011F62
 loc_011F6A:
-	jsr	(sub_00A93E).l	| 011F6A
+	jsr	(Object_CopyParentPos).l	| 011F6A
 	move.w	0x50(a4),d0	| 011F70
 	add.w	d0,0x10(a4)	| 011F74
 	move.w	0x52(a4),d0	| 011F78
 	add.w	d0,0x14(a4)	| 011F7C
 	movea.l	0x40(a4),a0	| 011F80
-	jsr	(sub_00AAA8).l	| 011F84
+	jsr	(Anim_DrawAndStep).l	| 011F84
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 011F8A
-	bne.w	loc_00B3EE	| 011F90
+	bne.w	Object_Delete	| 011F90
 	rts	| 011F94
 loc_011F96:
 	move.l	#0x11FEA,(a4)	| 011F96
@@ -16786,7 +16985,7 @@ loc_011F96:
 	move.w	#0x8001,0xA(a4)	| 011FA2
 	move.w	#0xFFFF,0x18(a4)	| 011FA8
 	movea.l	#0x3AA88,a0	| 011FAE
-	jsr	(sub_00AA10).l	| 011FB4
+	jsr	(Anim_Start).l	| 011FB4
 	move.w	#0x8,0x50(a4)	| 011FBA
 	move.w	#0xFFF8,0x52(a4)	| 011FC0
 	move.l	#0x3A8D4,0x40(a4)	| 011FC6
@@ -16796,15 +16995,15 @@ loc_011F96:
 	move.w	#0x8,0x52(a4)	| 011FDC
 	move.l	#0x3A8B4,0x40(a4)	| 011FE2
 loc_011FEA:
-	jsr	(sub_00A93E).l	| 011FEA
+	jsr	(Object_CopyParentPos).l	| 011FEA
 	move.w	0x50(a4),d0	| 011FF0
 	add.w	d0,0x10(a4)	| 011FF4
 	move.w	0x52(a4),d0	| 011FF8
 	add.w	d0,0x14(a4)	| 011FFC
 	movea.l	0x40(a4),a0	| 012000
-	jsr	(sub_00AAA8).l	| 012004
+	jsr	(Anim_DrawAndStep).l	| 012004
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 01200A
-	bne.w	loc_00B3EE	| 012010
+	bne.w	Object_Delete	| 012010
 	rts	| 012014
 loc_012016:
 	move.l	#0x1800180,d0	| 012016
@@ -16822,13 +17021,13 @@ loc_012024:
 	move.w	#0xFFFF,0x18(a4)	| 012048
 	move.w	#0x5900,0x1A(a4)	| 01204E
 	movea.l	#0x3AA74,a0	| 012054
-	jsr	(sub_00AA10).l	| 01205A
+	jsr	(Anim_Start).l	| 01205A
 	move.l	#0x12066,(a4)	| 012060
 	movea.l	0x28(a4),a0	| 012066
 	btst.b	#0x0,0x27(a0)	| 01206A
 	beq.w	loc_012084	| 012070
 	move.w	#0x1892,d0	| 012074
-	jsr	(sub_00BECA).l	| 012078
+	jsr	(Sound_Queue).l	| 012078
 	move.l	#loc_012086,(a4)	| 01207E
 loc_012084:
 	rts	| 012084
@@ -16849,7 +17048,7 @@ loc_0120BA:
 	move.w	0x54(a4),d0	| 0120BE
 	lsl.w	#0x1,d0	| 0120C2
 	move.w	0x10(a4),(a0,d0.w)	| 0120C4
-	move.w	(ram_107DD4-A5_BASE,a5),d0	| 0120CA
+	move.w	(Frame_Counter-A5_BASE,a5),d0	| 0120CA
 	andi.w	#0x1,d0	| 0120CE
 	move.b	0x26(a4),d1	| 0120D2
 	eor.b	d1,d0	| 0120D6
@@ -16878,7 +17077,7 @@ loc_0120DE:
 	andi.w	#0x1F,d0	| 012120
 	lsl.w	#0x2,d0	| 012124
 	move.l	(a0,d0.w),0xC(a4)	| 012126
-	jsr	(sub_00B43E).l	| 01212C
+	jsr	(Sprite_Queue).l	| 01212C
 	move.l	0x10(a4),d0	| 012132
 	move.l	0x14(a4),d1	| 012136
 	move.l	(a7)+,0x14(a4)	| 01213A
@@ -16887,7 +17086,7 @@ loc_0120DE:
 	bne.b	loc_0120DE	| 012144
 	move.l	d0,0x10(a4)	| 012146
 	move.l	d1,0x14(a4)	| 01214A
-	jsr	(sub_00AA5E).l	| 01214E
+	jsr	(Anim_Step).l	| 01214E
 	addq.w	#0x1,0x54(a4)	| 012154
 	andi.w	#0x3FF,0x54(a4)	| 012158
 	rts	| 01215E
@@ -16906,8 +17105,8 @@ loc_012160:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 012188
 	beq.w	loc_0121A2	| 01218E
 	move.w	#0x1492,d0	| 012192
-	jsr	(sub_00BECA).l	| 012196
-	jsr	(loc_00B3EE).l	| 01219C
+	jsr	(Sound_Queue).l	| 012196
+	jsr	(Object_Delete).l	| 01219C
 loc_0121A2:
 	rts	| 0121A2
 sub_0121A4:
@@ -16952,12 +17151,12 @@ loc_012264:
 	subi.w	#0x10,0x52(a4)	| 01226A
 	movea.l	#loc_01235E,a0	| 012270
 	move.w	#0x9000,d0	| 012276
-	jsr	(sub_00B342).l	| 01227A
+	jsr	(Object_CreateAtSelf).l	| 01227A
 	move.w	0x50(a4),0x50(a1)	| 012280
 	move.w	0x52(a4),0x52(a1)	| 012286
 	dbra	d6,loc_012264	| 01228C
 	move.l	#0x12296,(a4)	| 012290
-	jsr	(sub_00A492).l	| 012296
+	jsr	(Object_ScrollLayer1).l	| 012296
 	andi.w	#0x1FF,0x14(a4)	| 01229C
 	jsr	(sub_01231E,pc)	| 0122A2
 	nop	| 0122A6
@@ -16966,39 +17165,39 @@ loc_012264:
 	move.l	#0x0,0x3C(a4)	| 0122B2
 	move.l	#0xA00,0x40(a4)	| 0122BA
 	move.w	#0x18D8,d0	| 0122C2
-	jsr	(sub_00BECA).l	| 0122C6
+	jsr	(Sound_Queue).l	| 0122C6
 	move.w	#0x1898,d0	| 0122CC
-	jsr	(sub_00BECA).l	| 0122D0
+	jsr	(Sound_Queue).l	| 0122D0
 	move.l	#loc_0122EE,(a4)	| 0122D6
 loc_0122DC:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 0122DC
 	beq.w	loc_0122EC	| 0122E2
-	jmp	(loc_00B3EE).l	| 0122E6
+	jmp	(Object_Delete).l	| 0122E6
 loc_0122EC:
 	rts	| 0122EC
 loc_0122EE:
 	move.w	#0x18D0,d0	| 0122EE
-	jsr	(sub_00BECA).l	| 0122F2
+	jsr	(Sound_Queue).l	| 0122F2
 	move.l	#0x122FE,(a4)	| 0122F8
-	jsr	(sub_00A95A).l	| 0122FE
+	jsr	(Object_MoveY).l	| 0122FE
 	jsr	(sub_01231E,pc)	| 012304
 	nop	| 012308
 	move.l	0x40(a4),d0	| 01230A
 	sub.l	d0,0x3C(a4)	| 01230E
-	jsr	(sub_00A44E).l	| 012312
-	bcs.w	loc_00B3EE	| 012318
+	jsr	(Object_CheckOffscreen).l	| 012312
+	bcs.w	Object_Delete	| 012318
 	rts	| 01231C
 sub_01231E:
 	move.l	0x10(a4),-(a7)	| 01231E
-	jsr	(sub_00A44E).l	| 012322
+	jsr	(Object_CheckOffscreen).l	| 012322
 	bcs.w	loc_012358	| 012328
 	move.l	#0x3B5A6,0xC(a4)	| 01232C
-	jsr	(sub_00B43E).l	| 012334
+	jsr	(Sprite_Queue).l	| 012334
 	addi.w	#0x90,0x10(a4)	| 01233A
-	jsr	(sub_00A44E).l	| 012340
+	jsr	(Object_CheckOffscreen).l	| 012340
 	bcs.w	loc_012358	| 012346
 	move.l	#0x3B608,0xC(a4)	| 01234A
-	jsr	(sub_00B43E).l	| 012352
+	jsr	(Sprite_Queue).l	| 012352
 loc_012358:
 	move.l	(a7)+,0x10(a4)	| 012358
 	rts	| 01235C
@@ -17012,25 +17211,25 @@ loc_01235E:
 	move.w	#0xC,0x20(a4)	| 012382
 	move.w	#0xC,0x22(a4)	| 012388
 	move.l	#0x3B45E,0x1C(a4)	| 01238E
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 012396
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 012396
 	lsl.w	#0x1,d0	| 01239A
 	movea.l	#0x121E2,a0	| 01239C
 	move.w	(a0,d0.w),0x48(a4)	| 0123A2
 	move.w	0x48(a4),0x4A(a4)	| 0123A8
 	move.l	#0x123B4,(a4)	| 0123AE
-	jsr	(sub_00A93E).l	| 0123B4
+	jsr	(Object_CopyParentPos).l	| 0123B4
 	move.w	0x50(a4),d0	| 0123BA
 	add.w	d0,0x10(a4)	| 0123BE
 	move.w	0x52(a4),d0	| 0123C2
 	add.w	d0,0x14(a4)	| 0123C6
-	jsr	(sub_00A3A0).l	| 0123CA
-	jsr	(sub_00AB82).l	| 0123D0
-	jsr	(sub_00A44E).l	| 0123D6
+	jsr	(Direction32_ToPlayer).l	| 0123CA
+	jsr	(Object_TurnToward).l	| 0123D0
+	jsr	(Object_CheckOffscreen).l	| 0123D6
 	bcs.w	loc_0124BC	| 0123DC
 	subq.w	#0x1,0x48(a4)	| 0123E0
 	bne.w	loc_012474	| 0123E4
 	move.w	0x4A(a4),0x48(a4)	| 0123E8
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0123EE
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0123EE
 	movea.l	#0x12202,a0	| 0123F2
 	move.b	(a0,d0.w),d0	| 0123F8
 	movea.l	#0x4B000,a0	| 0123FC
@@ -17039,25 +17238,25 @@ loc_01235E:
 	andi.w	#0xFFFE,d6	| 01240A
 	subq.w	#0x2,d6	| 01240E
 	andi.w	#0x1F,d6	| 012410
-	movea.l	#loc_00B0C0,a0	| 012414
+	movea.l	#EnemyShot,a0	| 012414
 	move.w	#0xF000,d0	| 01241A
-	jsr	(sub_00B342).l	| 01241E
+	jsr	(Object_CreateAtSelf).l	| 01241E
 	bcs.w	loc_012474	| 012424
 	move.w	d6,0x40(a1)	| 012428
 	move.l	a6,0x50(a1)	| 01242C
 	addq.w	#0x2,d6	| 012430
 	andi.w	#0x1F,d6	| 012432
-	movea.l	#loc_00B0C0,a0	| 012436
+	movea.l	#EnemyShot,a0	| 012436
 	move.w	#0xF000,d0	| 01243C
-	jsr	(sub_00B342).l	| 012440
+	jsr	(Object_CreateAtSelf).l	| 012440
 	bcs.w	loc_012474	| 012446
 	move.w	d6,0x40(a1)	| 01244A
 	move.l	a6,0x50(a1)	| 01244E
 	addq.w	#0x2,d6	| 012452
 	andi.w	#0x1F,d6	| 012454
-	movea.l	#loc_00B0C0,a0	| 012458
+	movea.l	#EnemyShot,a0	| 012458
 	move.w	#0xF000,d0	| 01245E
-	jsr	(sub_00B342).l	| 012462
+	jsr	(Object_CreateAtSelf).l	| 012462
 	bcs.w	loc_012474	| 012468
 	move.w	d6,0x40(a1)	| 01246C
 	move.l	a6,0x50(a1)	| 012470
@@ -17067,20 +17266,20 @@ loc_012474:
 	lsl.w	#0x2,d0	| 01247A
 	movea.l	#0x3B466,a0	| 01247C
 	move.l	(a0,d0.w),0xC(a4)	| 012482
-	jsr	(sub_00B43E).l	| 012488
-	jsr	(sub_00A5CA).l	| 01248E
-	jsr	(sub_00A4EA).l	| 012494
+	jsr	(Sprite_Queue).l	| 012488
+	jsr	(Collision_WithPlayers).l	| 01248E
+	jsr	(Collision_WithShots).l	| 012494
 	tst.w	0x20(a4)	| 01249A
 	bne.w	loc_0124BC	| 01249E
 	movea.l	0x28(a4),a0	| 0124A2
 	addq.w	#0x1,0x40(a0)	| 0124A6
 	move.l	#0x300,d0	| 0124AA
-	jsr	(sub_00A738).l	| 0124B0
-	move.l	#loc_00AD10,(a4)	| 0124B6
+	jsr	(Score_Add).l	| 0124B0
+	move.l	#Explosion_Start,(a4)	| 0124B6
 loc_0124BC:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 0124BC
 	beq.w	loc_0124CC	| 0124C2
-	jmp	(loc_00B3EE).l	| 0124C6
+	jmp	(Object_Delete).l	| 0124C6
 loc_0124CC:
 	rts	| 0124CC
 	dc.b	0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x3C,0x00,0x3C
@@ -17099,16 +17298,16 @@ loc_0124FE:
 	move.w	#0x18,0x22(a4)	| 012538
 	move.l	#0x3B658,0x1C(a4)	| 01253E
 	move.l	#0x3B674,0xC(a4)	| 012546
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01254E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01254E
 	lsl.w	#0x1,d0	| 012552
 	movea.l	#0x124CE,a0	| 012554
 	move.w	(a0,d0.w),0x50(a4)	| 01255A
 	move.w	0x50(a4),0x52(a4)	| 012560
 	move.w	#0x0,0x40(a4)	| 012566
 	move.l	#0x12572,(a4)	| 01256C
-	jsr	(sub_00A492).l	| 012572
+	jsr	(Object_ScrollLayer1).l	| 012572
 	andi.w	#0x1FF,0x14(a4)	| 012578
-	jsr	(sub_00A44E).l	| 01257E
+	jsr	(Object_CheckOffscreen).l	| 01257E
 	bcs.w	loc_012640	| 012584
 	subq.w	#0x1,0x50(a4)	| 012588
 	bne.w	loc_012614	| 01258C
@@ -17123,19 +17322,19 @@ loc_0124FE:
 loc_0125B2:
 	movea.l	#loc_012652,a0	| 0125B2
 	move.w	#0xF000,d0	| 0125B8
-	jsr	(sub_00B342).l	| 0125BC
+	jsr	(Object_CreateAtSelf).l	| 0125BC
 	bcs.w	loc_012614	| 0125C2
 	addi.w	#0x10,0x14(a1)	| 0125C6
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0125CC
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0125CC
 	movea.l	#0x124EE,a0	| 0125D0
 	move.b	(a0,d0.w),d0	| 0125D6
 	movea.l	#0x4B000,a0	| 0125DA
 	movea.l	(a0,d0.w),a3	| 0125E0
 	move.w	#0x3,d6	| 0125E4
 loc_0125E8:
-	movea.l	#loc_00B0C0,a0	| 0125E8
+	movea.l	#EnemyShot,a0	| 0125E8
 	move.w	#0xF000,d0	| 0125EE
-	jsr	(sub_00B342).l	| 0125F2
+	jsr	(Object_CreateAtSelf).l	| 0125F2
 	bcs.w	loc_012614	| 0125F8
 	move.w	d4,0x40(a1)	| 0125FC
 	move.l	a3,0x50(a1)	| 012600
@@ -17144,18 +17343,18 @@ loc_0125E8:
 	add.w	d5,0x10(a1)	| 01260C
 	dbra	d6,loc_0125E8	| 012610
 loc_012614:
-	jsr	(sub_00B43E).l	| 012614
-	jsr	(sub_00A5CA).l	| 01261A
-	jsr	(sub_00A4EA).l	| 012620
+	jsr	(Sprite_Queue).l	| 012614
+	jsr	(Collision_WithPlayers).l	| 01261A
+	jsr	(Collision_WithShots).l	| 012620
 	tst.w	0x20(a4)	| 012626
 	bne.w	loc_012640	| 01262A
 	move.l	#0x200,d0	| 01262E
-	jsr	(sub_00A738).l	| 012634
-	move.l	#loc_00AD10,(a4)	| 01263A
+	jsr	(Score_Add).l	| 012634
+	move.l	#Explosion_Start,(a4)	| 01263A
 loc_012640:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 012640
 	beq.w	loc_012650	| 012646
-	jmp	(loc_00B3EE).l	| 01264A
+	jmp	(Object_Delete).l	| 01264A
 loc_012650:
 	rts	| 012650
 loc_012652:
@@ -17168,13 +17367,13 @@ loc_012652:
 	move.w	#0x0,0x36(a4)	| 01267A
 	move.l	#0x3B658,0x1C(a4)	| 012680
 	movea.l	#0x3B660,a0	| 012688
-	jsr	(sub_00AA10).l	| 01268E
+	jsr	(Anim_Start).l	| 01268E
 	move.l	#0x1269A,(a4)	| 012694
-	jsr	(sub_00A492).l	| 01269A
+	jsr	(Object_ScrollLayer1).l	| 01269A
 	movea.l	#0x3B664,a0	| 0126A0
-	jsr	(sub_00AAA8).l	| 0126A6
+	jsr	(Anim_DrawAndStep).l	| 0126A6
 	bcc.w	loc_0126B6	| 0126AC
-	jmp	(loc_00B3EE).l	| 0126B0
+	jmp	(Object_Delete).l	| 0126B0
 loc_0126B6:
 	rts	| 0126B6
 	dc.b	0x00,0xB4,0x00,0xB4,0x00,0xB4,0x00,0xB4,0x00,0x96,0x00,0x96,0x00,0x78,0x00,0x78
@@ -17200,46 +17399,46 @@ loc_012758:
 	move.w	#0xF,0x22(a4)	| 012792
 	move.l	#0x3B6A4,0x1C(a4)	| 012798
 	move.l	#0x3B704,0xC(a4)	| 0127A0
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0127A8
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0127A8
 	lsl.w	#0x1,d0	| 0127AC
 	movea.l	#0x126B8,a0	| 0127AE
 	move.w	(a0,d0.w),0x40(a4)	| 0127B4
 	move.w	0x40(a4),0x42(a4)	| 0127BA
 	move.l	#0x127C6,(a4)	| 0127C0
-	jsr	(sub_00A492).l	| 0127C6
+	jsr	(Object_ScrollLayer1).l	| 0127C6
 	andi.w	#0x1FF,0x14(a4)	| 0127CC
-	jsr	(sub_00A44E).l	| 0127D2
+	jsr	(Object_CheckOffscreen).l	| 0127D2
 	bcs.w	loc_01284A	| 0127D8
 	subq.w	#0x1,0x40(a4)	| 0127DC
 	bne.w	loc_01281E	| 0127E0
 	move.w	0x42(a4),0x40(a4)	| 0127E4
 	movea.l	#loc_012864,a0	| 0127EA
 	move.w	#0xF000,d0	| 0127F0
-	jsr	(sub_00B342).l	| 0127F4
+	jsr	(Object_CreateAtSelf).l	| 0127F4
 	bcs.w	loc_01281E	| 0127FA
 	addi.w	#0x18,0x14(a1)	| 0127FE
 	movea.l	#loc_01285C,a0	| 012804
 	move.w	#0xF080,d0	| 01280A
-	jsr	(sub_00B342).l	| 01280E
+	jsr	(Object_CreateAtSelf).l	| 01280E
 	bcs.w	loc_01281E	| 012814
 	addi.w	#0x10,0x14(a1)	| 012818
 loc_01281E:
-	jsr	(sub_00B43E).l	| 01281E
-	jsr	(sub_00A5CA).l	| 012824
-	jsr	(sub_00A4EA).l	| 01282A
+	jsr	(Sprite_Queue).l	| 01281E
+	jsr	(Collision_WithPlayers).l	| 012824
+	jsr	(Collision_WithShots).l	| 01282A
 	tst.w	0x20(a4)	| 012830
 	bne.w	loc_01284A	| 012834
 	move.l	#0x300,d0	| 012838
-	jsr	(sub_00A738).l	| 01283E
-	move.l	#loc_00AD10,(a4)	| 012844
+	jsr	(Score_Add).l	| 01283E
+	move.l	#Explosion_Start,(a4)	| 012844
 loc_01284A:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 01284A
 	beq.w	loc_01285A	| 012850
-	jmp	(loc_00B3EE).l	| 012854
+	jmp	(Object_Delete).l	| 012854
 loc_01285A:
 	rts	| 01285A
 loc_01285C:
-	jsr	(loc_00B3EE).l	| 01285C
+	jsr	(Object_Delete).l	| 01285C
 	rts	| 012862
 loc_012864:
 	addq.w	#0x2,0x10(a4)	| 012864
@@ -17253,7 +17452,7 @@ loc_012864:
 	move.w	#0x0,0x36(a4)	| 012896
 	move.l	#0x3B750,0xC(a4)	| 01289C
 	moveq	#0x0,d1	| 0128A4
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0128A6
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0128A6
 	lsl.w	#0x2,d0	| 0128AA
 	movea.l	#0x12718,a0	| 0128AC
 	move.l	(a0,d0.w),0x38(a4)	| 0128B2
@@ -17261,11 +17460,11 @@ loc_012864:
 	move.l	(a0,d0.w),0x3C(a4)	| 0128BE
 	move.l	#0x3B6B4,0x1C(a4)	| 0128C4
 	move.w	#0x18B8,d0	| 0128CC
-	jsr	(sub_00BECA).l	| 0128D0
+	jsr	(Sound_Queue).l	| 0128D0
 	move.l	#0x128DC,(a4)	| 0128D6
-	jsr	(sub_00A492).l	| 0128DC
-	jsr	(sub_00A95A).l	| 0128E2
-	jsr	(sub_00A330).l	| 0128E8
+	jsr	(Object_ScrollLayer1).l	| 0128DC
+	jsr	(Object_MoveY).l	| 0128E2
+	jsr	(Player_FindNearest).l	| 0128E8
 	move.w	0x14(a0),d0	| 0128EE
 	cmp.w	0x14(a4),d0	| 0128F2
 	bcc.w	loc_01294E	| 0128F6
@@ -17277,76 +17476,76 @@ loc_012864:
 	neg.l	0x38(a4)	| 012916
 loc_01291A:
 	movea.l	#0x3B6C4,a0	| 01291A
-	jsr	(sub_00AA10).l	| 012920
+	jsr	(Anim_Start).l	| 012920
 	move.l	#0x3B6EC,0x50(a4)	| 012926
 	move.l	#loc_0129B4,0x58(a4)	| 01292E
 	move.l	#0x3B6BC,0x1C(a4)	| 012936
 	move.w	#0x18CD,d0	| 01293E
-	jsr	(sub_00BECA).l	| 012942
+	jsr	(Sound_Queue).l	| 012942
 	move.l	#loc_012978,(a4)	| 012948
 loc_01294E:
-	jsr	(sub_00B43E).l	| 01294E
-	jsr	(sub_00A44E).l	| 012954
+	jsr	(Sprite_Queue).l	| 01294E
+	jsr	(Object_CheckOffscreen).l	| 012954
 	bcc.w	loc_012964	| 01295A
-	jmp	(loc_00B3EE).l	| 01295E
+	jmp	(Object_Delete).l	| 01295E
 loc_012964:
 	move.w	#0xFFFF,0x20(a4)	| 012964
 	move.w	#0xFFFF,0x22(a4)	| 01296A
-	jsr	(sub_00A5CA).l	| 012970
+	jsr	(Collision_WithPlayers).l	| 012970
 	rts	| 012976
 loc_012978:
-	jsr	(sub_00A492).l	| 012978
+	jsr	(Object_ScrollLayer1).l	| 012978
 	movea.l	0x50(a4),a0	| 01297E
-	jsr	(sub_00AAA8).l	| 012982
+	jsr	(Anim_DrawAndStep).l	| 012982
 	bcc.w	loc_012990	| 012988
 	move.l	0x58(a4),(a4)	| 01298C
 loc_012990:
-	jsr	(sub_00A44E).l	| 012990
+	jsr	(Object_CheckOffscreen).l	| 012990
 	bcc.w	loc_0129A0	| 012996
-	jmp	(loc_00B3EE).l	| 01299A
+	jmp	(Object_Delete).l	| 01299A
 loc_0129A0:
 	move.w	#0xFFFF,0x20(a4)	| 0129A0
 	move.w	#0xFFFF,0x22(a4)	| 0129A6
-	jsr	(sub_00A5CA).l	| 0129AC
+	jsr	(Collision_WithPlayers).l	| 0129AC
 	rts	| 0129B2
 loc_0129B4:
 	movea.l	#0x3B6C8,a0	| 0129B4
-	jsr	(sub_00AA10).l	| 0129BA
+	jsr	(Anim_Start).l	| 0129BA
 	move.w	#0x20,0x44(a4)	| 0129C0
 	move.l	#0x129CC,(a4)	| 0129C6
-	jsr	(sub_00A492).l	| 0129CC
+	jsr	(Object_ScrollLayer1).l	| 0129CC
 	movea.l	#0x3B6FC,a0	| 0129D2
-	jsr	(sub_00AAA8).l	| 0129D8
+	jsr	(Anim_DrawAndStep).l	| 0129D8
 	subq.w	#0x1,0x44(a4)	| 0129DE
 	bne.w	loc_012A18	| 0129E2
 	movea.l	#0x3B6C4,a0	| 0129E6
-	jsr	(sub_00AA10).l	| 0129EC
+	jsr	(Anim_Start).l	| 0129EC
 	move.l	0x54(a4),0x50(a4)	| 0129F2
 	move.l	#loc_012A3C,0x58(a4)	| 0129F8
 	move.l	#0x3B6AC,0x1C(a4)	| 012A00
 	move.w	#0x18B8,d0	| 012A08
-	jsr	(sub_00BECA).l	| 012A0C
+	jsr	(Sound_Queue).l	| 012A0C
 	move.l	#loc_012978,(a4)	| 012A12
 loc_012A18:
-	jsr	(sub_00A44E).l	| 012A18
+	jsr	(Object_CheckOffscreen).l	| 012A18
 	bcc.w	loc_012A28	| 012A1E
-	jmp	(loc_00B3EE).l	| 012A22
+	jmp	(Object_Delete).l	| 012A22
 loc_012A28:
 	move.w	#0xFFFF,0x20(a4)	| 012A28
 	move.w	#0xFFFF,0x22(a4)	| 012A2E
-	jsr	(sub_00A5CA).l	| 012A34
+	jsr	(Collision_WithPlayers).l	| 012A34
 	rts	| 012A3A
 loc_012A3C:
-	jsr	(sub_00A492).l	| 012A3C
-	jsr	(sub_00A950).l	| 012A42
-	jsr	(sub_00B43E).l	| 012A48
-	jsr	(sub_00A44E).l	| 012A4E
+	jsr	(Object_ScrollLayer1).l	| 012A3C
+	jsr	(Object_MoveX).l	| 012A42
+	jsr	(Sprite_Queue).l	| 012A48
+	jsr	(Object_CheckOffscreen).l	| 012A4E
 	bcc.w	loc_012A5E	| 012A54
-	jmp	(loc_00B3EE).l	| 012A58
+	jmp	(Object_Delete).l	| 012A58
 loc_012A5E:
 	move.w	#0xFFFF,0x20(a4)	| 012A5E
 	move.w	#0xFFFF,0x22(a4)	| 012A64
-	jsr	(sub_00A5CA).l	| 012A6A
+	jsr	(Collision_WithPlayers).l	| 012A6A
 	rts	| 012A70
 	dc.b	0x00,0xD2,0x00,0xD2,0x00,0xD2,0x00,0xD2,0x00,0xD2,0x00,0xD2,0x00,0x96,0x00,0x96
 	dc.b	0x00,0x6C,0x00,0x6C,0x00,0x6C,0x00,0x6C,0x00,0x6C,0x00,0x6C,0x00,0x6C,0x00,0x6C
@@ -17384,20 +17583,20 @@ loc_012AC6:
 	lsl.w	#0x1,d0	| 012B28
 	move.l	#0x3B806,0x1C(a4)	| 012B2A
 	add.l	d0,0x1C(a4)	| 012B32
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 012B36
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 012B36
 	lsl.w	#0x1,d0	| 012B3A
 	movea.l	#0x12A72,a0	| 012B3C
 	move.w	(a0,d0.w),0x50(a4)	| 012B42
 	move.w	0x50(a4),0x52(a4)	| 012B48
 	move.l	#0x12B54,(a4)	| 012B4E
-	jsr	(sub_00A492).l	| 012B54
+	jsr	(Object_ScrollLayer1).l	| 012B54
 	andi.w	#0x1FF,0x14(a4)	| 012B5A
-	jsr	(sub_00A44E).l	| 012B60
+	jsr	(Object_CheckOffscreen).l	| 012B60
 	bcs.w	loc_012BF2	| 012B66
 	subq.w	#0x1,0x50(a4)	| 012B6A
 	bne.w	loc_012BC6	| 012B6E
 	move.w	0x52(a4),0x50(a4)	| 012B72
-	jsr	(sub_00A3A0).l	| 012B78
+	jsr	(Direction32_ToPlayer).l	| 012B78
 	move.w	0x40(a4),d1	| 012B7E
 	cmp.w	d1,d0	| 012B82
 	bcs.w	loc_012BC6	| 012B84
@@ -17405,29 +17604,29 @@ loc_012AC6:
 	cmp.w	d1,d0	| 012B8C
 	bcc.w	loc_012BC6	| 012B8E
 	move.w	d0,d5	| 012B92
-	movea.l	#loc_00B0C0,a0	| 012B94
+	movea.l	#EnemyShot,a0	| 012B94
 	move.w	#0xF000,d0	| 012B9A
-	jsr	(sub_00B342).l	| 012B9E
+	jsr	(Object_CreateAtSelf).l	| 012B9E
 	bcs.w	loc_012BC6	| 012BA4
 	move.w	d5,0x40(a1)	| 012BA8
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 012BAC
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 012BAC
 	movea.l	#0x12A92,a0	| 012BB0
 	move.b	(a0,d0.w),d0	| 012BB6
 	movea.l	#0x4B000,a0	| 012BBA
 	move.l	(a0,d0.w),0x50(a1)	| 012BC0
 loc_012BC6:
-	jsr	(sub_00B43E).l	| 012BC6
-	jsr	(sub_00A5CA).l	| 012BCC
-	jsr	(sub_00A4EA).l	| 012BD2
+	jsr	(Sprite_Queue).l	| 012BC6
+	jsr	(Collision_WithPlayers).l	| 012BCC
+	jsr	(Collision_WithShots).l	| 012BD2
 	tst.w	0x20(a4)	| 012BD8
 	bne.w	loc_012BF2	| 012BDC
 	move.l	#0x300,d0	| 012BE0
-	jsr	(sub_00A738).l	| 012BE6
-	move.l	#loc_00AD10,(a4)	| 012BEC
+	jsr	(Score_Add).l	| 012BE6
+	move.l	#Explosion_Start,(a4)	| 012BEC
 loc_012BF2:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 012BF2
 	beq.w	loc_012C02	| 012BF8
-	jmp	(loc_00B3EE).l	| 012BFC
+	jmp	(Object_Delete).l	| 012BFC
 loc_012C02:
 	rts	| 012C02
 	dc.b	0x00,0x48,0x00,0x48,0x00,0x48,0x00,0x48,0x00,0x2A,0x00,0x2A,0x00,0x2A,0x00,0x1E
@@ -17442,8 +17641,8 @@ loc_012C34:
 	move.w	#0x0,0x36(a4)	| 012C54
 	move.l	#0x3B856,0x1C(a4)	| 012C5A
 	movea.l	#0x3B866,a0	| 012C62
-	jsr	(sub_00AA10).l	| 012C68
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 012C6E
+	jsr	(Anim_Start).l	| 012C68
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 012C6E
 	lsl.w	#0x1,d0	| 012C72
 	movea.l	#0x12C04,a0	| 012C74
 	move.w	(a0,d0.w),0x40(a4)	| 012C7A
@@ -17451,27 +17650,27 @@ loc_012C34:
 	move.l	#loc_012C8E,(a4)	| 012C86
 	rts	| 012C8C
 loc_012C8E:
-	jsr	(sub_00A492).l	| 012C8E
+	jsr	(Object_ScrollLayer1).l	| 012C8E
 	andi.w	#0x1FF,0x14(a4)	| 012C94
-	jsr	(sub_00A44E).l	| 012C9A
+	jsr	(Object_CheckOffscreen).l	| 012C9A
 	bcs.w	loc_012CE8	| 012CA0
 	movea.l	#0x3B872,a0	| 012CA4
-	jsr	(sub_00AAA8).l	| 012CAA
+	jsr	(Anim_DrawAndStep).l	| 012CAA
 	subq.w	#0x1,0x40(a4)	| 012CB0
 	bne.w	loc_012CE8	| 012CB4
 	move.w	0x42(a4),0x40(a4)	| 012CB8
 	movea.l	#loc_012D50,a0	| 012CBE
 	move.w	#0xA000,d0	| 012CC4
-	jsr	(sub_00B342).l	| 012CC8
+	jsr	(Object_CreateAtSelf).l	| 012CC8
 	bcs.w	loc_012CE8	| 012CCE
 	addi.w	#0x20,0x10(a1)	| 012CD2
 	movea.l	#loc_012CFA,a0	| 012CD8
 	move.w	#0xA000,d0	| 012CDE
-	jsr	(sub_00B342).l	| 012CE2
+	jsr	(Object_CreateAtSelf).l	| 012CE2
 loc_012CE8:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 012CE8
 	beq.w	loc_012CF8	| 012CEE
-	jmp	(loc_00B3EE).l	| 012CF2
+	jmp	(Object_Delete).l	| 012CF2
 loc_012CF8:
 	rts	| 012CF8
 loc_012CFA:
@@ -17482,13 +17681,13 @@ loc_012CFA:
 	move.w	#0x0,0x24(a4)	| 012D14
 	move.w	#0x0,0x36(a4)	| 012D1A
 	movea.l	#0x3B86A,a0	| 012D20
-	jsr	(sub_00AA10).l	| 012D26
+	jsr	(Anim_Start).l	| 012D26
 	move.l	#0x12D32,(a4)	| 012D2C
-	jsr	(sub_00A492).l	| 012D32
+	jsr	(Object_ScrollLayer1).l	| 012D32
 	movea.l	#0x3B882,a0	| 012D38
-	jsr	(sub_00AAA8).l	| 012D3E
+	jsr	(Anim_DrawAndStep).l	| 012D3E
 	bcc.w	loc_012D4E	| 012D44
-	jmp	(loc_00B3EE).l	| 012D48
+	jmp	(Object_Delete).l	| 012D48
 loc_012D4E:
 	rts	| 012D4E
 loc_012D50:
@@ -17500,8 +17699,8 @@ loc_012D50:
 	move.w	#0x0,0x36(a4)	| 012D70
 	move.l	#0x3B85E,0x1C(a4)	| 012D76
 	movea.l	#0x3B86E,a0	| 012D7E
-	jsr	(sub_00AA10).l	| 012D84
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 012D8A
+	jsr	(Anim_Start).l	| 012D84
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 012D8A
 	movea.l	#0x12C24,a0	| 012D8E
 	move.b	(a0,d0.w),d0	| 012D94
 	movea.l	#0x4B000,a0	| 012D98
@@ -17509,19 +17708,19 @@ loc_012D50:
 	move.l	(a0),0x38(a4)	| 012DA2
 	neg.l	0x38(a4)	| 012DA6
 	move.w	#0x18B9,d0	| 012DAA
-	jsr	(sub_00BECA).l	| 012DAE
+	jsr	(Sound_Queue).l	| 012DAE
 	move.l	#0x12DBA,(a4)	| 012DB4
-	jsr	(sub_00A492).l	| 012DBA
-	jsr	(sub_00A950).l	| 012DC0
-	jsr	(sub_00A44E).l	| 012DC6
+	jsr	(Object_ScrollLayer1).l	| 012DBA
+	jsr	(Object_MoveX).l	| 012DC0
+	jsr	(Object_CheckOffscreen).l	| 012DC6
 	bcc.w	loc_012DD6	| 012DCC
-	jmp	(loc_00B3EE).l	| 012DD0
+	jmp	(Object_Delete).l	| 012DD0
 loc_012DD6:
 	movea.l	#0x3B89A,a0	| 012DD6
-	jsr	(sub_00AAA8).l	| 012DDC
+	jsr	(Anim_DrawAndStep).l	| 012DDC
 	move.w	#0xFFFF,0x20(a4)	| 012DE2
 	move.w	#0xFFFF,0x22(a4)	| 012DE8
-	jsr	(sub_00A5CA).l	| 012DEE
+	jsr	(Collision_WithPlayers).l	| 012DEE
 	rts	| 012DF4
 	dc.b	0x01,0x0E,0x00,0xD2,0x00,0xD2,0x00,0xD2,0x00,0xD2,0x00,0xD2,0x00,0xD2,0x00,0x96
 	dc.b	0x00,0x96,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x5A,0x00,0x5A,0x00,0x5A,0x00,0x5A
@@ -17539,15 +17738,15 @@ loc_012E26:
 	move.l	#loc_012E6C,(a4)	| 012E64
 	rts	| 012E6A
 loc_012E6C:
-	jsr	(sub_00A492).l	| 012E6C
+	jsr	(Object_ScrollLayer1).l	| 012E6C
 	andi.w	#0x1FF,0x14(a4)	| 012E72
-	jsr	(sub_00A44E).l	| 012E78
+	jsr	(Object_CheckOffscreen).l	| 012E78
 	bcs.w	loc_012E88	| 012E7E
-	jsr	(sub_00B43E).l	| 012E82
+	jsr	(Sprite_Queue).l	| 012E82
 loc_012E88:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 012E88
 	beq.w	loc_012E98	| 012E8E
-	jmp	(loc_00B3EE).l	| 012E92
+	jmp	(Object_Delete).l	| 012E92
 loc_012E98:
 	rts	| 012E98
 loc_012E9A:
@@ -17571,20 +17770,20 @@ loc_012ECA:
 	move.w	#0x1E,0x20(a4)	| 012EFE
 	move.w	#0x1E,0x22(a4)	| 012F04
 	movea.l	#0x12DF6,a0	| 012F0A
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 012F10
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 012F10
 	lsl.w	#0x1,d0	| 012F14
 	move.w	(a0,d0.w),0x40(a4)	| 012F16
 	move.w	0x40(a4),0x42(a4)	| 012F1C
 	move.l	#loc_012F2A,(a4)	| 012F22
 	rts	| 012F28
 loc_012F2A:
-	jsr	(sub_00A492).l	| 012F2A
+	jsr	(Object_ScrollLayer1).l	| 012F2A
 	andi.w	#0x1FF,0x14(a4)	| 012F30
-	jsr	(sub_00A44E).l	| 012F36
+	jsr	(Object_CheckOffscreen).l	| 012F36
 	bcs.w	loc_012F96	| 012F3C
-	jsr	(sub_00B43E).l	| 012F40
-	jsr	(sub_00A4EA).l	| 012F46
-	jsr	(sub_00A5CA).l	| 012F4C
+	jsr	(Sprite_Queue).l	| 012F40
+	jsr	(Collision_WithShots).l	| 012F46
+	jsr	(Collision_WithPlayers).l	| 012F4C
 	tst.w	0x20(a4)	| 012F52
 	bne.w	loc_012F60	| 012F56
 	jmp	(loc_012FA8,pc)	| 012F5A
@@ -17595,22 +17794,22 @@ loc_012F60:
 	move.w	0x42(a4),0x40(a4)	| 012F68
 	movea.l	#loc_013030,a0	| 012F6E
 	move.w	#0xF000,d0	| 012F74
-	jsr	(sub_00B342).l	| 012F78
+	jsr	(Object_CreateAtSelf).l	| 012F78
 	bcs.w	loc_012F96	| 012F7E
 	movea.l	#loc_012FBC,a0	| 012F82
 	move.w	#0xF000,d0	| 012F88
-	jsr	(sub_00B342).l	| 012F8C
+	jsr	(Object_CreateAtSelf).l	| 012F8C
 	bcs.w	loc_012F96	| 012F92
 loc_012F96:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 012F96
 	beq.w	loc_012FA6	| 012F9C
-	jmp	(loc_00B3EE).l	| 012FA0
+	jmp	(Object_Delete).l	| 012FA0
 loc_012FA6:
 	rts	| 012FA6
 loc_012FA8:
 	move.l	#0x500,d0	| 012FA8
-	jsr	(sub_00A738).l	| 012FAE
-	move.l	#loc_00AD10,(a4)	| 012FB4
+	jsr	(Score_Add).l	| 012FAE
+	move.l	#Explosion_Start,(a4)	| 012FB4
 	rts	| 012FBA
 loc_012FBC:
 	move.w	#0xC000,0xA(a4)	| 012FBC
@@ -17619,7 +17818,7 @@ loc_012FBC:
 	move.w	#0x0,0x24(a4)	| 012FCE
 	move.w	#0x0,0x36(a4)	| 012FD4
 	movea.l	#0x3B9B2,a0	| 012FDA
-	jsr	(sub_00AA10).l	| 012FE0
+	jsr	(Anim_Start).l	| 012FE0
 	move.l	#0x13014,(a4)	| 012FE6
 	move.l	#0x3B9CE,0x40(a4)	| 012FEC
 	addi.w	#0x8,0x10(a4)	| 012FF4
@@ -17629,11 +17828,11 @@ loc_012FBC:
 	move.l	#0x3B9B6,0x40(a4)	| 013006
 	addi.w	#0xFFF0,0x10(a4)	| 01300E
 loc_013014:
-	jsr	(sub_00A492).l	| 013014
+	jsr	(Object_ScrollLayer1).l	| 013014
 	movea.l	0x40(a4),a0	| 01301A
-	jsr	(sub_00AAA8).l	| 01301E
+	jsr	(Anim_DrawAndStep).l	| 01301E
 	bcc.w	loc_01302E	| 013024
-	jmp	(loc_00B3EE).l	| 013028
+	jmp	(Object_Delete).l	| 013028
 loc_01302E:
 	rts	| 01302E
 loc_013030:
@@ -17644,7 +17843,7 @@ loc_013030:
 	move.w	#0x0,0x36(a4)	| 013048
 	move.l	#0x3BAA6,0xC(a4)	| 01304E
 	move.l	#0x3B9AA,0x1C(a4)	| 013056
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01305E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01305E
 	movea.l	#0x12E16,a0	| 013062
 	move.b	(a0,d0.w),d0	| 013068
 	movea.l	#0x4B000,a0	| 01306C
@@ -17656,19 +17855,19 @@ loc_013030:
 loc_013088:
 	move.l	#0x13098,(a4)	| 013088
 	move.w	#0x18C7,d0	| 01308E
-	jsr	(sub_00BECA).l	| 013092
-	jsr	(sub_00A492).l	| 013098
-	jsr	(sub_00A950).l	| 01309E
-	jsr	(sub_00B43E).l	| 0130A4
+	jsr	(Sound_Queue).l	| 013092
+	jsr	(Object_ScrollLayer1).l	| 013098
+	jsr	(Object_MoveX).l	| 01309E
+	jsr	(Sprite_Queue).l	| 0130A4
 	move.w	#0xFFFF,0x20(a4)	| 0130AA
 	move.w	#0xFFFF,0x22(a4)	| 0130B0
-	jsr	(sub_00A5CA).l	| 0130B6
+	jsr	(Collision_WithPlayers).l	| 0130B6
 	move.w	#0xFFFF,0x20(a4)	| 0130BC
 	move.w	#0xFFFF,0x22(a4)	| 0130C2
-	jsr	(sub_00A4EA).l	| 0130C8
-	jsr	(sub_00A44E).l	| 0130CE
+	jsr	(Collision_WithShots).l	| 0130C8
+	jsr	(Object_CheckOffscreen).l	| 0130CE
 	bcc.w	loc_0130DE	| 0130D4
-	jmp	(loc_00B3EE).l	| 0130D8
+	jmp	(Object_Delete).l	| 0130D8
 loc_0130DE:
 	rts	| 0130DE
 	dc.b	0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78
@@ -17678,7 +17877,7 @@ loc_0130DE:
 loc_013120:
 	movea.l	#loc_013494,a0	| 013120
 	move.w	#0xFF00,d0	| 013126
-	jsr	(sub_00B342).l	| 01312A
+	jsr	(Object_CreateAtSelf).l	| 01312A
 	move.w	#0xC000,0xA(a4)	| 013130
 	move.w	#0xFFFF,0x18(a4)	| 013136
 	move.w	#0xCD00,0x1A(a4)	| 01313C
@@ -17691,7 +17890,7 @@ loc_013120:
 	move.w	#0x46,0x22(a4)	| 01316A
 	move.w	#0x0,0x60(a4)	| 013170
 	move.w	#0x0,0x62(a4)	| 013176
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01317C
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01317C
 	lsl.w	#0x1,d0	| 013180
 	movea.l	#0x130E0,a0	| 013182
 	move.w	(a0,d0.w),0x40(a4)	| 013188
@@ -17700,14 +17899,14 @@ loc_013120:
 	move.w	(a0,d0.w),0x44(a4)	| 01319A
 	move.w	(a0,d0.w),0x46(a4)	| 0131A0
 	movea.l	#0x3BAF8,a0	| 0131A6
-	jsr	(sub_00AA10).l	| 0131AC
+	jsr	(Anim_Start).l	| 0131AC
 	move.l	#loc_0131BA,(a4)	| 0131B2
 	rts	| 0131B8
 loc_0131BA:
-	jsr	(sub_00A492).l	| 0131BA
+	jsr	(Object_ScrollLayer1).l	| 0131BA
 	andi.w	#0x1FF,0x14(a4)	| 0131C0
 	move.l	#0x3BB18,0x1C(a4)	| 0131C6
-	jsr	(sub_00A44E).l	| 0131CE
+	jsr	(Object_CheckOffscreen).l	| 0131CE
 	bcs.w	loc_013228	| 0131D4
 	subq.w	#0x1,0x44(a4)	| 0131D8
 	bne.w	loc_0131EC	| 0131DC
@@ -17718,34 +17917,34 @@ loc_0131EC:
 	move.w	#0x0,0x24(a4)	| 0131F0
 	move.w	#0xE900,0x1A(a4)	| 0131F6
 	move.l	#0x3BB38,0xC(a4)	| 0131FC
-	jsr	(sub_00B43E).l	| 013204
+	jsr	(Sprite_Queue).l	| 013204
 	move.w	(a7)+,0x24(a4)	| 01320A
 	move.w	#0xCD00,0x1A(a4)	| 01320E
 	move.l	#0x3BB60,0xC(a4)	| 013214
-	jsr	(sub_00B43E).l	| 01321C
+	jsr	(Sprite_Queue).l	| 01321C
 	jsr	(sub_0133A8,pc)	| 013222
 	nop	| 013226
 loc_013228:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 013228
 	beq.w	loc_013238	| 01322E
-	jmp	(loc_00B3EE).l	| 013232
+	jmp	(Object_Delete).l	| 013232
 loc_013238:
 	rts	| 013238
 loc_01323A:
-	jsr	(sub_00A492).l	| 01323A
+	jsr	(Object_ScrollLayer1).l	| 01323A
 	andi.w	#0x1FF,0x14(a4)	| 013240
 	move.l	#0x3BB18,0x1C(a4)	| 013246
-	jsr	(sub_00A44E).l	| 01324E
+	jsr	(Object_CheckOffscreen).l	| 01324E
 	bcs.w	loc_0132A2	| 013254
 	move.w	0x24(a4),-(a7)	| 013258
 	move.w	#0x0,0x24(a4)	| 01325C
 	move.w	#0xE900,0x1A(a4)	| 013262
 	move.l	#0x3BB38,0xC(a4)	| 013268
-	jsr	(sub_00B43E).l	| 013270
+	jsr	(Sprite_Queue).l	| 013270
 	move.w	(a7)+,0x24(a4)	| 013276
 	move.w	#0xCD00,0x1A(a4)	| 01327A
 	movea.l	#0x3BAFC,a0	| 013280
-	jsr	(sub_00AAA8).l	| 013286
+	jsr	(Anim_DrawAndStep).l	| 013286
 	cmpi.w	#0x3,0x70(a4)	| 01328C
 	bne.w	loc_01329C	| 013292
 	move.l	#loc_0132B4,(a4)	| 013296
@@ -17755,14 +17954,14 @@ loc_01329C:
 loc_0132A2:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 0132A2
 	beq.w	loc_0132B2	| 0132A8
-	jmp	(loc_00B3EE).l	| 0132AC
+	jmp	(Object_Delete).l	| 0132AC
 loc_0132B2:
 	rts	| 0132B2
 loc_0132B4:
-	jsr	(sub_00A492).l	| 0132B4
+	jsr	(Object_ScrollLayer1).l	| 0132B4
 	andi.w	#0x1FF,0x14(a4)	| 0132BA
 	move.l	#0x3BB18,0x1C(a4)	| 0132C0
-	jsr	(sub_00A44E).l	| 0132C8
+	jsr	(Object_CheckOffscreen).l	| 0132C8
 	bcs.w	loc_013322	| 0132CE
 	subq.w	#0x1,0x40(a4)	| 0132D2
 	bne.w	loc_0132E6	| 0132D6
@@ -17773,34 +17972,34 @@ loc_0132E6:
 	move.w	#0x0,0x24(a4)	| 0132EA
 	move.w	#0xE900,0x1A(a4)	| 0132F0
 	move.l	#0x3BB38,0xC(a4)	| 0132F6
-	jsr	(sub_00B43E).l	| 0132FE
+	jsr	(Sprite_Queue).l	| 0132FE
 	move.w	(a7)+,0x24(a4)	| 013304
 	move.w	#0xCD00,0x1A(a4)	| 013308
 	move.l	#0x3BBC0,0xC(a4)	| 01330E
-	jsr	(sub_00B43E).l	| 013316
+	jsr	(Sprite_Queue).l	| 013316
 	jsr	(sub_0133A8,pc)	| 01331C
 	nop	| 013320
 loc_013322:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 013322
 	beq.w	loc_013332	| 013328
-	jmp	(loc_00B3EE).l	| 01332C
+	jmp	(Object_Delete).l	| 01332C
 loc_013332:
 	rts	| 013332
 loc_013334:
-	jsr	(sub_00A492).l	| 013334
+	jsr	(Object_ScrollLayer1).l	| 013334
 	andi.w	#0x1FF,0x14(a4)	| 01333A
 	move.l	#0x3BB18,0x1C(a4)	| 013340
-	jsr	(sub_00A44E).l	| 013348
+	jsr	(Object_CheckOffscreen).l	| 013348
 	bcs.w	loc_013396	| 01334E
 	move.w	0x24(a4),-(a7)	| 013352
 	move.w	#0x0,0x24(a4)	| 013356
 	move.w	#0xE900,0x1A(a4)	| 01335C
 	move.l	#0x3BB38,0xC(a4)	| 013362
-	jsr	(sub_00B43E).l	| 01336A
+	jsr	(Sprite_Queue).l	| 01336A
 	move.w	(a7)+,0x24(a4)	| 013370
 	move.w	#0xCD00,0x1A(a4)	| 013374
 	movea.l	#0x3BAFC,a0	| 01337A
-	jsr	(sub_00AAA8).l	| 013380
+	jsr	(Anim_DrawAndStep).l	| 013380
 	bcc.w	loc_013390	| 013386
 	move.l	#loc_0131BA,(a4)	| 01338A
 loc_013390:
@@ -17809,7 +18008,7 @@ loc_013390:
 loc_013396:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 013396
 	beq.w	loc_0133A6	| 01339C
-	jmp	(loc_00B3EE).l	| 0133A0
+	jmp	(Object_Delete).l	| 0133A0
 loc_0133A6:
 	rts	| 0133A6
 sub_0133A8:
@@ -17822,8 +18021,8 @@ loc_0133C2:
 	tst.w	0x70(a4)	| 0133C2
 	beq.w	loc_0133EE	| 0133C6
 	move.l	#0x3BB20,0x1C(a4)	| 0133CA
-	jsr	(sub_00A5CA).l	| 0133D2
-	jsr	(sub_00A4EA).l	| 0133D8
+	jsr	(Collision_WithPlayers).l	| 0133D2
+	jsr	(Collision_WithShots).l	| 0133D8
 	tst.w	0x20(a4)	| 0133DE
 	bne.w	loc_0133EC	| 0133E2
 	move.l	#loc_013424,(a4)	| 0133E6
@@ -17834,40 +18033,40 @@ loc_0133EE:
 	move.w	0x22(a4),-(a7)	| 0133F2
 	move.w	#0xFFFF,0x20(a4)	| 0133F6
 	move.w	#0xFFFF,0x22(a4)	| 0133FC
-	jsr	(sub_00A5CA).l	| 013402
+	jsr	(Collision_WithPlayers).l	| 013402
 	move.w	#0xFFFF,0x20(a4)	| 013408
 	move.w	#0xFFFF,0x22(a4)	| 01340E
-	jsr	(sub_00A4EA).l	| 013414
+	jsr	(Collision_WithShots).l	| 013414
 	move.w	(a7)+,0x22(a4)	| 01341A
 	move.w	(a7)+,0x20(a4)	| 01341E
 	rts	| 013422
 loc_013424:
 	move.l	#0x1000,d0	| 013424
-	jsr	(sub_00A738).l	| 01342A
-	movea.l	#loc_00AEA4,a0	| 013430
+	jsr	(Score_Add).l	| 01342A
+	movea.l	#Explosion_Boss,a0	| 013430
 	move.w	#0xF000,d0	| 013436
-	jsr	(sub_00B342).l	| 01343A
+	jsr	(Object_CreateAtSelf).l	| 01343A
 	bcs.w	loc_01345E	| 013440
 	move.l	#0x3BB28,0x1C(a1)	| 013444
 	move.w	#0x100,0x40(a1)	| 01344C
 	move.w	#0x0,0x42(a1)	| 013452
 	move.l	#0x1345E,(a4)	| 013458
 loc_01345E:
-	movea.l	#loc_00AEA4,a0	| 01345E
+	movea.l	#Explosion_Boss,a0	| 01345E
 	move.w	#0xF000,d0	| 013464
-	jsr	(sub_00B342).l	| 013468
+	jsr	(Object_CreateAtSelf).l	| 013468
 	bcs.w	loc_01348C	| 01346E
 	move.l	#0x3BB30,0x1C(a1)	| 013472
 	move.w	#0x100,0x40(a1)	| 01347A
 	move.w	#0x0,0x42(a1)	| 013480
-	jsr	(loc_00B3EE).l	| 013486
+	jsr	(Object_Delete).l	| 013486
 loc_01348C:
 	bset.b	#0x6,(ram_108026-A5_BASE,a5)	| 01348C
 	rts	| 013492
 loc_013494:
 	move.w	#0xCD,d1	| 013494
 	move.w	#0x1CD,d2	| 013498
-	jsr	(sub_00BCF0).l	| 01349C
+	jsr	(Palette_LoadSlot).l	| 01349C
 	move.w	#0x0,0x40(a4)	| 0134A2
 	move.w	#0x0,0x42(a4)	| 0134A8
 	move.l	#loc_0134B6,(a4)	| 0134AE
@@ -17884,7 +18083,7 @@ loc_0134CA:
 	move.l	#loc_0134F0,(a4)	| 0134D8
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 0134DE
 	beq.w	loc_0134EE	| 0134E4
-	jmp	(loc_00B3EE).l	| 0134E8
+	jmp	(Object_Delete).l	| 0134E8
 loc_0134EE:
 	rts	| 0134EE
 loc_0134F0:
@@ -17894,20 +18093,20 @@ loc_0134F0:
 loc_0134FE:
 	btst.b	#0x7,(ram_108026-A5_BASE,a5)	| 0134FE
 	beq.w	loc_01350E	| 013504
-	jmp	(loc_00B3EE).l	| 013508
+	jmp	(Object_Delete).l	| 013508
 loc_01350E:
 	rts	| 01350E
 loc_013510:
 	move.w	#0xCD,d0	| 013510
 	move.w	#0x1CE,d2	| 013514
 	move.w	#0x5,d1	| 013518
-	jsr	(sub_00BE22).l	| 01351C
+	jsr	(Palette_FadeTo).l	| 01351C
 	rts	| 013522
 loc_013524:
 	move.w	#0xCD,d0	| 013524
 	move.w	#0x1CD,d2	| 013528
 	move.w	#0x5,d1	| 01352C
-	jsr	(sub_00BE22).l	| 013530
+	jsr	(Palette_FadeTo).l	| 013530
 	rts	| 013536
 	dc.b	0x00,0xF0,0x00,0xF0,0x00,0xF0,0x00,0xB4,0x00,0xB4,0x00,0xB4,0x00,0xB4,0x00,0x78
 	dc.b	0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C
@@ -17937,8 +18136,8 @@ loc_013608:
 	move.w	#0x3,0x20(a4)	| 013614
 	move.w	#0x3,0x22(a4)	| 01361A
 	movea.l	#0x3BBE0,a0	| 013620
-	jsr	(sub_00AA10).l	| 013626
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01362C
+	jsr	(Anim_Start).l	| 013626
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01362C
 	lsl.w	#0x1,d0	| 013630
 	movea.l	#0x13538,a0	| 013632
 	move.w	(a0,d0.w),0x50(a4)	| 013638
@@ -17949,54 +18148,54 @@ loc_013608:
 	move.l	#loc_01365E,(a4)	| 013656
 	rts	| 01365C
 loc_01365E:
-	jsr	(sub_00A492).l	| 01365E
+	jsr	(Object_ScrollLayer1).l	| 01365E
 	movea.l	0x40(a4),a0	| 013664
-	jsr	(sub_00AAA8).l	| 013668
+	jsr	(Anim_DrawAndStep).l	| 013668
 	subq.w	#0x1,0x50(a4)	| 01366E
 	bne.w	loc_0136A6	| 013672
 	move.w	0x52(a4),0x50(a4)	| 013676
 	movea.l	#loc_013780,a0	| 01367C
 	move.w	#0xF000,d0	| 013682
-	jsr	(sub_00B342).l	| 013686
+	jsr	(Object_CreateAtSelf).l	| 013686
 	bcs.w	loc_0136A6	| 01368C
 	movea.l	#loc_013734,a0	| 013690
 	move.w	#0xF000,d0	| 013696
-	jsr	(sub_00B342).l	| 01369A
+	jsr	(Object_CreateAtSelf).l	| 01369A
 	move.l	0x48(a4),0x40(a1)	| 0136A0
 loc_0136A6:
-	jsr	(sub_00A4EA).l	| 0136A6
-	jsr	(sub_00A5CA).l	| 0136AC
+	jsr	(Collision_WithShots).l	| 0136A6
+	jsr	(Collision_WithPlayers).l	| 0136AC
 	tst.w	0x20(a4)	| 0136B2
 	bne.w	loc_0136E0	| 0136B6
 	move.l	#loc_0136F2,(a4)	| 0136BA
 	move.l	#0x200,d0	| 0136C0
-	jsr	(sub_00A738).l	| 0136C6
+	jsr	(Score_Add).l	| 0136C6
 	movea.l	#0xAD30,a0	| 0136CC
 	move.w	#0xFF00,d0	| 0136D2
-	jsr	(sub_00B342).l	| 0136D6
+	jsr	(Object_CreateAtSelf).l	| 0136D6
 	bcs.w	loc_0136E0	| 0136DC
 loc_0136E0:
-	btst.b	#0x4,(ram_108028-A5_BASE,a5)	| 0136E0
+	btst.b	#0x4,(Play_Flags-A5_BASE,a5)	| 0136E0
 	beq.w	loc_0136F0	| 0136E6
-	jmp	(loc_00AD10).l	| 0136EA
+	jmp	(Explosion_Start).l	| 0136EA
 loc_0136F0:
 	rts	| 0136F0
 loc_0136F2:
-	jsr	(sub_00A492).l	| 0136F2
+	jsr	(Object_ScrollLayer1).l	| 0136F2
 	subq.w	#0x1,0x54(a4)	| 0136F8
 	bne.w	loc_013712	| 0136FC
 	movea.l	#0x3BBE8,a0	| 013700
-	jsr	(sub_00AA10).l	| 013706
+	jsr	(Anim_Start).l	| 013706
 	move.l	#loc_013724,(a4)	| 01370C
 loc_013712:
-	btst.b	#0x4,(ram_108028-A5_BASE,a5)	| 013712
+	btst.b	#0x4,(Play_Flags-A5_BASE,a5)	| 013712
 	beq.w	loc_013722	| 013718
-	jmp	(loc_00B3EE).l	| 01371C
+	jmp	(Object_Delete).l	| 01371C
 loc_013722:
 	rts	| 013722
 loc_013724:
 	movea.l	0x44(a4),a0	| 013724
-	jsr	(sub_00AAA8).l	| 013728
+	jsr	(Anim_DrawAndStep).l	| 013728
 	bcs.w	loc_013608	| 01372E
 	rts	| 013732
 loc_013734:
@@ -18006,13 +18205,13 @@ loc_013734:
 	move.w	#0x0,0x24(a4)	| 013746
 	move.w	#0x0,0x36(a4)	| 01374C
 	movea.l	#0x3BBE4,a0	| 013752
-	jsr	(sub_00AA10).l	| 013758
+	jsr	(Anim_Start).l	| 013758
 	move.l	#0x13764,(a4)	| 01375E
-	jsr	(sub_00A492).l	| 013764
+	jsr	(Object_ScrollLayer1).l	| 013764
 	movea.l	0x40(a4),a0	| 01376A
-	jsr	(sub_00AAA8).l	| 01376E
+	jsr	(Anim_DrawAndStep).l	| 01376E
 	bcc.w	loc_01377E	| 013774
-	jmp	(loc_00B3EE).l	| 013778
+	jmp	(Object_Delete).l	| 013778
 loc_01377E:
 	rts	| 01377E
 loc_013780:
@@ -18025,7 +18224,7 @@ loc_013780:
 	move.w	#0x1,0x20(a4)	| 0137A4
 	move.w	#0x1,0x22(a4)	| 0137AA
 	move.l	#0x3BBEC,0x1C(a4)	| 0137B0
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0137B8
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0137B8
 	movea.l	#0x13558,a0	| 0137BC
 	move.b	(a0,d0.w),d1	| 0137C2
 	andi.w	#0xFF,d1	| 0137C6
@@ -18045,14 +18244,14 @@ loc_013808:
 	move.w	#0x0,0x4C(a4)	| 013808
 	move.w	#0x0,0x60(a4)	| 01380E
 	move.w	#0x18C1,d0	| 013814
-	jsr	(sub_00BECA).l	| 013818
+	jsr	(Sound_Queue).l	| 013818
 	move.l	#loc_013826,(a4)	| 01381E
 	rts	| 013824
 loc_013826:
 	movea.l	0x50(a4),a0	| 013826
-	jsr	(sub_00B090).l	| 01382A
-	jsr	(sub_00A492).l	| 013830
-	jsr	(sub_00A95A).l	| 013836
+	jsr	(Object_SetVelocity).l	| 01382A
+	jsr	(Object_ScrollLayer1).l	| 013830
+	jsr	(Object_MoveY).l	| 013836
 	move.w	0x3C(a4),d0	| 01383C
 	add.w	d0,0x4C(a4)	| 013840
 	cmpi.w	#0x10,0x4C(a4)	| 013844
@@ -18061,7 +18260,7 @@ loc_013826:
 loc_013854:
 	jsr	(sub_013926,pc)	| 013854
 	nop	| 013858
-	btst.b	#0x4,(ram_108028-A5_BASE,a5)	| 01385A
+	btst.b	#0x4,(Play_Flags-A5_BASE,a5)	| 01385A
 	beq.w	loc_01386A	| 013860
 	jmp	(loc_00ACB8).l	| 013864
 loc_01386A:
@@ -18071,8 +18270,8 @@ loc_01386C:
 	cmpi.w	#0x2,0x60(a4)	| 013870
 	bne.w	loc_01388C	| 013876
 	move.w	#0x0,0x60(a4)	| 01387A
-	jsr	(sub_00A3A0).l	| 013880
-	jsr	(sub_00AB82).l	| 013886
+	jsr	(Direction32_ToPlayer).l	| 013880
+	jsr	(Object_TurnToward).l	| 013886
 loc_01388C:
 	movea.l	0x50(a4),a0	| 01388C
 	move.w	0x40(a4),d0	| 013890
@@ -18080,14 +18279,14 @@ loc_01388C:
 	lsl.w	#0x3,d0	| 013898
 	move.l	(a0,d0.w),0x38(a4)	| 01389A
 	move.l	0x4(a0,d0.w),0x3C(a4)	| 0138A0
-	jsr	(sub_00A492).l	| 0138A6
-	jsr	(sub_00A950).l	| 0138AC
-	jsr	(sub_00A95A).l	| 0138B2
-	jsr	(sub_00A5CA).l	| 0138B8
+	jsr	(Object_ScrollLayer1).l	| 0138A6
+	jsr	(Object_MoveX).l	| 0138AC
+	jsr	(Object_MoveY).l	| 0138B2
+	jsr	(Collision_WithPlayers).l	| 0138B8
 	bcc.w	loc_0138C8	| 0138BE
 	jmp	(loc_00ACB8).l	| 0138C2
 loc_0138C8:
-	jsr	(sub_00A4EA).l	| 0138C8
+	jsr	(Collision_WithShots).l	| 0138C8
 	bcc.w	loc_0138D8	| 0138CE
 	jmp	(loc_00ACB8).l	| 0138D2
 loc_0138D8:
@@ -18097,18 +18296,18 @@ loc_0138D8:
 loc_0138E6:
 	moveq	#0x0,d6	| 0138E6
 	moveq	#0x0,d7	| 0138E8
-	jsr	(sub_00A6A8).l	| 0138EA
+	jsr	(Collision_WithGround).l	| 0138EA
 	cmpi.w	#0x1,d0	| 0138F0
 	bne.w	loc_0138FE	| 0138F4
 	jmp	(loc_00ACB8).l	| 0138F8
 loc_0138FE:
-	jsr	(sub_00A44E).l	| 0138FE
+	jsr	(Object_CheckOffscreen).l	| 0138FE
 	bcc.w	loc_01390E	| 013904
-	jmp	(loc_00B3EE).l	| 013908
+	jmp	(Object_Delete).l	| 013908
 loc_01390E:
 	jsr	(sub_013926,pc)	| 01390E
 	nop	| 013912
-	btst.b	#0x4,(ram_108028-A5_BASE,a5)	| 013914
+	btst.b	#0x4,(Play_Flags-A5_BASE,a5)	| 013914
 	beq.w	loc_013924	| 01391A
 	jmp	(loc_00ACB8).l	| 01391E
 loc_013924:
@@ -18119,12 +18318,12 @@ sub_013926:
 	lsr.w	#0x1,d0	| 013930
 	lsl.w	#0x3,d0	| 013932
 	move.l	(a0,d0.w),0xC(a4)	| 013934
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 01393A
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 01393A
 	andi.w	#0x1,(a7)+	| 01393E
 	bne.w	loc_01394C	| 013942
 	move.l	0x4(a0,d0.w),0xC(a4)	| 013946
 loc_01394C:
-	jsr	(sub_00B43E).l	| 01394C
+	jsr	(Sprite_Queue).l	| 01394C
 	rts	| 013952
 	dc.b	0x00,0x66,0x00,0x66,0x00,0x66,0x00,0x66,0x00,0x66,0x00,0x66,0x00,0x66,0x00,0x48
 	dc.b	0x00,0x48,0x00,0x48,0x00,0x48,0x00,0x48,0x00,0x36,0x00,0x36,0x00,0x36,0x00,0x36
@@ -18145,7 +18344,7 @@ loc_0139C4:
 	move.l	#0x3C068,0xC(a4)	| 0139F4
 	movea.l	#loc_013EDA,a0	| 0139FC
 	move.w	#0x9000,d0	| 013A02
-	jsr	(sub_00B342).l	| 013A06
+	jsr	(Object_CreateAtSelf).l	| 013A06
 	bcs.w	loc_013AB2	| 013A0C
 	move.l	#0x3C0B0,0xC(a1)	| 013A10
 	move.l	#0x3C004,0x1C(a1)	| 013A18
@@ -18153,17 +18352,17 @@ loc_0139C4:
 	move.l	#0x13A26,(a4)	| 013A26
 	movea.l	#loc_013EDA,a0	| 013A2C
 	move.w	#0x9000,d0	| 013A32
-	jsr	(sub_00B342).l	| 013A36
+	jsr	(Object_CreateAtSelf).l	| 013A36
 	bcs.w	loc_013AB2	| 013A3C
 	move.l	#0x3C0D8,0xC(a1)	| 013A40
 	move.l	#0x3C00C,0x1C(a1)	| 013A48
 	move.w	#0x18,0x40(a1)	| 013A50
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 013A56
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 013A56
 	movea.l	#0x139B4,a0	| 013A5A
 	move.b	(a0,d0.w),d0	| 013A60
 	movea.l	#0x4B000,a0	| 013A64
 	move.l	(a0,d0.w),0x60(a4)	| 013A6A
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 013A70
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 013A70
 	lsl.w	#0x1,d0	| 013A74
 	movea.l	#0x13954,a0	| 013A76
 	move.w	(a0,d0.w),0x50(a4)	| 013A7C
@@ -18178,51 +18377,51 @@ loc_0139C4:
 loc_013AB2:
 	rts	| 013AB2
 loc_013AB4:
-	jsr	(sub_00A492).l	| 013AB4
+	jsr	(Object_ScrollLayer1).l	| 013AB4
 	jsr	(sub_013D32,pc)	| 013ABA
 	nop	| 013ABE
 	move.w	0x24(a4),-(a7)	| 013AC0
 	move.l	#0x3C09E,0xC(a4)	| 013AC4
 	move.w	#0x9F80,0xA(a4)	| 013ACC
-	jsr	(sub_00B43E).l	| 013AD2
+	jsr	(Sprite_Queue).l	| 013AD2
 	move.w	(a7)+,0x24(a4)	| 013AD8
 	move.l	#0x3C178,0xC(a4)	| 013ADC
 	move.w	#0xA000,0xA(a4)	| 013AE4
-	jsr	(sub_00B43E).l	| 013AEA
+	jsr	(Sprite_Queue).l	| 013AEA
 	move.w	0x20(a4),-(a7)	| 013AF0
 	move.w	0x22(a4),-(a7)	| 013AF4
 	move.w	#0xFFFF,0x20(a4)	| 013AF8
 	move.w	#0xFFFF,0x22(a4)	| 013AFE
 	move.l	#0x3BFEC,0x1C(a4)	| 013B04
-	jsr	(sub_00A4EA).l	| 013B0C
-	jsr	(sub_00A5CA).l	| 013B12
+	jsr	(Collision_WithShots).l	| 013B0C
+	jsr	(Collision_WithPlayers).l	| 013B12
 	move.w	#0xFFFF,0x20(a4)	| 013B18
 	move.w	#0xFFFF,0x22(a4)	| 013B1E
 	move.l	#0x3BFF4,0x1C(a4)	| 013B24
-	jsr	(sub_00A4EA).l	| 013B2C
-	jsr	(sub_00A5CA).l	| 013B32
+	jsr	(Collision_WithShots).l	| 013B2C
+	jsr	(Collision_WithPlayers).l	| 013B32
 	move.w	(a7)+,0x22(a4)	| 013B38
 	move.w	(a7)+,0x20(a4)	| 013B3C
 	subq.w	#0x1,0x54(a4)	| 013B40
 	bne.w	loc_013B60	| 013B44
 	move.w	0x56(a4),0x54(a4)	| 013B48
 	movea.l	#0x3C01C,a0	| 013B4E
-	jsr	(sub_00AA10).l	| 013B54
+	jsr	(Anim_Start).l	| 013B54
 	move.l	#loc_013B62,(a4)	| 013B5A
 loc_013B60:
 	rts	| 013B60
 loc_013B62:
-	jsr	(sub_00A492).l	| 013B62
+	jsr	(Object_ScrollLayer1).l	| 013B62
 	jsr	(sub_013D32,pc)	| 013B68
 	nop	| 013B6C
 	move.w	0x24(a4),-(a7)	| 013B6E
 	move.w	#0x9F80,0xA(a4)	| 013B72
 	movea.l	#0x3C028,a0	| 013B78
-	jsr	(sub_00AAA8).l	| 013B7E
+	jsr	(Anim_DrawAndStep).l	| 013B7E
 	move.w	(a7)+,0x24(a4)	| 013B84
 	move.l	#0x3C178,0xC(a4)	| 013B88
 	move.w	#0xA000,0xA(a4)	| 013B90
-	jsr	(sub_00B43E).l	| 013B96
+	jsr	(Sprite_Queue).l	| 013B96
 	cmpi.w	#0x4,0x70(a4)	| 013B9C
 	bne.w	loc_013BAC	| 013BA2
 	move.l	#loc_013C94,(a4)	| 013BA6
@@ -18232,28 +18431,28 @@ loc_013BAC:
 	move.w	#0xFFFF,0x20(a4)	| 013BB4
 	move.w	#0xFFFF,0x22(a4)	| 013BBA
 	move.l	#0x3BFEC,0x1C(a4)	| 013BC0
-	jsr	(sub_00A4EA).l	| 013BC8
-	jsr	(sub_00A5CA).l	| 013BCE
+	jsr	(Collision_WithShots).l	| 013BC8
+	jsr	(Collision_WithPlayers).l	| 013BCE
 	move.w	#0xFFFF,0x20(a4)	| 013BD4
 	move.w	#0xFFFF,0x22(a4)	| 013BDA
 	move.l	#0x3BFF4,0x1C(a4)	| 013BE0
-	jsr	(sub_00A4EA).l	| 013BE8
-	jsr	(sub_00A5CA).l	| 013BEE
+	jsr	(Collision_WithShots).l	| 013BE8
+	jsr	(Collision_WithPlayers).l	| 013BEE
 	move.w	(a7)+,0x22(a4)	| 013BF4
 	move.w	(a7)+,0x20(a4)	| 013BF8
 	rts	| 013BFC
 loc_013BFE:
-	jsr	(sub_00A492).l	| 013BFE
+	jsr	(Object_ScrollLayer1).l	| 013BFE
 	jsr	(sub_013D32,pc)	| 013C04
 	nop	| 013C08
 	move.w	0x24(a4),-(a7)	| 013C0A
 	move.l	#0x3C178,0xC(a4)	| 013C0E
 	move.w	#0xA000,0xA(a4)	| 013C16
-	jsr	(sub_00B43E).l	| 013C1C
+	jsr	(Sprite_Queue).l	| 013C1C
 	move.w	(a7)+,0x24(a4)	| 013C22
 	move.w	#0x9F80,0xA(a4)	| 013C26
 	movea.l	#0x3C028,a0	| 013C2C
-	jsr	(sub_00AAA8).l	| 013C32
+	jsr	(Anim_DrawAndStep).l	| 013C32
 	bcc.w	loc_013C42	| 013C38
 	move.l	#loc_013AB4,(a4)	| 013C3C
 loc_013C42:
@@ -18262,38 +18461,38 @@ loc_013C42:
 	move.w	#0xFFFF,0x20(a4)	| 013C4A
 	move.w	#0xFFFF,0x22(a4)	| 013C50
 	move.l	#0x3BFEC,0x1C(a4)	| 013C56
-	jsr	(sub_00A4EA).l	| 013C5E
-	jsr	(sub_00A5CA).l	| 013C64
+	jsr	(Collision_WithShots).l	| 013C5E
+	jsr	(Collision_WithPlayers).l	| 013C64
 	move.w	#0xFFFF,0x20(a4)	| 013C6A
 	move.w	#0xFFFF,0x22(a4)	| 013C70
 	move.l	#0x3BFF4,0x1C(a4)	| 013C76
-	jsr	(sub_00A4EA).l	| 013C7E
-	jsr	(sub_00A5CA).l	| 013C84
+	jsr	(Collision_WithShots).l	| 013C7E
+	jsr	(Collision_WithPlayers).l	| 013C84
 	move.w	(a7)+,0x22(a4)	| 013C8A
 	move.w	(a7)+,0x20(a4)	| 013C8E
 	rts	| 013C92
 loc_013C94:
-	jsr	(sub_00A492).l	| 013C94
+	jsr	(Object_ScrollLayer1).l	| 013C94
 	jsr	(sub_013D32,pc)	| 013C9A
 	nop	| 013C9E
 	move.w	0x24(a4),-(a7)	| 013CA0
 	move.l	#0x3C068,0xC(a4)	| 013CA4
 	move.w	#0x9F80,0xA(a4)	| 013CAC
-	jsr	(sub_00B43E).l	| 013CB2
+	jsr	(Sprite_Queue).l	| 013CB2
 	move.w	(a7)+,0x24(a4)	| 013CB8
 	move.l	#0x3C178,0xC(a4)	| 013CBC
 	move.w	#0xA000,0xA(a4)	| 013CC4
-	jsr	(sub_00B43E).l	| 013CCA
+	jsr	(Sprite_Queue).l	| 013CCA
 	move.l	#0x3BFEC,0x1C(a4)	| 013CD0
-	jsr	(sub_00A4EA).l	| 013CD8
-	jsr	(sub_00A5CA).l	| 013CDE
+	jsr	(Collision_WithShots).l	| 013CD8
+	jsr	(Collision_WithPlayers).l	| 013CDE
 	move.w	0x20(a4),-(a7)	| 013CE4
 	move.w	0x22(a4),-(a7)	| 013CE8
 	move.w	#0xFFFF,0x20(a4)	| 013CEC
 	move.w	#0xFFFF,0x22(a4)	| 013CF2
 	move.l	#0x3BFF4,0x1C(a4)	| 013CF8
-	jsr	(sub_00A4EA).l	| 013D00
-	jsr	(sub_00A5CA).l	| 013D06
+	jsr	(Collision_WithShots).l	| 013D00
+	jsr	(Collision_WithPlayers).l	| 013D06
 	move.w	(a7)+,0x22(a4)	| 013D0C
 	move.w	(a7)+,0x20(a4)	| 013D10
 	tst.w	0x20(a4)	| 013D14
@@ -18312,11 +18511,11 @@ sub_013D32:
 	movea.l	0x60(a4),a0	| 013D3E
 	move.l	(a0,d0.w),0x3C(a4)	| 013D42
 	addq.w	#0x1,0x64(a4)	| 013D48
-	jsr	(sub_00A95A).l	| 013D4C
+	jsr	(Object_MoveY).l	| 013D4C
 	move.l	#0x3BFFC,0x1C(a4)	| 013D52
-	jsr	(sub_00A44E).l	| 013D5A
+	jsr	(Object_CheckOffscreen).l	| 013D5A
 	bcc.w	loc_013D6A	| 013D60
-	jmp	(loc_00B3EE).l	| 013D64
+	jmp	(Object_Delete).l	| 013D64
 loc_013D6A:
 	subq.w	#0x1,0x50(a4)	| 013D6A
 	bne.w	loc_013DC2	| 013D6E
@@ -18326,27 +18525,27 @@ loc_013D6A:
 loc_013D80:
 	movea.l	#loc_013E40,a0	| 013D80
 	move.w	#0xF000,d0	| 013D86
-	jsr	(sub_00B342).l	| 013D8A
+	jsr	(Object_CreateAtSelf).l	| 013D8A
 	bcs.w	loc_013DC2	| 013D90
 	add.w	d5,0x14(a1)	| 013D94
 	movea.l	#loc_013DEA,a0	| 013D98
 	move.w	#0xF000,d0	| 013D9E
-	jsr	(sub_00B342).l	| 013DA2
+	jsr	(Object_CreateAtSelf).l	| 013DA2
 	bcs.w	loc_013DC2	| 013DA8
 	move.w	d5,0x40(a1)	| 013DAC
 	subi.w	#0x1C,d5	| 013DB0
 	dbra	d6,loc_013D80	| 013DB4
 	move.w	#0x18BA,d0	| 013DB8
-	jsr	(sub_00BECA).l	| 013DBC
+	jsr	(Sound_Queue).l	| 013DBC
 loc_013DC2:
 	rts	| 013DC2
 loc_013DC4:
 	move.b	#0xFF,0x26(a4)	| 013DC4
 	move.l	#0x300,d0	| 013DCA
-	jsr	(sub_00A738).l	| 013DD0
+	jsr	(Score_Add).l	| 013DD0
 	move.w	#0x10,0x40(a4)	| 013DD6
 	move.w	#0x0,0x42(a4)	| 013DDC
-	move.l	#loc_00AE18,(a4)	| 013DE2
+	move.l	#Explosion_Series,(a4)	| 013DE2
 	rts	| 013DE8
 loc_013DEA:
 	move.w	#0xA000,0xA(a4)	| 013DEA
@@ -18355,15 +18554,15 @@ loc_013DEA:
 	move.w	#0x0,0x24(a4)	| 013DFC
 	move.w	#0x0,0x36(a4)	| 013E02
 	movea.l	#0x3C024,a0	| 013E08
-	jsr	(sub_00AA10).l	| 013E0E
+	jsr	(Anim_Start).l	| 013E0E
 	move.l	#0x13E1A,(a4)	| 013E14
-	jsr	(sub_00A93E).l	| 013E1A
+	jsr	(Object_CopyParentPos).l	| 013E1A
 	move.w	0x40(a4),d0	| 013E20
 	add.w	d0,0x14(a4)	| 013E24
 	movea.l	#0x3C050,a0	| 013E28
-	jsr	(sub_00AAA8).l	| 013E2E
+	jsr	(Anim_DrawAndStep).l	| 013E2E
 	bcc.w	loc_013E3E	| 013E34
-	jmp	(loc_00B3EE).l	| 013E38
+	jmp	(Object_Delete).l	| 013E38
 loc_013E3E:
 	rts	| 013E3E
 loc_013E40:
@@ -18374,11 +18573,11 @@ loc_013E40:
 	move.w	#0x0,0x36(a4)	| 013E58
 	move.l	#0x3C014,0x1C(a4)	| 013E5E
 	movea.l	#0x3C020,a0	| 013E66
-	jsr	(sub_00AA10).l	| 013E6C
+	jsr	(Anim_Start).l	| 013E6C
 	move.l	#0xFFFE0000,0x38(a4)	| 013E72
 	move.l	#0x0,0x40(a4)	| 013E7A
 	move.l	#0x13E88,(a4)	| 013E82
-	jsr	(sub_00A950).l	| 013E88
+	jsr	(Object_MoveX).l	| 013E88
 	move.l	0x38(a4),d0	| 013E8E
 	neg.l	d0	| 013E92
 	add.l	d0,0x40(a4)	| 013E94
@@ -18387,13 +18586,13 @@ loc_013E40:
 	move.w	#0xC000,0xA(a4)	| 013EA4
 loc_013EAA:
 	movea.l	#0x3C044,a0	| 013EAA
-	jsr	(sub_00AAA8).l	| 013EB0
+	jsr	(Anim_DrawAndStep).l	| 013EB0
 	move.w	#0xFFFF,0x20(a4)	| 013EB6
 	move.w	#0xFFFF,0x22(a4)	| 013EBC
-	jsr	(sub_00A5CA).l	| 013EC2
-	jsr	(sub_00A44E).l	| 013EC8
+	jsr	(Collision_WithPlayers).l	| 013EC2
+	jsr	(Object_CheckOffscreen).l	| 013EC8
 	bcc.w	loc_013ED8	| 013ECE
-	jmp	(loc_00B3EE).l	| 013ED2
+	jmp	(Object_Delete).l	| 013ED2
 loc_013ED8:
 	rts	| 013ED8
 loc_013EDA:
@@ -18406,14 +18605,14 @@ loc_013EDA:
 	move.l	#loc_013F06,(a4)	| 013EFE
 	rts	| 013F04
 loc_013F06:
-	jsr	(sub_00A93E).l	| 013F06
+	jsr	(Object_CopyParentPos).l	| 013F06
 	move.w	0x40(a4),d0	| 013F0C
 	add.w	d0,0x14(a4)	| 013F10
-	jsr	(sub_00B43E).l	| 013F14
+	jsr	(Sprite_Queue).l	| 013F14
 	move.w	#0xFFFF,0x20(a4)	| 013F1A
 	move.w	#0xFFFF,0x22(a4)	| 013F20
-	jsr	(sub_00A4EA).l	| 013F26
-	jsr	(sub_00A5CA).l	| 013F2C
+	jsr	(Collision_WithShots).l	| 013F26
+	jsr	(Collision_WithPlayers).l	| 013F2C
 	movea.l	0x28(a4),a0	| 013F32
 	tst.b	0x26(a0)	| 013F36
 	beq.w	loc_013F50	| 013F3A
@@ -18421,33 +18620,34 @@ loc_013F06:
 	move.w	#0x2,0x22(a4)	| 013F44
 	move.l	#loc_013F62,(a4)	| 013F4A
 loc_013F50:
-	jsr	(sub_00A44E).l	| 013F50
+	jsr	(Object_CheckOffscreen).l	| 013F50
 	bcc.w	loc_013F60	| 013F56
-	jmp	(loc_00B3EE).l	| 013F5A
+	jmp	(Object_Delete).l	| 013F5A
 loc_013F60:
 	rts	| 013F60
 loc_013F62:
-	jsr	(sub_00A492).l	| 013F62
-	jsr	(sub_00B43E).l	| 013F68
-	jsr	(sub_00A4EA).l	| 013F6E
-	jsr	(sub_00A5CA).l	| 013F74
+	jsr	(Object_ScrollLayer1).l	| 013F62
+	jsr	(Sprite_Queue).l	| 013F68
+	jsr	(Collision_WithShots).l	| 013F6E
+	jsr	(Collision_WithPlayers).l	| 013F74
 	tst.w	0x20(a4)	| 013F7A
 	bne.w	loc_013F94	| 013F7E
 	move.w	#0x10,0x40(a4)	| 013F82
 	move.w	#0x0,0x42(a4)	| 013F88
-	move.l	#loc_00AE18,(a4)	| 013F8E
+	move.l	#Explosion_Series,(a4)	| 013F8E
 loc_013F94:
-	jsr	(sub_00A44E).l	| 013F94
+	jsr	(Object_CheckOffscreen).l	| 013F94
 	bcc.w	loc_013FA4	| 013F9A
-	jmp	(loc_00B3EE).l	| 013F9E
+	jmp	(Object_Delete).l	| 013F9E
 loc_013FA4:
 	rts	| 013FA4
 	dc.b	0x00,0xF0,0x00,0xF0,0x00,0xF0,0x00,0xF0,0x00,0xF0,0x00,0xF0,0x00,0x96,0x00,0x96
 	dc.b	0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x78,0x00,0x48,0x00,0x48,0x00,0x48
 	dc.b	0x20,0x20,0x20,0x20,0x20,0x20,0x28,0x28,0x28,0x2C,0x2C,0x2C,0x2C,0x2C,0x2C,0x2C
 	dc.b	0x18,0x18,0x18,0x18,0x18,0x18,0x20,0x20,0x20,0x24,0x24,0x24,0x24,0x24,0x24,0x24
-loc_013FE6:
-	move.w	#0x1C20,(ram_108016-A5_BASE,a5)	| 013FE6
+| Stage5Boss_Start [C] object: boss of stage 5, 7200 frames at most
+Stage5Boss_Start:
+	move.w	#0x1C20,(Boss_Timer-A5_BASE,a5)	| 013FE6
 	addi.w	#0x60,0x10(a4)	| 013FEC
 	move.b	#0x0,0x26(a4)	| 013FF2
 	move.w	#0x1FFF,0xA(a4)	| 013FF8
@@ -18461,7 +18661,7 @@ loc_013FE6:
 	move.w	#0x3C,0x20(a4)	| 01402C
 	move.w	#0x5,0x22(a4)	| 014032
 	move.w	#0x0,0x64(a4)	| 014038
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01403E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01403E
 	lsl.w	#0x1,d0	| 014042
 	movea.l	#0x13FA6,a0	| 014044
 	move.w	(a0,d0.w),0x40(a4)	| 01404A
@@ -18473,7 +18673,7 @@ loc_013FE6:
 loc_01406A:
 	movea.l	#loc_01468C,a0	| 01406A
 	move.w	#0xA000,d0	| 014070
-	jsr	(sub_00B342).l	| 014074
+	jsr	(Object_CreateAtSelf).l	| 014074
 	move.w	d6,0x40(a1)	| 01407A
 	add.w	d5,0x10(a1)	| 01407E
 	move.w	d4,0x42(a1)	| 014082
@@ -18485,21 +18685,21 @@ loc_01406A:
 	move.l	(a0,d0.w),0xC(a1)	| 014098
 	dbra	d6,loc_01406A	| 01409E
 	movea.l	#0x3C3BC,a0	| 0140A2
-	jsr	(sub_00AA10).l	| 0140A8
+	jsr	(Anim_Start).l	| 0140A8
 	move.l	#loc_0140B6,(a4)	| 0140AE
 	rts	| 0140B4
 loc_0140B6:
-	jsr	(sub_00A492).l	| 0140B6
-	jsr	(sub_00A44E).l	| 0140BC
+	jsr	(Object_ScrollLayer1).l	| 0140B6
+	jsr	(Object_CheckOffscreen).l	| 0140BC
 	bcs.w	loc_0140D2	| 0140C2
 	move.w	#0x100,0x50(a4)	| 0140C6
 	move.l	#loc_0140D4,(a4)	| 0140CC
 loc_0140D2:
 	rts	| 0140D2
 loc_0140D4:
-	jsr	(sub_00A492).l	| 0140D4
+	jsr	(Object_ScrollLayer1).l	| 0140D4
 	movea.l	#0x3C3CC,a0	| 0140DA
-	jsr	(sub_00AAA8).l	| 0140E0
+	jsr	(Anim_DrawAndStep).l	| 0140E0
 	subq.w	#0x1,0x50(a4)	| 0140E6
 	bne.w	loc_0140FA	| 0140EA
 	move.b	#0xFF,0x26(a4)	| 0140EE
@@ -18507,21 +18707,21 @@ loc_0140D4:
 loc_0140FA:
 	rts	| 0140FA
 loc_0140FC:
-	jsr	(sub_00A492).l	| 0140FC
+	jsr	(Object_ScrollLayer1).l	| 0140FC
 	movea.l	#0x3C3CC,a0	| 014102
-	jsr	(sub_00AAA8).l	| 014108
+	jsr	(Anim_DrawAndStep).l	| 014108
 	subq.w	#0x1,0x40(a4)	| 01410E
 	bne.w	loc_01412C	| 014112
 	move.w	0x42(a4),0x40(a4)	| 014116
 	movea.l	#loc_0141D2,a0	| 01411C
 	move.w	#0xF000,d0	| 014122
-	jsr	(sub_00B342).l	| 014126
+	jsr	(Object_CreateAtSelf).l	| 014126
 loc_01412C:
-	jsr	(sub_00A4EA).l	| 01412C
-	jsr	(sub_00A5CA).l	| 014132
+	jsr	(Collision_WithShots).l	| 01412C
+	jsr	(Collision_WithPlayers).l	| 014132
 	tst.w	0x20(a4)	| 014138
 	beq.w	loc_01419A	| 01413C
-	subq.w	#0x1,(ram_108016-A5_BASE,a5)	| 014140
+	subq.w	#0x1,(Boss_Timer-A5_BASE,a5)	| 014140
 	beq.w	loc_0141A6	| 014144
 	move.w	0x64(a4),d0	| 014148
 	lsr.w	#0x3,d0	| 01414C
@@ -18534,27 +18734,27 @@ loc_01412C:
 	bne.w	loc_01418E	| 014168
 	move.w	#0xFFFF,0x78(a4)	| 01416C
 	move.w	#0x18D3,d0	| 014172
-	jsr	(sub_00BECA).l	| 014176
+	jsr	(Sound_Queue).l	| 014176
 	addq.w	#0x1,0x64(a4)	| 01417C
-	jsr	(sub_00A95A).l	| 014180
+	jsr	(Object_MoveY).l	| 014180
 	rts	| 014186
 loc_014188:
 	move.w	#0x0,0x78(a4)	| 014188
 loc_01418E:
 	addq.w	#0x1,0x64(a4)	| 01418E
-	jsr	(sub_00A95A).l	| 014192
+	jsr	(Object_MoveY).l	| 014192
 	rts	| 014198
 loc_01419A:
 	move.l	#0x5000,d0	| 01419A
-	jsr	(sub_00A738).l	| 0141A0
+	jsr	(Score_Add).l	| 0141A0
 loc_0141A6:
 	move.w	#0x14D3,d0	| 0141A6
-	jsr	(sub_00BECA).l	| 0141AA
+	jsr	(Sound_Queue).l	| 0141AA
 	move.w	#0x20,0x40(a4)	| 0141B0
 	move.w	#0x0,0x42(a4)	| 0141B6
 	move.l	#0x3C2D4,0x1C(a4)	| 0141BC
-	bset.b	#0x4,(ram_108028-A5_BASE,a5)	| 0141C4
-	move.l	#loc_00AEA4,(a4)	| 0141CA
+	bset.b	#0x4,(Play_Flags-A5_BASE,a5)	| 0141C4
+	move.l	#Explosion_Boss,(a4)	| 0141CA
 	rts	| 0141D0
 loc_0141D2:
 	subi.w	#0x20,0x10(a4)	| 0141D2
@@ -18566,19 +18766,19 @@ loc_0141D2:
 	move.w	#0x0,0x36(a4)	| 0141F6
 	move.b	#0x0,0x26(a4)	| 0141FC
 	movea.l	#0x3C3C4,a0	| 014202
-	jsr	(sub_00AA10).l	| 014208
+	jsr	(Anim_Start).l	| 014208
 	move.w	#0x2,0x70(a4)	| 01420E
 	move.w	#0x18C9,d0	| 014214
-	jsr	(sub_00BECA).l	| 014218
+	jsr	(Sound_Queue).l	| 014218
 	move.l	#loc_014226,(a4)	| 01421E
 	rts	| 014224
 loc_014226:
 	movea.l	#0x3C260,a0	| 014226
-	jsr	(sub_00AAA8).l	| 01422C
+	jsr	(Anim_DrawAndStep).l	| 01422C
 	bcc.w	loc_01425A	| 014232
 	movea.l	#loc_014296,a0	| 014236
 	move.w	#0xF100,d0	| 01423C
-	jsr	(sub_00B342).l	| 014240
+	jsr	(Object_CreateAtSelf).l	| 014240
 	bcs.w	loc_01425A	| 014246
 	subq.w	#0x2,0x10(a1)	| 01424A
 	move.w	#0x1,0x76(a4)	| 01424E
@@ -18587,7 +18787,7 @@ loc_01425A:
 	rts	| 01425A
 loc_01425C:
 	movea.l	#0x3C260,a0	| 01425C
-	jsr	(sub_00AAA8).l	| 014262
+	jsr	(Anim_DrawAndStep).l	| 014262
 	tst.b	0x26(a4)	| 014268
 	beq.w	loc_014276	| 01426C
 	move.l	#loc_014278,(a4)	| 014270
@@ -18595,10 +18795,10 @@ loc_014276:
 	rts	| 014276
 loc_014278:
 	movea.l	#0x3C260,a0	| 014278
-	jsr	(sub_00AAA8).l	| 01427E
+	jsr	(Anim_DrawAndStep).l	| 01427E
 	subi.w	#0x808,0x18(a4)	| 014284
 	bcc.w	loc_014294	| 01428A
-	jmp	(loc_00B3EE).l	| 01428E
+	jmp	(Object_Delete).l	| 01428E
 loc_014294:
 	rts	| 014294
 loc_014296:
@@ -18618,7 +18818,7 @@ loc_014296:
 	move.l	#0x0,0x64(a4)	| 0142EE
 	move.b	#0x0,0x26(a4)	| 0142F6
 	move.l	#0x3C298,0x1C(a4)	| 0142FC
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 014304
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 014304
 	movea.l	#0x13FC6,a0	| 014308
 	move.b	(a0,d0.w),d0	| 01430E
 	movea.l	#0x4B000,a0	| 014312
@@ -18626,13 +18826,13 @@ loc_014296:
 	move.l	(a0),0x38(a4)	| 01431C
 	neg.l	0x38(a4)	| 014320
 	movea.l	#0x3C3C0,a0	| 014324
-	jsr	(sub_00AA10).l	| 01432A
+	jsr	(Anim_Start).l	| 01432A
 	move.w	#0x18CF,d0	| 014330
-	jsr	(sub_00BECA).l	| 014334
+	jsr	(Sound_Queue).l	| 014334
 	move.l	#loc_014342,(a4)	| 01433A
 	rts	| 014340
 loc_014342:
-	jsr	(sub_00A950).l	| 014342
+	jsr	(Object_MoveX).l	| 014342
 	move.l	0x38(a4),d0	| 014348
 	neg.l	d0	| 01434C
 	add.l	d0,0x50(a4)	| 01434E
@@ -18648,7 +18848,7 @@ loc_014356:
 	addq.w	#0x4,d1	| 014378
 	dbra	d6,loc_014356	| 01437A
 loc_01437E:
-	jsr	(sub_00AA5E).l	| 01437E
+	jsr	(Anim_Step).l	| 01437E
 	jsr	(sub_014414,pc)	| 014384
 	nop	| 014388
 	cmpi.l	#0x600000,0x50(a4)	| 01438A
@@ -18661,7 +18861,7 @@ loc_0143A6:
 loc_0143A8:
 	movea.l	#loc_0144C2,a0	| 0143A8
 	move.w	#0xFF00,d0	| 0143AE
-	jsr	(sub_00B342).l	| 0143B2
+	jsr	(Object_CreateAtSelf).l	| 0143B2
 	bcs.w	loc_0143CA	| 0143B8
 	move.l	#0x0,0x50(a4)	| 0143BC
 	move.l	#0x143CA,(a4)	| 0143C4
@@ -18683,9 +18883,9 @@ loc_0143F4:
 	tst.w	d6	| 0143F4
 	bpl.w	loc_014406	| 0143F6
 	move.b	#0xFF,0x26(a4)	| 0143FA
-	jsr	(loc_00B3EE).l	| 014400
+	jsr	(Object_Delete).l	| 014400
 loc_014406:
-	jsr	(sub_00AA5E).l	| 014406
+	jsr	(Anim_Step).l	| 014406
 	jsr	(sub_014414,pc)	| 01440C
 	nop	| 014410
 	rts	| 014412
@@ -18695,35 +18895,35 @@ sub_014414:
 	lsl.w	#0x2,d4	| 01441E
 	move.l	0x10(a4),d3	| 014420
 	move.l	(a3,d4.w),0xC(a4)	| 014424
-	jsr	(sub_00B43E).l	| 01442A
+	jsr	(Sprite_Queue).l	| 01442A
 	move.w	#0xFFFF,0x20(a4)	| 014430
 	move.w	#0xFFFF,0x22(a4)	| 014436
-	jsr	(sub_00A5CA).l	| 01443C
+	jsr	(Collision_WithPlayers).l	| 01443C
 	move.l	0x8(a3,d4.w),0xC(a4)	| 014442
 	move.l	0x54(a4),d0	| 014448
 	add.l	d0,0x10(a4)	| 01444C
-	jsr	(sub_00B43E).l	| 014450
-	jsr	(sub_00A5CA).l	| 014456
+	jsr	(Sprite_Queue).l	| 014450
+	jsr	(Collision_WithPlayers).l	| 014456
 	move.l	0x58(a4),d0	| 01445C
 	add.l	d0,0x10(a4)	| 014460
-	jsr	(sub_00B43E).l	| 014464
-	jsr	(sub_00A5CA).l	| 01446A
+	jsr	(Sprite_Queue).l	| 014464
+	jsr	(Collision_WithPlayers).l	| 01446A
 	move.l	0x5C(a4),d0	| 014470
 	add.l	d0,0x10(a4)	| 014474
-	jsr	(sub_00B43E).l	| 014478
-	jsr	(sub_00A5CA).l	| 01447E
+	jsr	(Sprite_Queue).l	| 014478
+	jsr	(Collision_WithPlayers).l	| 01447E
 	move.l	0x60(a4),d0	| 014484
 	add.l	d0,0x10(a4)	| 014488
-	jsr	(sub_00B43E).l	| 01448C
-	jsr	(sub_00A5CA).l	| 014492
+	jsr	(Sprite_Queue).l	| 01448C
+	jsr	(Collision_WithPlayers).l	| 014492
 	move.l	0x10(a3,d4.w),0xC(a4)	| 014498
 	move.l	0x64(a4),d0	| 01449E
 	bne.w	loc_0144AC	| 0144A2
 	addi.l	#0x10000,d0	| 0144A6
 loc_0144AC:
 	add.l	d0,0x10(a4)	| 0144AC
-	jsr	(sub_00B43E).l	| 0144B0
-	jsr	(sub_00A5CA).l	| 0144B6
+	jsr	(Sprite_Queue).l	| 0144B0
+	jsr	(Collision_WithPlayers).l	| 0144B6
 	move.l	d3,0x10(a4)	| 0144BC
 	rts	| 0144C0
 loc_0144C2:
@@ -18736,10 +18936,10 @@ loc_0144C2:
 	move.w	#0x0,0x24(a4)	| 0144E2
 	move.w	#0x0,0x36(a4)	| 0144E8
 	movea.l	#0x3C3C8,a0	| 0144EE
-	jsr	(sub_00AA10).l	| 0144F4
+	jsr	(Anim_Start).l	| 0144F4
 	move.l	#loc_01450C,(a4)	| 0144FA
 	move.w	#0x18C8,d0	| 014500
-	jsr	(sub_00BECA).l	| 014504
+	jsr	(Sound_Queue).l	| 014504
 	rts	| 01450A
 loc_01450C:
 	addi.w	#0x808,0x18(a4)	| 01450C
@@ -18747,7 +18947,7 @@ loc_01450C:
 	move.w	#0xFFFF,0x18(a4)	| 014516
 loc_01451C:
 	movea.l	#0x3C288,a0	| 01451C
-	jsr	(sub_00AAA8).l	| 014522
+	jsr	(Anim_DrawAndStep).l	| 014522
 	movea.l	0x28(a4),a0	| 014528
 	tst.b	0x26(a0)	| 01452C
 	beq.w	loc_01453A	| 014530
@@ -18759,7 +18959,7 @@ loc_01453C:
 loc_014540:
 	movea.l	#loc_014586,a0	| 014540
 	move.l	#0xFFF0,d0	| 014546
-	jsr	(sub_00B342).l	| 01454C
+	jsr	(Object_CreateAtSelf).l	| 01454C
 	bcs.w	loc_014562	| 014552
 	move.w	d6,d0	| 014556
 	lsl.w	#0x2,d0	| 014558
@@ -18768,10 +18968,10 @@ loc_014540:
 loc_014562:
 	move.l	#0x14562,(a4)	| 014562
 	movea.l	#0x3C288,a0	| 014568
-	jsr	(sub_00AAA8).l	| 01456E
+	jsr	(Anim_DrawAndStep).l	| 01456E
 	subi.w	#0x808,0x18(a4)	| 014574
 	bcc.w	loc_014584	| 01457A
-	jmp	(loc_00B3EE).l	| 01457E
+	jmp	(Object_Delete).l	| 01457E
 loc_014584:
 	rts	| 014584
 loc_014586:
@@ -18784,21 +18984,21 @@ loc_014586:
 	move.w	0x40(a4),d0	| 0145AA
 	movea.l	#0x3C2DC,a0	| 0145AE
 	move.l	(a0,d0.w),0x60(a4)	| 0145B4
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0145BA
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0145BA
 	movea.l	#0x13FD6,a0	| 0145BE
 	move.b	(a0,d0.w),d0	| 0145C4
 	movea.l	#0x4B000,a0	| 0145C8
 	movea.l	(a0,d0.w),a0	| 0145CE
-	jsr	(sub_00B090).l	| 0145D2
+	jsr	(Object_SetVelocity).l	| 0145D2
 	movea.l	#0x3C3C8,a0	| 0145D8
-	jsr	(sub_00AA10).l	| 0145DE
+	jsr	(Anim_Start).l	| 0145DE
 	move.w	#0x18BC,d0	| 0145E4
-	jsr	(sub_00BECA).l	| 0145E8
+	jsr	(Sound_Queue).l	| 0145E8
 	move.l	#loc_0145F6,(a4)	| 0145EE
 	rts	| 0145F4
 loc_0145F6:
-	jsr	(sub_00A950).l	| 0145F6
-	jsr	(sub_00A95A).l	| 0145FC
+	jsr	(Object_MoveX).l	| 0145F6
+	jsr	(Object_MoveY).l	| 0145FC
 	movea.l	#0x3C1F4,a0	| 014602
 	move.w	0x40(a4),d0	| 014608
 	lsl.w	#0x1,d0	| 01460C
@@ -18806,26 +19006,26 @@ loc_0145F6:
 	lsl.w	#0x2,d1	| 014612
 	add.w	d1,d0	| 014614
 	move.l	(a0,d0.w),0xC(a4)	| 014616
-	jsr	(sub_00B43E).l	| 01461C
-	jsr	(sub_00AA5E).l	| 014622
+	jsr	(Sprite_Queue).l	| 01461C
+	jsr	(Anim_Step).l	| 014622
 	movea.l	0x60(a4),a3	| 014628
 	move.l	a3,0x1C(a4)	| 01462C
 	move.w	#0xFFFF,0x20(a4)	| 014630
 	move.w	#0xFFFF,0x22(a4)	| 014636
-	jsr	(sub_00A5CA).l	| 01463C
+	jsr	(Collision_WithPlayers).l	| 01463C
 	adda.l	#0x10,a3	| 014642
 	move.l	a3,0x1C(a4)	| 014648
 	move.w	#0xFFFF,0x20(a4)	| 01464C
 	move.w	#0xFFFF,0x22(a4)	| 014652
-	jsr	(sub_00A5CA).l	| 014658
+	jsr	(Collision_WithPlayers).l	| 014658
 	adda.l	#0x10,a3	| 01465E
 	move.l	a3,0x1C(a4)	| 014664
 	move.w	#0xFFFF,0x20(a4)	| 014668
 	move.w	#0xFFFF,0x22(a4)	| 01466E
-	jsr	(sub_00A5CA).l	| 014674
-	jsr	(sub_00A44E).l	| 01467A
+	jsr	(Collision_WithPlayers).l	| 014674
+	jsr	(Object_CheckOffscreen).l	| 01467A
 	bcc.w	loc_01468A	| 014680
-	jmp	(loc_00B3EE).l	| 014684
+	jmp	(Object_Delete).l	| 014684
 loc_01468A:
 	rts	| 01468A
 loc_01468C:
@@ -18842,19 +19042,19 @@ loc_01468C:
 	move.l	#loc_0146CA,(a4)	| 0146C2
 	rts	| 0146C8
 loc_0146CA:
-	jsr	(sub_00A492).l	| 0146CA
-	jsr	(sub_00A44E).l	| 0146D0
+	jsr	(Object_ScrollLayer1).l	| 0146CA
+	jsr	(Object_CheckOffscreen).l	| 0146D0
 	bcs.w	loc_0146E0	| 0146D6
 	move.l	#loc_0146E2,(a4)	| 0146DA
 loc_0146E0:
 	rts	| 0146E0
 loc_0146E2:
-	jsr	(sub_00A492).l	| 0146E2
-	jsr	(sub_00B43E).l	| 0146E8
+	jsr	(Object_ScrollLayer1).l	| 0146E2
+	jsr	(Sprite_Queue).l	| 0146E8
 	move.w	#0xFFFF,0x20(a4)	| 0146EE
 	move.w	#0xFFFF,0x22(a4)	| 0146F4
-	jsr	(sub_00A5CA).l	| 0146FA
-	jsr	(sub_00A4EA).l	| 014700
+	jsr	(Collision_WithPlayers).l	| 0146FA
+	jsr	(Collision_WithShots).l	| 014700
 	movea.l	0x28(a4),a0	| 014706
 	tst.b	0x26(a0)	| 01470A
 	beq.w	loc_014718	| 01470E
@@ -18862,20 +19062,20 @@ loc_0146E2:
 loc_014718:
 	rts	| 014718
 loc_01471A:
-	jsr	(sub_00A492).l	| 01471A
-	jsr	(sub_00B43E).l	| 014720
+	jsr	(Object_ScrollLayer1).l	| 01471A
+	jsr	(Sprite_Queue).l	| 014720
 	subq.w	#0x1,0x42(a4)	| 014726
 	bne.w	loc_014734	| 01472A
 	move.l	#loc_01474E,(a4)	| 01472E
 loc_014734:
 	move.w	#0xFFFF,0x20(a4)	| 014734
 	move.w	#0xFFFF,0x22(a4)	| 01473A
-	jsr	(sub_00A5CA).l	| 014740
-	jsr	(sub_00A4EA).l	| 014746
+	jsr	(Collision_WithPlayers).l	| 014740
+	jsr	(Collision_WithShots).l	| 014746
 	rts	| 01474C
 loc_01474E:
-	jsr	(sub_00A492).l	| 01474E
-	jsr	(sub_00B43E).l	| 014754
+	jsr	(Object_ScrollLayer1).l	| 01474E
+	jsr	(Sprite_Queue).l	| 014754
 	move.w	0x40(a4),d0	| 01475A
 	lsl.w	#0x2,d0	| 01475E
 	movea.l	#0x3C194,a0	| 014760
@@ -18885,10 +19085,10 @@ loc_01474E:
 loc_014770:
 	movea.l	#loc_0147CC,a0	| 014770
 	move.w	#0xF000,d0	| 014776
-	jsr	(sub_00B342).l	| 01477A
+	jsr	(Object_CreateAtSelf).l	| 01477A
 	bcs.w	loc_014796	| 014780
 	add.w	d4,0x14(a1)	| 014784
-	jsr	(sub_00A71C).l	| 014788
+	jsr	(Random_Next).l	| 014788
 	andi.w	#0xF,d0	| 01478E
 	move.w	d0,0x40(a1)	| 014792
 loc_014796:
@@ -18900,11 +19100,11 @@ loc_014796:
 	move.l	#loc_0147B0,(a4)	| 0147A8
 	rts	| 0147AE
 loc_0147B0:
-	jsr	(sub_00A492).l	| 0147B0
-	jsr	(sub_00B43E).l	| 0147B6
+	jsr	(Object_ScrollLayer1).l	| 0147B0
+	jsr	(Sprite_Queue).l	| 0147B6
 	subq.w	#0x1,0x40(a4)	| 0147BC
 	bne.w	loc_0147CA	| 0147C0
-	jmp	(loc_00B3EE).l	| 0147C4
+	jmp	(Object_Delete).l	| 0147C4
 loc_0147CA:
 	rts	| 0147CA
 loc_0147CC:
@@ -18924,7 +19124,7 @@ loc_0147DA:
 	dc.b	0x2C,0x2C,0x2C,0x2C,0x2C,0x2C,0x2C,0x2C,0x38,0x38,0x38,0x38,0x38,0x38,0x38,0x38
 loc_014860:
 	move.w	#0x0,0x40(a4)	| 014860
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 014866
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 014866
 	lsl.w	#0x1,d0	| 01486A
 	movea.l	#0x14820,a0	| 01486C
 	move.w	(a0,d0.w),0x52(a4)	| 014872
@@ -18937,22 +19137,22 @@ loc_014860:
 	move.w	0x52(a4),0x50(a4)	| 014894
 	movea.l	#loc_0148DC,a0	| 01489A
 	move.w	#0x8800,d0	| 0148A0
-	jsr	(sub_00B342).l	| 0148A4
+	jsr	(Object_CreateAtSelf).l	| 0148A4
 	bcs.w	loc_0148BA	| 0148AA
 	move.w	0x22(a4),0x60(a1)	| 0148AE
 	move.w	#0xFFFF,0x40(a4)	| 0148B4
 loc_0148BA:
 	move.w	0x22(a4),d0	| 0148BA
-	cmp.w	(ram_105394-A5_BASE,a5),d0	| 0148BE
+	cmp.w	(Scroll1_X-A5_BASE,a5),d0	| 0148BE
 	bcs.w	loc_0148C8	| 0148C2
 	rts	| 0148C6
 loc_0148C8:
 	movea.l	0x2C(a4),a0	| 0148C8
 	move.l	#0x0,0x28(a0)	| 0148CC
-	move.l	#loc_00B3EE,(a4)	| 0148D4
+	move.l	#Object_Delete,(a4)	| 0148D4
 	rts	| 0148DA
 loc_0148DC:
-	jsr	(sub_00A71C).l	| 0148DC
+	jsr	(Random_Next).l	| 0148DC
 	andi.w	#0x3,d0	| 0148E2
 	lsl.w	#0x1,d0	| 0148E6
 	movea.l	#0x3C7C8,a0	| 0148E8
@@ -18964,7 +19164,7 @@ loc_0148DC:
 	movea.l	#0x3C7D0,a0	| 014908
 	move.l	(a0,d0.w),0x78(a4)	| 01490E
 	movea.l	#0x4B340,a0	| 014914
-	jsr	(sub_00B090).l	| 01491A
+	jsr	(Object_SetVelocity).l	| 01491A
 	move.w	#0xC801,0xA(a4)	| 014920
 	move.w	#0xFFFF,0x18(a4)	| 014926
 	move.w	#0x5400,0x1A(a4)	| 01492C
@@ -18977,14 +19177,14 @@ loc_0148DC:
 loc_014954:
 	movea.l	#loc_014D12,a0	| 014954
 	move.w	#0x9000,d0	| 01495A
-	jsr	(sub_00B342).l	| 01495E
+	jsr	(Object_CreateAtSelf).l	| 01495E
 	move.w	d5,0x50(a1)	| 014964
 	move.w	d5,0x58(a1)	| 014968
 	addq.w	#0x1,d5	| 01496C
 	dbra	d6,loc_014954	| 01496E
 	movea.l	#loc_014E08,a0	| 014972
 	move.w	#0x9000,d0	| 014978
-	jsr	(sub_00B342).l	| 01497C
+	jsr	(Object_CreateAtSelf).l	| 01497C
 	move.w	d5,0x50(a1)	| 014982
 	move.w	d5,0x58(a1)	| 014986
 	move.l	a1,0x2C(a4)	| 01498A
@@ -18992,13 +19192,13 @@ loc_014954:
 	movea.l	a1,a6	| 014994
 	movea.l	#loc_014EB8,a0	| 014996
 	move.w	#0x9000,d0	| 01499C
-	jsr	(sub_00B342).l	| 0149A0
+	jsr	(Object_CreateAtSelf).l	| 0149A0
 	move.l	a6,0x50(a1)	| 0149A6
 	move.l	a1,0x2C(a6)	| 0149AA
 	move.w	#0x0,0x50(a4)	| 0149AE
 	move.w	#0x80,0x42(a4)	| 0149B4
 	move.w	#0x188D,d0	| 0149BA
-	jsr	(sub_00BECA).l	| 0149BE
+	jsr	(Sound_Queue).l	| 0149BE
 	move.l	#loc_014A1A,(a4)	| 0149C4
 	move.w	0x10(a4),d0	| 0149CA
 	swap	d0	| 0149CE
@@ -19007,7 +19207,7 @@ loc_014954:
 	swap	d1	| 0149D8
 	move.w	0x40(a4),d1	| 0149DA
 	move.w	#0xFF,d6	| 0149DE
-	movea.l	#ram_1063B4,a0	| 0149E2
+	movea.l	#Scroll3_Map,a0	| 0149E2
 loc_0149E8:
 	move.l	d0,(a0)+	| 0149E8
 	move.l	d1,(a0)+	| 0149EA
@@ -19018,13 +19218,13 @@ loc_0149E8:
 sub_0149FE:
 	movea.l	0x78(a4),a0	| 0149FE
 	move.l	(a0),0xC(a4)	| 014A02
-	jsr	(sub_00B43E).l	| 014A06
-	jsr	(sub_00A5CA).l	| 014A0C
-	jsr	(sub_00A4EA).l	| 014A12
+	jsr	(Sprite_Queue).l	| 014A06
+	jsr	(Collision_WithPlayers).l	| 014A0C
+	jsr	(Collision_WithShots).l	| 014A12
 	rts	| 014A18
 loc_014A1A:
-	jsr	(sub_00A950).l	| 014A1A
-	jsr	(sub_00A95A).l	| 014A20
+	jsr	(Object_MoveX).l	| 014A1A
+	jsr	(Object_MoveY).l	| 014A20
 	jsr	(sub_014B88,pc)	| 014A26
 	nop	| 014A2A
 	jsr	(sub_014BCC,pc)	| 014A2C
@@ -19033,21 +19233,21 @@ loc_014A1A:
 	subq.w	#0x1,0x42(a4)	| 014A36
 	bne.w	loc_014A50	| 014A3A
 	movea.l	#0x3C724,a0	| 014A3E
-	jsr	(sub_00AA10).l	| 014A44
+	jsr	(Anim_Start).l	| 014A44
 	move.l	#loc_014A52,(a4)	| 014A4A
 loc_014A50:
 	rts	| 014A50
 loc_014A52:
-	jsr	(sub_00A950).l	| 014A52
-	jsr	(sub_00A95A).l	| 014A58
+	jsr	(Object_MoveX).l	| 014A52
+	jsr	(Object_MoveY).l	| 014A58
 	jsr	(sub_014B88,pc)	| 014A5E
 	nop	| 014A62
 	jsr	(sub_014BCC,pc)	| 014A64
 	nop	| 014A68
-	jsr	(sub_00A4EA).l	| 014A6A
-	jsr	(sub_00A5CA).l	| 014A70
+	jsr	(Collision_WithShots).l	| 014A6A
+	jsr	(Collision_WithPlayers).l	| 014A70
 	movea.l	0x78(a4),a0	| 014A76
-	jsr	(sub_00AAA8).l	| 014A7A
+	jsr	(Anim_DrawAndStep).l	| 014A7A
 	bcc.w	loc_014A96	| 014A80
 	move.w	#0x19,0x20(a4)	| 014A84
 	move.w	#0xF,0x22(a4)	| 014A8A
@@ -19058,14 +19258,14 @@ loc_014A98:
 	cmpi.w	#0x8,0x42(a4)	| 014A98
 	bne.w	loc_014AC0	| 014A9E
 	move.w	#0x0,0x42(a4)	| 014AA2
-	jsr	(sub_00A3A0).l	| 014AA8
-	jsr	(sub_00AB82).l	| 014AAE
+	jsr	(Direction32_ToPlayer).l	| 014AA8
+	jsr	(Object_TurnToward).l	| 014AAE
 	movea.l	#0x4B340,a0	| 014AB4
-	jsr	(sub_00B090).l	| 014ABA
+	jsr	(Object_SetVelocity).l	| 014ABA
 loc_014AC0:
 	addq.w	#0x1,0x42(a4)	| 014AC0
-	jsr	(sub_00A950).l	| 014AC4
-	jsr	(sub_00A95A).l	| 014ACA
+	jsr	(Object_MoveX).l	| 014AC4
+	jsr	(Object_MoveY).l	| 014ACA
 	jsr	(sub_014B88,pc)	| 014AD0
 	nop	| 014AD4
 	jsr	(sub_014BCC,pc)	| 014AD6
@@ -19079,12 +19279,12 @@ loc_014AC0:
 loc_014AF6:
 	rts	| 014AF6
 loc_014AF8:
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 014AF8
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 014AF8
 	andi.w	#0x7,(a7)+	| 014AFC
 	bne.w	loc_014B28	| 014B00
-	jsr	(sub_00A3A0).l	| 014B04
+	jsr	(Direction32_ToPlayer).l	| 014B04
 	movea.l	a0,a6	| 014B0A
-	jsr	(sub_00AB82).l	| 014B0C
+	jsr	(Object_TurnToward).l	| 014B0C
 	move.w	0x40(a4),d0	| 014B12
 	cmp.w	0x42(a4),d0	| 014B16
 	bne.w	loc_014B24	| 014B1A
@@ -19105,15 +19305,15 @@ loc_014B30:
 	move.l	0x4(a0,d0.w),d1	| 014B46
 	asr.l	#0x3,d1	| 014B4A
 	add.l	d1,0x3C(a4)	| 014B4C
-	jsr	(sub_00A950).l	| 014B50
-	jsr	(sub_00A95A).l	| 014B56
+	jsr	(Object_MoveX).l	| 014B50
+	jsr	(Object_MoveY).l	| 014B56
 	jsr	(sub_014B88,pc)	| 014B5C
 	nop	| 014B60
 	jsr	(sub_014BCC,pc)	| 014B62
 	nop	| 014B66
 	jsr	(sub_014C7C,pc)	| 014B68
 	nop	| 014B6C
-	jsr	(sub_00A44E).l	| 014B6E
+	jsr	(Object_CheckOffscreen).l	| 014B6E
 	bcs.w	loc_014B7A	| 014B74
 	rts	| 014B78
 loc_014B7A:
@@ -19121,7 +19321,7 @@ loc_014B7A:
 	move.l	#loc_014A98,(a4)	| 014B80
 	rts	| 014B86
 sub_014B88:
-	movea.l	#ram_1063B4,a0	| 014B88
+	movea.l	#Scroll3_Map,a0	| 014B88
 	move.w	0x50(a4),d0	| 014B8E
 	lsl.w	#0x3,d0	| 014B92
 	move.w	0x10(a4),d1	| 014B94
@@ -19150,16 +19350,16 @@ sub_014BCC:
 	andi.w	#0x3,(a7)+	| 014BE8
 	bne.w	loc_014C1E	| 014BEC
 	move.w	#0x18DF,d7	| 014BF0
-	jsr	(sub_00A71C).l	| 014BF4
+	jsr	(Random_Next).l	| 014BF4
 	btst.b	#0x0,d0	| 014BFA
 	bne.w	loc_014C06	| 014BFE
 	move.w	#0x18A5,d7	| 014C02
 loc_014C06:
 	move.w	d7,d0	| 014C06
-	jsr	(sub_00BECA).l	| 014C08
+	jsr	(Sound_Queue).l	| 014C08
 	movea.l	#loc_01502E,a0	| 014C0E
 	move.w	#0xF000,d0	| 014C14
-	jsr	(sub_00B342).l	| 014C18
+	jsr	(Object_CreateAtSelf).l	| 014C18
 loc_014C1E:
 	move.w	#0x5600,0x1A(a4)	| 014C1E
 	rts	| 014C24
@@ -19170,15 +19370,15 @@ loc_014C26:
 	move.w	0x50(a4),-(a7)	| 014C34
 	andi.w	#0x3,(a7)+	| 014C38
 	bne.w	loc_014C6C	| 014C3C
-	jsr	(sub_00A71C).l	| 014C40
+	jsr	(Random_Next).l	| 014C40
 	andi.w	#0x3,d0	| 014C46
 	lsl.w	#0x1,d0	| 014C4A
 	movea.l	#0x14C74,a0	| 014C4C
 	move.w	(a0,d0.w),d0	| 014C52
-	jsr	(sub_00BECA).l	| 014C56
+	jsr	(Sound_Queue).l	| 014C56
 	movea.l	#loc_01502E,a0	| 014C5C
 	move.w	#0xF000,d0	| 014C62
-	jsr	(sub_00B342).l	| 014C66
+	jsr	(Object_CreateAtSelf).l	| 014C66
 loc_014C6C:
 	move.w	#0x5400,0x1A(a4)	| 014C6C
 	rts	| 014C72
@@ -19188,18 +19388,18 @@ sub_014C7C:
 	move.w	0x40(a4),d0	| 014C82
 	lsl.w	#0x2,d0	| 014C86
 	move.l	(a0,d0.w),0xC(a4)	| 014C88
-	jsr	(sub_00B43E).l	| 014C8E
-	jsr	(sub_00A5CA).l	| 014C94
-	jsr	(sub_00A4EA).l	| 014C9A
+	jsr	(Sprite_Queue).l	| 014C8E
+	jsr	(Collision_WithPlayers).l	| 014C94
+	jsr	(Collision_WithShots).l	| 014C9A
 	tst.w	0x20(a4)	| 014CA0
 	beq.w	loc_014CB6	| 014CA4
 	move.w	0x60(a4),d0	| 014CA8
-	cmp.w	(ram_105394-A5_BASE,a5),d0	| 014CAC
+	cmp.w	(Scroll1_X-A5_BASE,a5),d0	| 014CAC
 	bcs.w	loc_014CC2	| 014CB0
 	rts	| 014CB4
 loc_014CB6:
 	move.l	#0x1000,d0	| 014CB6
-	jsr	(sub_00A738).l	| 014CBC
+	jsr	(Score_Add).l	| 014CBC
 loc_014CC2:
 	move.l	(a7)+,d0	| 014CC2
 	move.b	#0xFF,0x27(a4)	| 014CC4
@@ -19209,15 +19409,15 @@ loc_014CC2:
 	move.w	#0x0,0x40(a0)	| 014CD6
 loc_014CDC:
 	move.w	#0x148D,d0	| 014CDC
-	jsr	(sub_00BECA).l	| 014CE0
-	move.l	#loc_00AD10,(a4)	| 014CE6
+	jsr	(Sound_Queue).l	| 014CE0
+	move.l	#Explosion_Start,(a4)	| 014CE6
 	rts	| 014CEC
 	move.b	#0x0,0x26(a4)	| 014CEE
 	move.l	#0x3C730,0x1C(a4)	| 014CF4
 	move.l	#0x14D02,(a4)	| 014CFC
 	tst.b	0x26(a4)	| 014D02
 	beq.w	loc_014D10	| 014D06
-	jmp	(loc_00B3EE).l	| 014D0A
+	jmp	(Object_Delete).l	| 014D0A
 loc_014D10:
 	rts	| 014D10
 loc_014D12:
@@ -19234,7 +19434,7 @@ loc_014D12:
 	move.w	#0xFFFF,0x20(a4)	| 014D4C
 	move.w	#0xFFFF,0x22(a4)	| 014D52
 	movea.l	#0x3C718,a0	| 014D58
-	jsr	(sub_00AA10).l	| 014D5E
+	jsr	(Anim_Start).l	| 014D5E
 	move.w	0x58(a4),0x70(a4)	| 014D64
 	andi.w	#0xF,0x70(a4)	| 014D6A
 	move.l	#0x3C984,0x60(a4)	| 014D70
@@ -19248,17 +19448,17 @@ loc_014D80:
 	sub.w	d0,d1	| 014D90
 	andi.w	#0xFF,d1	| 014D92
 	lsl.w	#0x3,d1	| 014D96
-	movea.l	#ram_1063B4,a0	| 014D98
+	movea.l	#Scroll3_Map,a0	| 014D98
 	move.w	(a0,d1.w),0x10(a4)	| 014D9E
 	move.w	0x2(a0,d1.w),0x14(a4)	| 014DA4
 	jsr	(sub_014BCC,pc)	| 014DAA
 	movea.l	#0x3C984,a0	| 014DAE
-	jsr	(sub_00AAA8).l	| 014DB4
+	jsr	(Anim_DrawAndStep).l	| 014DB4
 	move.w	0x50(a4),-(a7)	| 014DBA
 	andi.w	#0x3,(a7)+	| 014DBE
 	bne.w	loc_014DD2	| 014DC2
-	jsr	(sub_00A5CA).l	| 014DC6
-	jsr	(sub_00A4EA).l	| 014DCC
+	jsr	(Collision_WithPlayers).l	| 014DC6
+	jsr	(Collision_WithShots).l	| 014DCC
 loc_014DD2:
 	movea.l	0x28(a4),a0	| 014DD2
 	tst.b	0x27(a0)	| 014DD6
@@ -19269,7 +19469,7 @@ loc_014DD2:
 	addi.l	#0x3C9C4,d0	| 014DEA
 	move.l	d0,0x60(a4)	| 014DF0
 	movea.l	#0x3C720,a0	| 014DF4
-	jsr	(sub_00AA10).l	| 014DFA
+	jsr	(Anim_Start).l	| 014DFA
 	move.l	#0x14F62,(a4)	| 014E00
 loc_014E06:
 	rts	| 014E06
@@ -19295,7 +19495,7 @@ loc_014E56:
 	sub.w	d0,d1	| 014E66
 	andi.w	#0xFF,d1	| 014E68
 	lsl.w	#0x3,d1	| 014E6C
-	movea.l	#ram_1063B4,a0	| 014E6E
+	movea.l	#Scroll3_Map,a0	| 014E6E
 	move.w	(a0,d1.w),0x10(a4)	| 014E74
 	move.w	0x2(a0,d1.w),0x14(a4)	| 014E7A
 	move.w	0x4(a0,d1.w),d0	| 014E80
@@ -19305,9 +19505,9 @@ loc_014E56:
 	movea.l	#0x3C904,a0	| 014E8E
 	move.l	(a0,d0.w),0xC(a4)	| 014E94
 	jsr	(sub_014BCC,pc)	| 014E9A
-	jsr	(sub_00B43E).l	| 014E9E
-	jsr	(sub_00A5CA).l	| 014EA4
-	jsr	(sub_00A4EA).l	| 014EAA
+	jsr	(Sprite_Queue).l	| 014E9E
+	jsr	(Collision_WithPlayers).l	| 014EA4
+	jsr	(Collision_WithShots).l	| 014EAA
 	jsr	(sub_014F42,pc)	| 014EB0
 	nop	| 014EB4
 	rts	| 014EB6
@@ -19320,7 +19520,7 @@ loc_014EB8:
 	move.b	#0x0,0x26(a4)	| 014ED6
 	move.b	#0x0,0x27(a4)	| 014EDC
 	movea.l	#0x3C72C,a0	| 014EE2
-	jsr	(sub_00AA10).l	| 014EE8
+	jsr	(Anim_Start).l	| 014EE8
 	move.l	#loc_014EF6,(a4)	| 014EEE
 	rts	| 014EF4
 loc_014EF6:
@@ -19335,11 +19535,11 @@ loc_014EF6:
 	move.w	0x2(a0,d0.w),d1	| 014F1A
 	add.w	d1,0x14(a4)	| 014F1E
 	movea.l	#0x3C828,a0	| 014F22
-	jsr	(sub_00AAA8).l	| 014F28
+	jsr	(Anim_DrawAndStep).l	| 014F28
 	movea.l	0x28(a4),a0	| 014F2E
 	tst.b	0x27(a0)	| 014F32
 	beq.w	loc_014F40	| 014F36
-	jmp	(loc_00B3EE).l	| 014F3A
+	jmp	(Object_Delete).l	| 014F3A
 loc_014F40:
 	rts	| 014F40
 sub_014F42:
@@ -19351,7 +19551,7 @@ loc_014F54:
 	rts	| 014F54
 loc_014F56:
 	movea.l	#0x3C71C,a0	| 014F56
-	jsr	(sub_00AA10).l	| 014F5C
+	jsr	(Anim_Start).l	| 014F5C
 	move.w	0x58(a4),d0	| 014F62
 	andi.w	#0x1F,d0	| 014F66
 	lsl.w	#0x3,d0	| 014F6A
@@ -19366,43 +19566,43 @@ loc_014F56:
 	move.l	#0x14F90,(a4)	| 014F8A
 	tst.w	0x58(a4)	| 014F90
 	bne.w	loc_014FE6	| 014F94
-	jsr	(sub_00A44E).l	| 014F98
+	jsr	(Object_CheckOffscreen).l	| 014F98
 	bcc.w	loc_014FA8	| 014F9E
-	jmp	(loc_00B3EE).l	| 014FA2
+	jmp	(Object_Delete).l	| 014FA2
 loc_014FA8:
 	move.w	0x50(a4),-(a7)	| 014FA8
 	andi.w	#0x1,(a7)+	| 014FAC
 	bne.w	loc_014FC8	| 014FB0
 	movea.l	#0xAD30,a0	| 014FB4
 	move.w	#0xFFF0,d0	| 014FBA
-	jsr	(sub_00B342).l	| 014FBE
+	jsr	(Object_CreateAtSelf).l	| 014FBE
 	bra.w	loc_014FDA	| 014FC4
 loc_014FC8:
 	move.w	#0xDB,d0	| 014FC8
 	move.w	#0xDC,d1	| 014FCC
 	move.w	#0xDD,d2	| 014FD0
-	jsr	(sub_0363A2).l	| 014FD4
+	jsr	(Sound_QueueByX).l	| 014FD4
 loc_014FDA:
 	move.w	#0x0,0x50(a4)	| 014FDA
 	move.l	#loc_014FF2,(a4)	| 014FE0
 loc_014FE6:
 	subq.w	#0x1,0x58(a4)	| 014FE6
-	jsr	(sub_00B43E).l	| 014FEA
+	jsr	(Sprite_Queue).l	| 014FEA
 	rts	| 014FF0
 loc_014FF2:
-	jsr	(sub_00A950).l	| 014FF2
-	jsr	(sub_00A95A).l	| 014FF8
+	jsr	(Object_MoveX).l	| 014FF2
+	jsr	(Object_MoveY).l	| 014FF8
 	move.l	0x68(a4),d0	| 014FFE
 	add.l	d0,0x38(a4)	| 015002
 	move.l	0x6C(a4),d0	| 015006
 	add.l	d0,0x3C(a4)	| 01500A
-	jsr	(sub_00A44E).l	| 01500E
+	jsr	(Object_CheckOffscreen).l	| 01500E
 	bcc.w	loc_01501E	| 015014
-	jmp	(loc_00B3EE).l	| 015018
+	jmp	(Object_Delete).l	| 015018
 loc_01501E:
 	jsr	(sub_014BCC,pc)	| 01501E
 	movea.l	0x60(a4),a0	| 015022
-	jsr	(sub_00AAA8).l	| 015026
+	jsr	(Anim_DrawAndStep).l	| 015026
 	rts	| 01502C
 loc_01502E:
 	move.w	#0xE000,0xA(a4)	| 01502E
@@ -19413,12 +19613,12 @@ loc_01502E:
 	move.b	#0x0,0x26(a4)	| 01504C
 	move.b	#0x0,0x27(a4)	| 015052
 	movea.l	#0x3C728,a0	| 015058
-	jsr	(sub_00AA10).l	| 01505E
+	jsr	(Anim_Start).l	| 01505E
 	move.l	#0x1506A,(a4)	| 015064
 	movea.l	#0x3C858,a0	| 01506A
-	jsr	(sub_00AAA8).l	| 015070
+	jsr	(Anim_DrawAndStep).l	| 015070
 	bcc.w	loc_015080	| 015076
-	jmp	(loc_00B3EE).l	| 01507A
+	jmp	(Object_Delete).l	| 01507A
 loc_015080:
 	rts	| 015080
 	dc.b	0x00,0x18,0x00,0x18,0x00,0x18,0x00,0x18,0x00,0x18,0x00,0x18,0x00,0x18,0x00,0x18
@@ -19448,7 +19648,7 @@ loc_015132:
 	move.l	#0x3D82E,0x48(a4)	| 01517E
 	move.l	#0x3DB20,0xC(a4)	| 015186
 loc_01518E:
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01518E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01518E
 	lsl.w	#0x1,d0	| 015192
 	movea.l	#0x150A2,a0	| 015194
 	move.w	(a0,d0.w),0x40(a4)	| 01519A
@@ -19456,12 +19656,12 @@ loc_01518E:
 	movea.l	#0x15082,a0	| 0151A6
 	move.w	(a0,d0.w),0x44(a4)	| 0151AC
 	movea.l	#0x3D7DE,a0	| 0151B2
-	jsr	(sub_00AA10).l	| 0151B8
+	jsr	(Anim_Start).l	| 0151B8
 	move.l	#0x151C4,(a4)	| 0151BE
-	jsr	(sub_00A492).l	| 0151C4
-	jsr	(sub_00B43E).l	| 0151CA
-	jsr	(sub_00A5CA).l	| 0151D0
-	jsr	(sub_00A4EA).l	| 0151D6
+	jsr	(Object_ScrollLayer1).l	| 0151C4
+	jsr	(Sprite_Queue).l	| 0151CA
+	jsr	(Collision_WithPlayers).l	| 0151D0
+	jsr	(Collision_WithShots).l	| 0151D6
 	tst.w	0x20(a4)	| 0151DC
 	beq.w	loc_015248	| 0151E0
 	subq.w	#0x1,0x44(a4)	| 0151E4
@@ -19470,31 +19670,31 @@ loc_01518E:
 loc_0151F2:
 	rts	| 0151F2
 loc_0151F4:
-	jsr	(sub_00A492).l	| 0151F4
-	jsr	(sub_00A44E).l	| 0151FA
+	jsr	(Object_ScrollLayer1).l	| 0151F4
+	jsr	(Object_CheckOffscreen).l	| 0151FA
 	bcc.w	loc_01520A	| 015200
-	jmp	(loc_00B3EE).l	| 015204
+	jmp	(Object_Delete).l	| 015204
 loc_01520A:
-	jsr	(sub_00A5CA).l	| 01520A
-	jsr	(sub_00A4EA).l	| 015210
+	jsr	(Collision_WithPlayers).l	| 01520A
+	jsr	(Collision_WithShots).l	| 015210
 	tst.w	0x20(a4)	| 015216
 	beq.w	loc_015248	| 01521A
 	movea.l	0x48(a4),a0	| 01521E
-	jsr	(sub_00AAD8).l	| 015222
+	jsr	(Anim_DrawUntilEnd).l	| 015222
 	subq.w	#0x1,0x40(a4)	| 015228
 	bne.w	loc_015246	| 01522C
 	move.w	0x42(a4),0x40(a4)	| 015230
 	movea.l	#loc_015268,a0	| 015236
 	move.w	#0x9000,d0	| 01523C
-	jsr	(sub_00B342).l	| 015240
+	jsr	(Object_CreateAtSelf).l	| 015240
 loc_015246:
 	rts	| 015246
 loc_015248:
 	move.l	#0x500,d0	| 015248
-	jsr	(sub_00A738).l	| 01524E
+	jsr	(Score_Add).l	| 01524E
 	move.w	#0x10,0x40(a4)	| 015254
 	move.w	#0x0,0x42(a4)	| 01525A
-	move.l	#loc_00AE18,(a4)	| 015260
+	move.l	#Explosion_Series,(a4)	| 015260
 	rts	| 015266
 loc_015268:
 	move.w	#0x1800,0xA(a4)	| 015268
@@ -19517,26 +19717,26 @@ loc_0152D0:
 	move.w	#0x1,0x7C(a4)	| 0152D0
 	move.b	#0x1,0x7E(a4)	| 0152D6
 	move.l	#0x3D7F6,0x1C(a4)	| 0152DC
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0152E4
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0152E4
 	lsl.w	#0x1,d0	| 0152E8
 	movea.l	#0x150C2,a0	| 0152EA
 	move.w	(a0,d0.w),0x50(a4)	| 0152F0
 	move.w	(a0,d0.w),0x52(a4)	| 0152F6
 	movea.l	#0x3D7E2,a0	| 0152FC
-	jsr	(sub_00AA10).l	| 015302
+	jsr	(Anim_Start).l	| 015302
 	move.w	#0x20,0x54(a4)	| 015308
 	move.l	#loc_015316,(a4)	| 01530E
 	rts	| 015314
 loc_015316:
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 015316
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 015316
 	andi.w	#0x1,(a7)+	| 01531A
 	beq.w	loc_01532C	| 01531E
-	jsr	(sub_00A96E).l	| 015322
+	jsr	(Object_MoveByPath).l	| 015322
 	bcs.w	loc_01535E	| 015328
 loc_01532C:
 	movea.l	0x60(a4),a0	| 01532C
-	jsr	(sub_00AAA8).l	| 015330
-	jsr	(sub_00A330).l	| 015336
+	jsr	(Anim_DrawAndStep).l	| 015330
+	jsr	(Player_FindNearest).l	| 015336
 	tst.w	0x54(a4)	| 01533C
 	bne.w	loc_015392	| 015340
 	moveq	#0x0,d0	| 015344
@@ -19550,15 +19750,15 @@ loc_015354:
 	beq.w	loc_015376	| 01535A
 loc_01535E:
 	movea.l	#0x150F2,a0	| 01535E
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 015364
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 015364
 	lsl.w	#0x2,d0	| 015368
 	move.l	(a0,d0.w),0x38(a4)	| 01536A
 	move.l	#loc_015398,(a4)	| 015370
 loc_015376:
 	jsr	(sub_015406,pc)	| 015376
 	nop	| 01537A
-	jsr	(sub_00A5CA).l	| 01537C
-	jsr	(sub_00A4EA).l	| 015382
+	jsr	(Collision_WithPlayers).l	| 01537C
+	jsr	(Collision_WithShots).l	| 015382
 	tst.w	0x20(a4)	| 015388
 	beq.w	loc_015434	| 01538C
 	rts	| 015390
@@ -19568,28 +19768,28 @@ loc_015392:
 loc_015398:
 	jsr	(sub_015406,pc)	| 015398
 	nop	| 01539C
-	jsr	(sub_00A5CA).l	| 01539E
-	jsr	(sub_00A4EA).l	| 0153A4
+	jsr	(Collision_WithPlayers).l	| 01539E
+	jsr	(Collision_WithShots).l	| 0153A4
 	tst.w	0x20(a4)	| 0153AA
 	beq.w	loc_015434	| 0153AE
 	movea.l	0x64(a4),a0	| 0153B2
-	jsr	(sub_00AAA8).l	| 0153B6
+	jsr	(Anim_DrawAndStep).l	| 0153B6
 	bcc.w	loc_0153C6	| 0153BC
 	move.l	#loc_0153C8,(a4)	| 0153C0
 loc_0153C6:
 	rts	| 0153C6
 loc_0153C8:
-	jsr	(sub_00A950).l	| 0153C8
-	jsr	(sub_00A44E).l	| 0153CE
+	jsr	(Object_MoveX).l	| 0153C8
+	jsr	(Object_CheckOffscreen).l	| 0153CE
 	bcc.w	loc_0153DE	| 0153D4
-	jmp	(loc_00B3EE).l	| 0153D8
+	jmp	(Object_Delete).l	| 0153D8
 loc_0153DE:
 	movea.l	#0x3D89E,a0	| 0153DE
-	jsr	(sub_00AAA8).l	| 0153E4
+	jsr	(Anim_DrawAndStep).l	| 0153E4
 	jsr	(sub_015406,pc)	| 0153EA
 	nop	| 0153EE
-	jsr	(sub_00A5CA).l	| 0153F0
-	jsr	(sub_00A4EA).l	| 0153F6
+	jsr	(Collision_WithPlayers).l	| 0153F0
+	jsr	(Collision_WithShots).l	| 0153F6
 	tst.w	0x20(a4)	| 0153FC
 	beq.w	loc_015434	| 015400
 	rts	| 015404
@@ -19597,21 +19797,21 @@ sub_015406:
 	subq.w	#0x1,0x50(a4)	| 015406
 	bne.w	loc_015432	| 01540A
 	move.w	0x52(a4),0x50(a4)	| 01540E
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 015414
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 015414
 	movea.l	#0x150E2,a0	| 015418
 	move.b	(a0,d0.w),d0	| 01541E
 	movea.l	#0x4B000,a0	| 015422
 	movea.l	(a0,d0.w),a6	| 015428
-	jsr	(sub_00B202).l	| 01542C
+	jsr	(EnemyShot_Create).l	| 01542C
 loc_015432:
 	rts	| 015432
 loc_015434:
 	move.l	#0x200,d0	| 015434
-	jsr	(sub_00A738).l	| 01543A
-	movea.l	#loc_00B236,a0	| 015440
+	jsr	(Score_Add).l	| 01543A
+	movea.l	#ScoreItem_Popup,a0	| 015440
 	move.w	#0xFF00,d0	| 015446
-	jsr	(sub_00B342).l	| 01544A
-	move.l	#loc_00AD10,(a4)	| 015450
+	jsr	(Object_CreateAtSelf).l	| 01544A
+	move.l	#Explosion_Start,(a4)	| 015450
 	rts	| 015456
 	dc.b	0x03,0x03,0x03,0x03,0x03,0x03,0x03,0x03,0x05,0x05,0x05,0x05,0x05,0x05,0x05,0x05
 	dc.b	0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x3C,0x00,0x2A,0x00,0x2A,0x00,0x2A
@@ -19634,15 +19834,15 @@ loc_0154B8:
 	move.l	#0x3DC42,0xC(a4)	| 0154FC
 	move.l	#0x3DB52,0x1C(a4)	| 015504
 	movea.l	#0x3DB3E,a0	| 01550C
-	jsr	(sub_00AA10).l	| 015512
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 015518
+	jsr	(Anim_Start).l	| 015512
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 015518
 	lsl.w	#0x1,d0	| 01551C
 	movea.l	#0x15468,a0	| 01551E
 	move.w	(a0,d0.w),0x50(a4)	| 015524
 	move.w	(a0,d0.w),0x52(a4)	| 01552A
 	movea.l	#loc_01580A,a0	| 015530
 	move.w	#0x9000,d0	| 015536
-	jsr	(sub_00B342).l	| 01553A
+	jsr	(Object_CreateAtSelf).l	| 01553A
 	bcs.w	loc_0155CE	| 015540
 	move.l	#0x3DBCA,0x50(a1)	| 015544
 	move.l	#0x3DB5A,0x1C(a1)	| 01554C
@@ -19652,7 +19852,7 @@ loc_0154B8:
 	move.l	#0x1556C,(a4)	| 015566
 	movea.l	#loc_01580A,a0	| 01556C
 	move.w	#0x9000,d0	| 015572
-	jsr	(sub_00B342).l	| 015576
+	jsr	(Object_CreateAtSelf).l	| 015576
 	bcs.w	loc_0155CE	| 01557C
 	move.l	#0x3DB8A,0x50(a1)	| 015580
 	move.l	#0x3DB62,0x1C(a1)	| 015588
@@ -19662,7 +19862,7 @@ loc_0154B8:
 	move.l	#0x155A8,(a4)	| 0155A2
 	movea.l	#loc_015AE2,a0	| 0155A8
 	move.w	#0x9000,d0	| 0155AE
-	jsr	(sub_00B342).l	| 0155B2
+	jsr	(Object_CreateAtSelf).l	| 0155B2
 	bcs.w	loc_0155CE	| 0155B8
 	move.w	#0xFFD0,0x48(a1)	| 0155BC
 	move.w	#0xFFFC,0x4A(a1)	| 0155C2
@@ -19670,33 +19870,33 @@ loc_0154B8:
 loc_0155CE:
 	rts	| 0155CE
 loc_0155D0:
-	jsr	(sub_00A492).l	| 0155D0
-	jsr	(sub_00A44E).l	| 0155D6
+	jsr	(Object_ScrollLayer1).l	| 0155D0
+	jsr	(Object_CheckOffscreen).l	| 0155D6
 	bcs.w	loc_0155E6	| 0155DC
 	move.l	#loc_0155E8,(a4)	| 0155E0
 loc_0155E6:
 	rts	| 0155E6
 loc_0155E8:
-	jsr	(sub_00A492).l	| 0155E8
-	jsr	(sub_00B43E).l	| 0155EE
+	jsr	(Object_ScrollLayer1).l	| 0155E8
+	jsr	(Sprite_Queue).l	| 0155EE
 	cmpi.w	#0x58,0x10(a4)	| 0155F4
 	bcc.w	loc_015656	| 0155FA
 	move.l	#0x8000,0x38(a4)	| 0155FE
 	movea.l	#loc_015BCA,a0	| 015606
 	move.w	#0xF000,d0	| 01560C
-	jsr	(sub_00B342).l	| 015610
+	jsr	(Object_CreateAtSelf).l	| 015610
 	bcs.w	loc_015646	| 015616
 	move.w	#0xFFB8,0x40(a1)	| 01561A
 	move.w	#0xFFF8,0x42(a1)	| 015620
 	movea.l	#loc_015BCA,a0	| 015626
 	move.w	#0xF000,d0	| 01562C
-	jsr	(sub_00B342).l	| 015630
+	jsr	(Object_CreateAtSelf).l	| 015630
 	bcs.w	loc_015646	| 015636
 	move.w	#0xFFD8,0x40(a1)	| 01563A
 	move.w	#0xFFE8,0x42(a1)	| 015640
 loc_015646:
 	move.w	#0x1889,d0	| 015646
-	jsr	(sub_00BECA).l	| 01564A
+	jsr	(Sound_Queue).l	| 01564A
 	move.l	#loc_01565E,(a4)	| 015650
 loc_015656:
 	jsr	(sub_015750,pc)	| 015656
@@ -19705,27 +19905,27 @@ loc_015656:
 loc_01565E:
 	cmpi.w	#0xE8,0x10(a4)	| 01565E
 	bcc.w	loc_01566E	| 015664
-	jsr	(sub_00A950).l	| 015668
+	jsr	(Object_MoveX).l	| 015668
 loc_01566E:
 	move.w	#0x50,d6	| 01566E
 	moveq	#0x0,d7	| 015672
-	jsr	(sub_00A6A8).l	| 015674
+	jsr	(Collision_WithGround).l	| 015674
 	tst.w	d0	| 01567A
 	bne.w	loc_015696	| 01567C
 	bset.b	#0x7,0x26(a4)	| 015680
 	move.w	#0x1489,d0	| 015686
-	jsr	(sub_00BECA).l	| 01568A
+	jsr	(Sound_Queue).l	| 01568A
 	move.l	#loc_0156EA,(a4)	| 015690
 loc_015696:
 	move.w	0x70(a4),0x40(a4)	| 015696
 	movea.l	#0x3DC1A,a0	| 01569C
-	jsr	(sub_00AAA8).l	| 0156A2
+	jsr	(Anim_DrawAndStep).l	| 0156A2
 	jsr	(sub_015750,pc)	| 0156A8
 	nop	| 0156AC
 	subq.w	#0x1,0x50(a4)	| 0156AE
 	bne.w	loc_0156E8	| 0156B2
 	move.w	0x52(a4),0x50(a4)	| 0156B6
-	jsr	(sub_00A71C).l	| 0156BC
+	jsr	(Random_Next).l	| 0156BC
 	andi.w	#0x1,d0	| 0156C2
 	btst.l	d0,0x26(a4)	| 0156C6
 	bne.w	loc_0156D6	| 0156CA
@@ -19740,18 +19940,18 @@ loc_0156D6:
 loc_0156E8:
 	rts	| 0156E8
 loc_0156EA:
-	jsr	(sub_00A492).l	| 0156EA
+	jsr	(Object_ScrollLayer1).l	| 0156EA
 	move.l	#0x3DB52,0x1C(a4)	| 0156F0
-	jsr	(sub_00A44E).l	| 0156F8
+	jsr	(Object_CheckOffscreen).l	| 0156F8
 	bcs.w	loc_0157F2	| 0156FE
 	move.w	0x70(a4),0x40(a4)	| 015702
-	jsr	(sub_00B43E).l	| 015708
+	jsr	(Sprite_Queue).l	| 015708
 	jsr	(sub_015750,pc)	| 01570E
 	nop	| 015712
 	subq.w	#0x1,0x50(a4)	| 015714
 	bne.w	loc_01574E	| 015718
 	move.w	0x52(a4),0x50(a4)	| 01571C
-	jsr	(sub_00A71C).l	| 015722
+	jsr	(Random_Next).l	| 015722
 	andi.w	#0x1,d0	| 015728
 	btst.l	d0,0x26(a4)	| 01572C
 	bne.w	loc_01573C	| 015730
@@ -19767,17 +19967,17 @@ loc_01574E:
 	rts	| 01574E
 sub_015750:
 	move.l	#0x3DB6A,0x1C(a4)	| 015750
-	jsr	(sub_00A4EA).l	| 015758
-	jsr	(sub_00A5CA).l	| 01575E
+	jsr	(Collision_WithShots).l	| 015758
+	jsr	(Collision_WithPlayers).l	| 01575E
 	move.l	#0x3DB72,0x1C(a4)	| 015764
-	jsr	(sub_00A4EA).l	| 01576C
-	jsr	(sub_00A5CA).l	| 015772
+	jsr	(Collision_WithShots).l	| 01576C
+	jsr	(Collision_WithPlayers).l	| 015772
 	move.l	#0x3DB7A,0x1C(a4)	| 015778
-	jsr	(sub_00A4EA).l	| 015780
-	jsr	(sub_00A5CA).l	| 015786
+	jsr	(Collision_WithShots).l	| 015780
+	jsr	(Collision_WithPlayers).l	| 015786
 	move.l	#0x3DB82,0x1C(a4)	| 01578C
-	jsr	(sub_00A4EA).l	| 015794
-	jsr	(sub_00A5CA).l	| 01579A
+	jsr	(Collision_WithShots).l	| 015794
+	jsr	(Collision_WithPlayers).l	| 01579A
 	tst.w	0x20(a4)	| 0157A0
 	bne.w	loc_0157B4	| 0157A4
 	move.b	#0xFF,0x27(a4)	| 0157A8
@@ -19786,21 +19986,21 @@ loc_0157B4:
 	rts	| 0157B4
 loc_0157B6:
 	move.w	#0x1489,d0	| 0157B6
-	jsr	(sub_00BECA).l	| 0157BA
+	jsr	(Sound_Queue).l	| 0157BA
 	move.l	#0x2000,d0	| 0157C0
-	jsr	(sub_00A738).l	| 0157C6
+	jsr	(Score_Add).l	| 0157C6
 	move.w	#0x10,0x40(a4)	| 0157CC
 	move.l	#0x3DB52,0x1C(a4)	| 0157D2
-	movea.l	#loc_00B236,a0	| 0157DA
+	movea.l	#ScoreItem_Popup,a0	| 0157DA
 	move.w	#0xFF00,d0	| 0157E0
-	jsr	(sub_00B342).l	| 0157E4
-	move.l	#loc_00AEA4,(a4)	| 0157EA
+	jsr	(Object_CreateAtSelf).l	| 0157E4
+	move.l	#Explosion_Boss,(a4)	| 0157EA
 	rts	| 0157F0
 loc_0157F2:
 	move.w	#0x1489,d0	| 0157F2
-	jsr	(sub_00BECA).l	| 0157F6
+	jsr	(Sound_Queue).l	| 0157F6
 	move.b	#0xFF,0x27(a4)	| 0157FC
-	move.l	#loc_00B3EE,(a4)	| 015802
+	move.l	#Object_Delete,(a4)	| 015802
 	rts	| 015808
 loc_01580A:
 	move.w	#0x3001,0xA(a4)	| 01580A
@@ -19814,7 +20014,7 @@ loc_01580A:
 	move.l	#loc_015842,(a4)	| 01583A
 	rts	| 015840
 loc_015842:
-	jsr	(sub_00A93E).l	| 015842
+	jsr	(Object_CopyParentPos).l	| 015842
 	move.w	0x40(a0),d0	| 015848
 	andi.w	#0x1,d0	| 01584C
 	add.w	d0,0x14(a4)	| 015850
@@ -19822,8 +20022,8 @@ loc_015842:
 	add.w	d0,0x10(a4)	| 015858
 	move.w	0x4A(a4),d0	| 01585C
 	add.w	d0,0x14(a4)	| 015860
-	jsr	(sub_00A3A0).l	| 015864
-	jsr	(sub_00AB82).l	| 01586A
+	jsr	(Direction32_ToPlayer).l	| 015864
+	jsr	(Object_TurnToward).l	| 01586A
 	cmpi.w	#0x10,0x40(a4)	| 015870
 	bcs.w	loc_015880	| 015876
 	move.w	#0x10,0x40(a4)	| 01587A
@@ -19833,12 +20033,12 @@ loc_015880:
 	lsr.w	#0x1,d0	| 015888
 	lsl.w	#0x2,d0	| 01588A
 	move.l	(a0,d0.w),0xC(a4)	| 01588C
-	jsr	(sub_00B43E).l	| 015892
+	jsr	(Sprite_Queue).l	| 015892
 	movea.l	0x28(a4),a0	| 015898
 	move.b	0x26(a4),d0	| 01589C
 	btst.l	d0,0x26(a0)	| 0158A0
 	beq.w	loc_0158D2	| 0158A4
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0158A8
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0158A8
 	movea.l	#0x15458,a0	| 0158AC
 	move.b	(a0,d0.w),0x64(a4)	| 0158B2
 	lsl.w	#0x1,d0	| 0158B8
@@ -19850,22 +20050,22 @@ loc_0158D2:
 	movea.l	0x28(a4),a0	| 0158D2
 	tst.b	0x27(a0)	| 0158D6
 	beq.w	loc_0158E4	| 0158DA
-	jmp	(loc_00B3EE).l	| 0158DE
+	jmp	(Object_Delete).l	| 0158DE
 loc_0158E4:
-	jsr	(sub_00A5CA).l	| 0158E4
-	jsr	(sub_00A4EA).l	| 0158EA
+	jsr	(Collision_WithPlayers).l	| 0158E4
+	jsr	(Collision_WithShots).l	| 0158EA
 	tst.w	0x20(a4)	| 0158F0
 	bne.w	loc_015916	| 0158F4
 	move.l	#0x300,d0	| 0158F8
-	jsr	(sub_00A738).l	| 0158FE
+	jsr	(Score_Add).l	| 0158FE
 	move.b	0x26(a4),d0	| 015904
 	movea.l	0x28(a4),a0	| 015908
 	bset.b	d0,0x26(a0)	| 01590C
-	move.l	#loc_00AD10,(a4)	| 015910
+	move.l	#Explosion_Start,(a4)	| 015910
 loc_015916:
 	rts	| 015916
 loc_015918:
-	jsr	(sub_00A93E).l	| 015918
+	jsr	(Object_CopyParentPos).l	| 015918
 	move.w	0x40(a0),d0	| 01591E
 	andi.w	#0x1,d0	| 015922
 	add.w	d0,0x14(a4)	| 015926
@@ -19873,17 +20073,17 @@ loc_015918:
 	add.w	d0,0x10(a4)	| 01592E
 	move.w	0x4A(a4),d0	| 015932
 	add.w	d0,0x14(a4)	| 015936
-	jsr	(sub_00B43E).l	| 01593A
+	jsr	(Sprite_Queue).l	| 01593A
 	subq.w	#0x1,0x60(a4)	| 015940
 	bne.w	loc_0159F6	| 015944
 	move.w	0x62(a4),0x60(a4)	| 015948
 	tst.b	0x26(a4)	| 01594E
 	beq.w	loc_0159B2	| 015952
-	movea.l	#loc_00B0C0,a0	| 015956
+	movea.l	#EnemyShot,a0	| 015956
 	move.w	#0xFF00,d0	| 01595C
-	jsr	(sub_00B342).l	| 015960
+	jsr	(Object_CreateAtSelf).l	| 015960
 	bcs.w	loc_0159F6	| 015966
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01596A
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01596A
 	movea.l	#0x154A8,a0	| 01596E
 	move.b	(a0,d0.w),d0	| 015974
 	movea.l	#0x4B000,a0	| 015978
@@ -19901,10 +20101,10 @@ loc_015918:
 loc_0159B2:
 	movea.l	#loc_015A3C,a0	| 0159B2
 	move.w	#0xFFF0,d0	| 0159B8
-	jsr	(sub_00B342).l	| 0159BC
+	jsr	(Object_CreateAtSelf).l	| 0159BC
 	bcs.w	loc_0159F6	| 0159C2
 	move.w	#0x18A8,d0	| 0159C6
-	jsr	(sub_00BECA).l	| 0159CA
+	jsr	(Sound_Queue).l	| 0159CA
 	move.w	0x40(a4),0x40(a1)	| 0159D0
 	andi.w	#0x1E,0x40(a1)	| 0159D6
 	subq.b	#0x1,0x64(a4)	| 0159DC
@@ -19917,18 +20117,18 @@ loc_0159F6:
 	movea.l	0x28(a4),a0	| 0159F6
 	tst.b	0x27(a0)	| 0159FA
 	beq.w	loc_015A08	| 0159FE
-	jmp	(loc_00B3EE).l	| 015A02
+	jmp	(Object_Delete).l	| 015A02
 loc_015A08:
-	jsr	(sub_00A5CA).l	| 015A08
-	jsr	(sub_00A4EA).l	| 015A0E
+	jsr	(Collision_WithPlayers).l	| 015A08
+	jsr	(Collision_WithShots).l	| 015A0E
 	tst.w	0x20(a4)	| 015A14
 	bne.w	loc_015A3A	| 015A18
 	move.l	#0x300,d0	| 015A1C
-	jsr	(sub_00A738).l	| 015A22
+	jsr	(Score_Add).l	| 015A22
 	move.b	0x26(a4),d0	| 015A28
 	movea.l	0x28(a4),a0	| 015A2C
 	bset.b	d0,0x26(a0)	| 015A30
-	move.l	#loc_00AD10,(a4)	| 015A34
+	move.l	#Explosion_Start,(a4)	| 015A34
 loc_015A3A:
 	rts	| 015A3A
 loc_015A3C:
@@ -19941,27 +20141,27 @@ loc_015A3C:
 	move.w	#0x1,0x22(a4)	| 015A60
 	move.l	#0x3DB4A,0x1C(a4)	| 015A66
 	movea.l	#0x3DB46,a0	| 015A6E
-	jsr	(sub_00AA10).l	| 015A74
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 015A7A
+	jsr	(Anim_Start).l	| 015A74
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 015A7A
 	movea.l	#0x154A8,a0	| 015A7E
 	move.b	(a0,d0.w),d0	| 015A84
 	movea.l	#0x4B000,a0	| 015A88
 	movea.l	(a0,d0.w),a0	| 015A8E
-	jsr	(sub_00B090).l	| 015A92
+	jsr	(Object_SetVelocity).l	| 015A92
 	move.l	#0x15A9E,(a4)	| 015A98
-	jsr	(sub_00A950).l	| 015A9E
-	jsr	(sub_00A95A).l	| 015AA4
-	jsr	(sub_00A44E).l	| 015AAA
+	jsr	(Object_MoveX).l	| 015A9E
+	jsr	(Object_MoveY).l	| 015AA4
+	jsr	(Object_CheckOffscreen).l	| 015AAA
 	bcc.w	loc_015ABA	| 015AB0
-	jmp	(loc_00B3EE).l	| 015AB4
+	jmp	(Object_Delete).l	| 015AB4
 loc_015ABA:
 	movea.l	#0x3DC0A,a0	| 015ABA
-	jsr	(sub_00AAA8).l	| 015AC0
-	jsr	(sub_00A5CA).l	| 015AC6
-	jsr	(sub_00A4C8).l	| 015ACC
+	jsr	(Anim_DrawAndStep).l	| 015AC0
+	jsr	(Collision_WithPlayers).l	| 015AC6
+	jsr	(Collision_WithUnits).l	| 015ACC
 	tst.w	0x20(a4)	| 015AD2
 	bne.w	loc_015AE0	| 015AD6
-	jmp	(loc_00B3EE).l	| 015ADA
+	jmp	(Object_Delete).l	| 015ADA
 loc_015AE0:
 	rts	| 015AE0
 loc_015AE2:
@@ -19974,13 +20174,13 @@ loc_015AE2:
 	move.b	#0x0,0x27(a4)	| 015B06
 	move.w	#0x40,0x42(a4)	| 015B0C
 	movea.l	#0x3DB42,a0	| 015B12
-	jsr	(sub_00AA10).l	| 015B18
+	jsr	(Anim_Start).l	| 015B18
 	move.w	#0x1891,d0	| 015B1E
-	jsr	(sub_00BECA).l	| 015B22
+	jsr	(Sound_Queue).l	| 015B22
 	move.l	#loc_015B30,(a4)	| 015B28
 	rts	| 015B2E
 loc_015B30:
-	jsr	(sub_00A93E).l	| 015B30
+	jsr	(Object_CopyParentPos).l	| 015B30
 	move.w	0x40(a0),d0	| 015B36
 	andi.w	#0x1,d0	| 015B3A
 	add.w	d0,0x14(a4)	| 015B3E
@@ -19989,11 +20189,11 @@ loc_015B30:
 	move.w	0x4A(a4),d0	| 015B4A
 	add.w	d0,0x14(a4)	| 015B4E
 	movea.l	#0x3DC32,a0	| 015B52
-	jsr	(sub_00AAA8).l	| 015B58
+	jsr	(Anim_DrawAndStep).l	| 015B58
 	subq.w	#0x1,0x42(a4)	| 015B5E
 	bne.w	loc_015B8A	| 015B62
 	move.w	#0x40,0x42(a4)	| 015B66
-	jsr	(sub_00A71C).l	| 015B6C
+	jsr	(Random_Next).l	| 015B6C
 	andi.w	#0x7,d0	| 015B72
 	lsl.w	#0x1,d0	| 015B76
 	movea.l	#0x3DB2E,a0	| 015B78
@@ -20003,20 +20203,20 @@ loc_015B8A:
 	movea.l	0x28(a4),a0	| 015B8A
 	tst.b	0x27(a0)	| 015B8E
 	beq.w	loc_015B9C	| 015B92
-	jmp	(loc_00B3EE).l	| 015B96
+	jmp	(Object_Delete).l	| 015B96
 loc_015B9C:
 	rts	| 015B9C
 loc_015B9E:
 	subq.w	#0x1,0x40(a4)	| 015B9E
 	bne.w	loc_015BB6	| 015BA2
 	move.w	#0x1891,d0	| 015BA6
-	jsr	(sub_00BECA).l	| 015BAA
+	jsr	(Sound_Queue).l	| 015BAA
 	move.l	#loc_015B30,(a4)	| 015BB0
 loc_015BB6:
 	movea.l	0x28(a4),a0	| 015BB6
 	tst.b	0x27(a0)	| 015BBA
 	beq.w	loc_015BC8	| 015BBE
-	jmp	(loc_00B3EE).l	| 015BC2
+	jmp	(Object_Delete).l	| 015BC2
 loc_015BC8:
 	rts	| 015BC8
 loc_015BCA:
@@ -20027,9 +20227,9 @@ loc_015BCA:
 	move.w	#0x0,0x24(a4)	| 015BE4
 	move.w	#0x0,0x36(a4)	| 015BEA
 	movea.l	#0x3A19C,a0	| 015BF0
-	jsr	(sub_00AA10).l	| 015BF6
+	jsr	(Anim_Start).l	| 015BF6
 	move.l	#0x15C02,(a4)	| 015BFC
-	jsr	(sub_00A93E).l	| 015C02
+	jsr	(Object_CopyParentPos).l	| 015C02
 	move.w	0x40(a4),d0	| 015C08
 	add.w	d0,0x10(a4)	| 015C0C
 	move.w	0x42(a4),d0	| 015C10
@@ -20037,14 +20237,14 @@ loc_015BCA:
 	movea.l	0x28(a4),a1	| 015C18
 	btst.b	#0x7,0x26(a1)	| 015C1C
 	beq.w	loc_015C2C	| 015C22
-	jmp	(loc_00B3EE).l	| 015C26
+	jmp	(Object_Delete).l	| 015C26
 loc_015C2C:
 	tst.b	0x27(a1)	| 015C2C
 	beq.w	loc_015C3A	| 015C30
-	jmp	(loc_00B3EE).l	| 015C34
+	jmp	(Object_Delete).l	| 015C34
 loc_015C3A:
 	movea.l	#0x3A020,a0	| 015C3A
-	jsr	(sub_00AAA8).l	| 015C40
+	jsr	(Anim_DrawAndStep).l	| 015C40
 	rts	| 015C46
 	dc.b	0x08,0x08,0x08,0x08,0x08,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C
 loc_015C58:
@@ -20065,7 +20265,7 @@ loc_015C72:
 	move.w	#0x1,0x22(a4)	| 015C98
 	move.l	#0x3DF8A,0x1C(a4)	| 015C9E
 	movea.l	#0x3DF82,a0	| 015CA6
-	jsr	(sub_00AA10).l	| 015CAC
+	jsr	(Anim_Start).l	| 015CAC
 	movea.l	#0x15C48,a0	| 015CB2
 	move.b	0x26(a4),d0	| 015CB8
 	andi.w	#0xF,d0	| 015CBC
@@ -20074,40 +20274,40 @@ loc_015C72:
 	movea.l	(a0,d0.w),a0	| 015CCA
 	move.l	(a0),0x38(a4)	| 015CCE
 	move.l	#0x15CD8,(a4)	| 015CD2
-	jsr	(sub_00A492).l	| 015CD8
-	jsr	(sub_00A950).l	| 015CDE
-	jsr	(sub_00A44E).l	| 015CE4
+	jsr	(Object_ScrollLayer1).l	| 015CD8
+	jsr	(Object_MoveX).l	| 015CDE
+	jsr	(Object_CheckOffscreen).l	| 015CE4
 	bcs.w	loc_015CF4	| 015CEA
 	move.l	#loc_015CF6,(a4)	| 015CEE
 loc_015CF4:
 	rts	| 015CF4
 loc_015CF6:
-	jsr	(sub_00A492).l	| 015CF6
-	jsr	(sub_00A950).l	| 015CFC
+	jsr	(Object_ScrollLayer1).l	| 015CF6
+	jsr	(Object_MoveX).l	| 015CFC
 	movea.l	#0x3DF92,a0	| 015D02
-	jsr	(sub_00AAA8).l	| 015D08
-	jsr	(sub_00A44E).l	| 015D0E
+	jsr	(Anim_DrawAndStep).l	| 015D08
+	jsr	(Object_CheckOffscreen).l	| 015D0E
 	bcc.w	loc_015D1E	| 015D14
-	jmp	(loc_00B3EE).l	| 015D18
+	jmp	(Object_Delete).l	| 015D18
 loc_015D1E:
-	jsr	(sub_00A4EA).l	| 015D1E
+	jsr	(Collision_WithShots).l	| 015D1E
 	tst.w	0x20(a4)	| 015D24
 	bne.w	loc_015D54	| 015D28
 	movea.l	#0x3DF86,a0	| 015D2C
-	jsr	(sub_00AA10).l	| 015D32
+	jsr	(Anim_Start).l	| 015D32
 	move.w	#0x18D6,d0	| 015D38
-	jsr	(sub_00BECA).l	| 015D3C
+	jsr	(Sound_Queue).l	| 015D3C
 	move.l	#0x100,d0	| 015D42
-	jsr	(sub_00A738).l	| 015D48
+	jsr	(Score_Add).l	| 015D48
 	move.l	#loc_015D56,(a4)	| 015D4E
 loc_015D54:
 	rts	| 015D54
 loc_015D56:
-	jsr	(sub_00A492).l	| 015D56
+	jsr	(Object_ScrollLayer1).l	| 015D56
 	movea.l	#0x3DFAA,a0	| 015D5C
-	jsr	(sub_00AAA8).l	| 015D62
+	jsr	(Anim_DrawAndStep).l	| 015D62
 	bcc.w	loc_015D72	| 015D68
-	jmp	(loc_00B3EE).l	| 015D6C
+	jmp	(Object_Delete).l	| 015D6C
 loc_015D72:
 	cmpi.w	#0x8,0x70(a4)	| 015D72
 	bcs.w	loc_015D82	| 015D78
@@ -20137,14 +20337,14 @@ loc_015D88:
 	dc.b	0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E
 	dc.b	0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E,0x00,0x1E
 loc_015E8A:
-	cmpi.b	#0x10,(ram_108024-A5_BASE,a5)	| 015E8A
+	cmpi.b	#0x10,(Object_FreeCount-A5_BASE,a5)	| 015E8A
 	bcs.w	loc_015F22	| 015E90
 	move.w	#0xB0,0x10(a4)	| 015E94
 	move.w	#0xC0,0x14(a4)	| 015E9A
-	bset.b	#0x6,(ram_108022-A5_BASE,a5)	| 015EA0
+	bset.b	#0x6,(Scroll_StopFlags-A5_BASE,a5)	| 015EA0
 	move.w	#0x35,d1	| 015EA6
 	move.w	#0x135,d2	| 015EAA
-	jsr	(sub_00BCF0).l	| 015EAE
+	jsr	(Palette_LoadSlot).l	| 015EAE
 	move.l	#0x0,0x28(a4)	| 015EB4
 	move.w	#0x0,0x24(a4)	| 015EBC
 	move.w	#0x0,0x36(a4)	| 015EC2
@@ -20157,7 +20357,7 @@ loc_015E8A:
 loc_015EEA:
 	movea.l	(a6)+,a0	| 015EEA
 	move.w	#0x9000,d0	| 015EEC
-	jsr	(sub_00B342).l	| 015EF0
+	jsr	(Object_CreateAtSelf).l	| 015EF0
 	move.w	(a6)+,0x10(a1)	| 015EF6
 	move.w	(a6)+,0x14(a1)	| 015EFA
 	move.l	(a6)+,0xC(a1)	| 015EFE
@@ -20175,14 +20375,14 @@ loc_015F24:
 	move.w	0x42(a4),0x40(a4)	| 015F2C
 	bclr.b	#0x0,0x26(a4)	| 015F32
 	move.w	#0x1893,d0	| 015F38
-	jsr	(sub_00BECA).l	| 015F3C
+	jsr	(Sound_Queue).l	| 015F3C
 	move.l	#loc_015F86,(a4)	| 015F42
 	move.w	#0x9,d6	| 015F48
 	move.w	#0x8,d5	| 015F4C
 loc_015F50:
 	movea.l	#loc_016420,a0	| 015F50
 	move.w	#0xFF00,d0	| 015F56
-	jsr	(sub_00B342).l	| 015F5A
+	jsr	(Object_CreateAtSelf).l	| 015F5A
 	bcs.w	loc_015F7A	| 015F60
 	move.w	d5,0x10(a1)	| 015F64
 	addi.w	#0x20,d5	| 015F68
@@ -20190,22 +20390,22 @@ loc_015F50:
 	move.w	d6,0x50(a1)	| 015F72
 	dbra	d6,loc_015F50	| 015F76
 loc_015F7A:
-	cmpi.w	#0x6E0,(ram_105394-A5_BASE,a5)	| 015F7A
+	cmpi.w	#0x6E0,(Scroll1_X-A5_BASE,a5)	| 015F7A
 	bcc.w	loc_01623E	| 015F80
 	rts	| 015F84
 loc_015F86:
-	addi.l	#0x8000,(ram_1063AC-A5_BASE,a5)	| 015F86
+	addi.l	#0x8000,(Scroll2_Y-A5_BASE,a5)	| 015F86
 	addi.l	#0x8000,0x14(a4)	| 015F8E
-	cmpi.l	#0x2E0000,(ram_1063AC-A5_BASE,a5)	| 015F96
+	cmpi.l	#0x2E0000,(Scroll2_Y-A5_BASE,a5)	| 015F96
 	blt.w	loc_015FB8	| 015F9E
 	bset.b	#0x0,0x26(a4)	| 015FA2
 	move.w	#0x1493,d0	| 015FA8
-	jsr	(sub_00BECA).l	| 015FAC
+	jsr	(Sound_Queue).l	| 015FAC
 	move.l	#loc_015FCA,(a4)	| 015FB2
 loc_015FB8:
 	jsr	(sub_0160EE,pc)	| 015FB8
 	nop	| 015FBC
-	cmpi.w	#0x6E0,(ram_105394-A5_BASE,a5)	| 015FBE
+	cmpi.w	#0x6E0,(Scroll1_X-A5_BASE,a5)	| 015FBE
 	bcc.w	loc_01623E	| 015FC4
 	rts	| 015FC8
 loc_015FCA:
@@ -20214,14 +20414,14 @@ loc_015FCA:
 	move.w	0x42(a4),0x40(a4)	| 015FD2
 	bclr.b	#0x0,0x26(a4)	| 015FD8
 	move.w	#0x1893,d0	| 015FDE
-	jsr	(sub_00BECA).l	| 015FE2
+	jsr	(Sound_Queue).l	| 015FE2
 	move.l	#loc_016032,(a4)	| 015FE8
 	move.w	#0x9,d6	| 015FEE
 	move.w	#0x8,d5	| 015FF2
 loc_015FF6:
 	movea.l	#loc_016420,a0	| 015FF6
 	move.w	#0xFF00,d0	| 015FFC
-	jsr	(sub_00B342).l	| 016000
+	jsr	(Object_CreateAtSelf).l	| 016000
 	bcs.w	loc_016020	| 016006
 	move.w	d5,0x10(a1)	| 01600A
 	addi.w	#0x20,d5	| 01600E
@@ -20231,13 +20431,13 @@ loc_015FF6:
 loc_016020:
 	jsr	(sub_0160EE,pc)	| 016020
 	nop	| 016024
-	cmpi.w	#0x6E0,(ram_105394-A5_BASE,a5)	| 016026
+	cmpi.w	#0x6E0,(Scroll1_X-A5_BASE,a5)	| 016026
 	bcc.w	loc_01623E	| 01602C
 	rts	| 016030
 loc_016032:
-	addi.l	#0xFFFF8000,(ram_1063AC-A5_BASE,a5)	| 016032
+	addi.l	#0xFFFF8000,(Scroll2_Y-A5_BASE,a5)	| 016032
 	addi.l	#0xFFFF8000,0x14(a4)	| 01603A
-	cmpi.l	#0xFFC00000,(ram_1063AC-A5_BASE,a5)	| 016042
+	cmpi.l	#0xFFC00000,(Scroll2_Y-A5_BASE,a5)	| 016042
 	bgt.w	loc_016090	| 01604A
 	bset.b	#0x0,0x26(a4)	| 01604E
 	move.w	0x44(a4),d0	| 016054
@@ -20251,32 +20451,32 @@ loc_016032:
 	move.w	#0x0,0x44(a4)	| 01607A
 loc_016080:
 	move.w	#0x1493,d0	| 016080
-	jsr	(sub_00BECA).l	| 016084
+	jsr	(Sound_Queue).l	| 016084
 	move.l	#loc_0160A2,(a4)	| 01608A
 loc_016090:
 	jsr	(sub_0160EE,pc)	| 016090
 	nop	| 016094
-	cmpi.w	#0x6E0,(ram_105394-A5_BASE,a5)	| 016096
+	cmpi.w	#0x6E0,(Scroll1_X-A5_BASE,a5)	| 016096
 	bcc.w	loc_01623E	| 01609C
 	rts	| 0160A0
 loc_0160A2:
 	move.l	0x38(a4),d0	| 0160A2
-	add.l	d0,(ram_1063A4-A5_BASE,a5)	| 0160A6
+	add.l	d0,(Scroll2_X-A5_BASE,a5)	| 0160A6
 	sub.l	d0,0x10(a4)	| 0160AA
 	subq.w	#0x1,0x50(a4)	| 0160AE
 	bne.w	loc_0160BC	| 0160B2
 	move.l	#loc_015F24,(a4)	| 0160B6
 loc_0160BC:
-	move.w	(ram_1063A4-A5_BASE,a5),d0	| 0160BC
+	move.w	(Scroll2_X-A5_BASE,a5),d0	| 0160BC
 	move.w	d0,d4	| 0160C0
-	move.w	(ram_1063AA-A5_BASE,a5),d1	| 0160C2
+	move.w	(Scroll2_OldX-A5_BASE,a5),d1	| 0160C2
 	move.w	d1,d5	| 0160C6
-	movea.l	#ram_1053A4,a0	| 0160C8
-	movea.l	#ram_104104,a1	| 0160CE
+	movea.l	#Scroll2_Map,a0	| 0160C8
+	movea.l	#GameState,a1	| 0160CE
 	movea.l	0x40(a1),a6	| 0160D4
 	movea.l	0x4(a6),a1	| 0160D8
-	jsr	(sub_000CC6).l	| 0160DC
-	cmpi.w	#0x6E0,(ram_105394-A5_BASE,a5)	| 0160E2
+	jsr	(Scroll_UpdateColumn).l	| 0160DC
+	cmpi.w	#0x6E0,(Scroll1_X-A5_BASE,a5)	| 0160E2
 	bcc.w	loc_01623E	| 0160E8
 	rts	| 0160EC
 sub_0160EE:
@@ -20285,25 +20485,25 @@ sub_0160EE:
 	move.w	#0xFFFF,0x20(a4)	| 0160F6
 	move.w	#0xFFFF,0x22(a4)	| 0160FC
 	move.l	#0x3E326,0x1C(a4)	| 016102
-	jsr	(sub_00A5CA).l	| 01610A
-	jsr	(sub_00A4EA).l	| 016110
+	jsr	(Collision_WithPlayers).l	| 01610A
+	jsr	(Collision_WithShots).l	| 016110
 	move.l	#0x3E32E,0x1C(a4)	| 016116
-	jsr	(sub_00A5CA).l	| 01611E
-	jsr	(sub_00A4EA).l	| 016124
+	jsr	(Collision_WithPlayers).l	| 01611E
+	jsr	(Collision_WithShots).l	| 016124
 	move.l	#0x3E336,0x1C(a4)	| 01612A
-	jsr	(sub_00A5CA).l	| 016132
-	jsr	(sub_00A4EA).l	| 016138
+	jsr	(Collision_WithPlayers).l	| 016132
+	jsr	(Collision_WithShots).l	| 016138
 	move.l	#0x3E33E,0x1C(a4)	| 01613E
-	jsr	(sub_00A5CA).l	| 016146
-	jsr	(sub_00A4EA).l	| 01614C
+	jsr	(Collision_WithPlayers).l	| 016146
+	jsr	(Collision_WithShots).l	| 01614C
 	move.l	#0x3E346,0x1C(a4)	| 016152
-	jsr	(sub_00A5CA).l	| 01615A
-	jsr	(sub_00A4EA).l	| 016160
+	jsr	(Collision_WithPlayers).l	| 01615A
+	jsr	(Collision_WithShots).l	| 016160
 	move.w	(a7)+,0x22(a4)	| 016166
 	move.w	(a7)+,0x20(a4)	| 01616A
 	move.l	#0x3E34E,0x1C(a4)	| 01616E
-	jsr	(sub_00A5CA).l	| 016176
-	jsr	(sub_00A4EA).l	| 01617C
+	jsr	(Collision_WithPlayers).l	| 016176
+	jsr	(Collision_WithShots).l	| 01617C
 	tst.w	0x20(a4)	| 016182
 	beq.w	loc_0161CA	| 016186
 	tst.w	0x24(a4)	| 01618A
@@ -20315,26 +20515,26 @@ sub_0160EE:
 	move.w	#0x35,d0	| 0161A2
 	move.w	#0x1A0,d2	| 0161A6
 	move.w	#0x0,d1	| 0161AA
-	jsr	(sub_00BE22).l	| 0161AE
+	jsr	(Palette_FadeTo).l	| 0161AE
 	rts	| 0161B4
 loc_0161B6:
 	move.w	#0x35,d0	| 0161B6
 	move.w	#0x135,d2	| 0161BA
 	move.w	#0x0,d1	| 0161BE
-	jsr	(sub_00BE22).l	| 0161C2
+	jsr	(Palette_FadeTo).l	| 0161C2
 loc_0161C8:
 	rts	| 0161C8
 loc_0161CA:
 	movea.l	#loc_0162BE,a0	| 0161CA
 	move.w	#0xFFF0,d0	| 0161D0
-	jsr	(sub_00B342).l	| 0161D4
+	jsr	(Object_CreateAtSelf).l	| 0161D4
 	bcs.w	loc_01621A	| 0161DA
 	move.l	#0x3E326,0x1C(a1)	| 0161DE
 	move.w	#0x20,0x40(a1)	| 0161E6
 	move.w	#0x0,0x42(a1)	| 0161EC
 	movea.l	#loc_0162BE,a0	| 0161F2
 	move.w	#0xFFF0,d0	| 0161F8
-	jsr	(sub_00B342).l	| 0161FC
+	jsr	(Object_CreateAtSelf).l	| 0161FC
 	bcs.w	loc_01621A	| 016202
 	move.l	#0x3E336,0x1C(a1)	| 016206
 	move.w	#0x20,0x40(a1)	| 01620E
@@ -20342,85 +20542,85 @@ loc_0161CA:
 loc_01621A:
 	bset.b	#0x0,0x26(a4)	| 01621A
 	move.w	#0x1893,d0	| 016220
-	jsr	(sub_00BECA).l	| 016224
+	jsr	(Sound_Queue).l	| 016224
 	move.l	#0x2000,d0	| 01622A
-	jsr	(sub_00A738).l	| 016230
+	jsr	(Score_Add).l	| 016230
 	move.l	#loc_01623E,(a4)	| 016236
 	rts	| 01623C
 loc_01623E:
 	move.l	#0x16244,(a4)	| 01623E
-	addi.l	#0x8000,(ram_1063A4-A5_BASE,a5)	| 016244
+	addi.l	#0x8000,(Scroll2_X-A5_BASE,a5)	| 016244
 	addi.l	#0x8000,0x10(a4)	| 01624C
-	subi.l	#0x4000,(ram_1063AC-A5_BASE,a5)	| 016254
+	subi.l	#0x4000,(Scroll2_Y-A5_BASE,a5)	| 016254
 	subi.l	#0x4000,0x14(a4)	| 01625C
-	move.w	(ram_1063A4-A5_BASE,a5),d0	| 016264
+	move.w	(Scroll2_X-A5_BASE,a5),d0	| 016264
 	move.w	d0,d4	| 016268
-	move.w	(ram_1063AA-A5_BASE,a5),d1	| 01626A
+	move.w	(Scroll2_OldX-A5_BASE,a5),d1	| 01626A
 	move.w	d1,d5	| 01626E
-	movea.l	#ram_1053A4,a0	| 016270
-	movea.l	#ram_104104,a1	| 016276
+	movea.l	#Scroll2_Map,a0	| 016270
+	movea.l	#GameState,a1	| 016276
 	movea.l	0x40(a1),a6	| 01627C
 	movea.l	0x4(a6),a1	| 016280
-	jsr	(sub_000CC6).l	| 016284
-	cmpi.l	#0xFFC00000,(ram_1063AC-A5_BASE,a5)	| 01628A
+	jsr	(Scroll_UpdateColumn).l	| 016284
+	cmpi.l	#0xFFC00000,(Scroll2_Y-A5_BASE,a5)	| 01628A
 	bgt.w	loc_0162BC	| 016292
 	bset.b	#0x1,0x26(a4)	| 016296
-	bclr.b	#0x6,(ram_108020-A5_BASE,a5)	| 01629C
+	bclr.b	#0x6,(Scroll_ShowFlags-A5_BASE,a5)	| 01629C
 	move.w	#0x35,d0	| 0162A2
-	jsr	(sub_00BD42).l	| 0162A6
+	jsr	(Palette_FreeSlot).l	| 0162A6
 	move.w	#0x1493,d0	| 0162AC
-	jsr	(sub_00BECA).l	| 0162B0
-	move.l	#loc_00B3EE,(a4)	| 0162B6
+	jsr	(Sound_Queue).l	| 0162B0
+	move.l	#Object_Delete,(a4)	| 0162B6
 loc_0162BC:
 	rts	| 0162BC
 loc_0162BE:
-	jsr	(sub_00A492).l	| 0162BE
-	jsr	(sub_00A44E).l	| 0162C4
+	jsr	(Object_ScrollLayer1).l	| 0162BE
+	jsr	(Object_CheckOffscreen).l	| 0162C4
 	bcc.w	loc_0162D4	| 0162CA
-	jmp	(loc_00B3EE).l	| 0162CE
+	jmp	(Object_Delete).l	| 0162CE
 loc_0162D4:
 	tst.w	0x42(a4)	| 0162D4
 	bne.w	loc_016384	| 0162D8
-	jsr	(sub_00A71C).l	| 0162DC
+	jsr	(Random_Next).l	| 0162DC
 	movea.l	#0xAD30,a0	| 0162E2
 	btst.b	#0x0,d0	| 0162E8
 	beq.w	loc_0162F6	| 0162EC
 	movea.l	#loc_01638A,a0	| 0162F0
 loc_0162F6:
 	move.w	#0xFFF0,d0	| 0162F6
-	jsr	(sub_00B342).l	| 0162FA
+	jsr	(Object_CreateAtSelf).l	| 0162FA
 	bcs.w	loc_016366	| 016300
 	movea.l	0x1C(a4),a2	| 016304
 	move.w	0x2(a2),d6	| 016308
 	sub.w	d6,0x10(a1)	| 01630C
 	add.w	(a2),d6	| 016310
-	jsr	(sub_00A71C).l	| 016312
+	jsr	(Random_Next).l	| 016312
 	mulu.w	d0,d6	| 016318
 	lsr.w	#0x8,d6	| 01631A
 	add.w	d6,0x10(a1)	| 01631C
 	move.w	0x6(a2),d7	| 016320
 	sub.w	d7,0x14(a1)	| 016324
 	add.w	0x4(a2),d7	| 016328
-	jsr	(sub_00A71C).l	| 01632C
+	jsr	(Random_Next).l	| 01632C
 	mulu.w	d0,d7	| 016332
 	lsr.w	#0x8,d7	| 016334
 	add.w	d7,0x14(a1)	| 016336
-	jsr	(sub_00A71C).l	| 01633A
+	jsr	(Random_Next).l	| 01633A
 	move.w	d0,-(a7)	| 016340
 	andi.w	#0x3,(a7)+	| 016342
 	bne.w	loc_016366	| 016346
 	movea.l	#loc_00AFCA,a0	| 01634A
 	move.w	#0xFFF0,d0	| 016350
-	jsr	(sub_00B342).l	| 016354
+	jsr	(Object_CreateAtSelf).l	| 016354
 	bcs.w	loc_016366	| 01635A
 	add.w	d6,0x10(a1)	| 01635E
 	add.w	d7,0x14(a1)	| 016362
 loc_016366:
 	subq.w	#0x1,0x40(a4)	| 016366
 	bne.w	loc_016374	| 01636A
-	jmp	(loc_00B3EE).l	| 01636E
+	jmp	(Object_Delete).l	| 01636E
 loc_016374:
-	jsr	(sub_00A71C).l	| 016374
+	jsr	(Random_Next).l	| 016374
 	andi.w	#0xF,d0	| 01637A
 	move.w	d0,0x42(a4)	| 01637E
 	rts	| 016382
@@ -20431,18 +20631,18 @@ loc_01638A:
 	move.w	#0xE1,d0	| 01638A
 	move.w	#0xE2,d1	| 01638E
 	move.w	#0xE3,d2	| 016392
-	jsr	(sub_0363A2).l	| 016396
+	jsr	(Sound_QueueByX).l	| 016396
 	move.w	#0x1800,0x1A(a4)	| 01639C
 	move.w	#0x0,0x24(a4)	| 0163A2
 	move.w	#0xFFFF,0xA(a4)	| 0163A8
 	move.w	#0xFFFF,0x18(a4)	| 0163AE
 	move.w	#0x0,0x70(a4)	| 0163B4
 	move.l	#0x163C0,(a4)	| 0163BA
-	move.w	(ram_1063AA).l,d0	| 0163C0
-	sub.w	(ram_1063A4).l,d0	| 0163C6
+	move.w	(Scroll2_OldX).l,d0	| 0163C0
+	sub.w	(Scroll2_X).l,d0	| 0163C6
 	add.w	d0,0x10(a4)	| 0163CC
-	move.w	(ram_1063B2).l,d0	| 0163D0
-	sub.w	(ram_1063AC).l,d0	| 0163D6
+	move.w	(Scroll2_OldY).l,d0	| 0163D0
+	sub.w	(Scroll2_Y).l,d0	| 0163D6
 	sub.w	d0,0x14(a4)	| 0163DC
 	moveq	#0x0,d0	| 0163E0
 	move.w	0x70(a4),d0	| 0163E2
@@ -20452,11 +20652,11 @@ loc_01638A:
 	move.l	(a0),d0	| 0163F0
 	cmpi.l	#0xFFFFFFFF,d0	| 0163F2
 	bne.w	loc_016404	| 0163F8
-	jsr	(loc_00B3EE).l	| 0163FC
+	jsr	(Object_Delete).l	| 0163FC
 	rts	| 016402
 loc_016404:
 	move.l	d0,0xC(a4)	| 016404
-	jsr	(sub_00B43E).l	| 016408
+	jsr	(Sprite_Queue).l	| 016408
 	addq.w	#0x1,0x70(a4)	| 01640E
 	rts	| 016412
 	dc.b	0x00,0x05,0x00,0x00,0xFF,0xF6,0x00,0x00,0x00,0x05,0x00,0x00
@@ -20471,7 +20671,7 @@ loc_016420:
 	move.w	#0xFFFF,0x20(a4)	| 01644C
 	move.w	#0xFFFF,0x22(a4)	| 016452
 	movea.l	#0x3E35E,a0	| 016458
-	jsr	(sub_00AA10).l	| 01645E
+	jsr	(Anim_Start).l	| 01645E
 	move.w	0x50(a4),0x70(a4)	| 016464
 	andi.w	#0x7,0x70(a4)	| 01646A
 	move.l	#loc_016478,(a4)	| 016470
@@ -20483,7 +20683,7 @@ loc_016478:
 	move.l	#loc_0164A0,(a4)	| 01648C
 loc_016492:
 	movea.l	#0x3E39A,a0	| 016492
-	jsr	(sub_00AAA8).l	| 016498
+	jsr	(Anim_DrawAndStep).l	| 016498
 	rts	| 01649E
 loc_0164A0:
 	movea.l	0x28(a4),a0	| 0164A0
@@ -20492,16 +20692,16 @@ loc_0164A0:
 	move.l	#loc_0164C2,(a4)	| 0164AE
 loc_0164B4:
 	movea.l	#0x3E39A,a0	| 0164B4
-	jsr	(sub_00AAA8).l	| 0164BA
+	jsr	(Anim_DrawAndStep).l	| 0164BA
 	rts	| 0164C0
 loc_0164C2:
 	addi.l	#0xFFFF8000,0x14(a4)	| 0164C2
 	cmpi.l	#0x1200000,0x14(a4)	| 0164CA
 	bcc.w	loc_0164DC	| 0164D2
-	jmp	(loc_00B3EE).l	| 0164D6
+	jmp	(Object_Delete).l	| 0164D6
 loc_0164DC:
 	movea.l	#0x3E39A,a0	| 0164DC
-	jsr	(sub_00AAA8).l	| 0164E2
+	jsr	(Anim_DrawAndStep).l	| 0164E2
 	rts	| 0164E8
 loc_0164EA:
 	move.w	#0x1800,0xA(a4)	| 0164EA
@@ -20516,24 +20716,24 @@ loc_0164EA:
 	move.l	#loc_01652A,(a4)	| 016522
 	rts	| 016528
 loc_01652A:
-	move.w	(ram_1063AA).l,d0	| 01652A
-	sub.w	(ram_1063A4).l,d0	| 016530
+	move.w	(Scroll2_OldX).l,d0	| 01652A
+	sub.w	(Scroll2_X).l,d0	| 016530
 	add.w	d0,0x10(a4)	| 016536
-	move.w	(ram_1063B2).l,d0	| 01653A
-	sub.w	(ram_1063AC).l,d0	| 016540
+	move.w	(Scroll2_OldY).l,d0	| 01653A
+	sub.w	(Scroll2_Y).l,d0	| 016540
 	sub.w	d0,0x14(a4)	| 016546
-	jsr	(sub_00A44E).l	| 01654A
+	jsr	(Object_CheckOffscreen).l	| 01654A
 	bcs.w	loc_01656E	| 016550
-	jsr	(sub_00B43E).l	| 016554
-	jsr	(sub_00A5CA).l	| 01655A
-	jsr	(sub_00A4EA).l	| 016560
+	jsr	(Sprite_Queue).l	| 016554
+	jsr	(Collision_WithPlayers).l	| 01655A
+	jsr	(Collision_WithShots).l	| 016560
 	tst.w	0x20(a4)	| 016566
 	beq.w	loc_016BA4	| 01656A
 loc_01656E:
 	movea.l	0x28(a4),a0	| 01656E
 	btst.b	#0x1,0x26(a0)	| 016572
 	beq.w	loc_016582	| 016578
-	jmp	(loc_00B3EE).l	| 01657C
+	jmp	(Object_Delete).l	| 01657C
 loc_016582:
 	rts	| 016582
 loc_016584:
@@ -20547,9 +20747,9 @@ loc_016584:
 	move.w	#0xFFFF,0x20(a4)	| 0165B0
 	move.w	#0xFFFF,0x22(a4)	| 0165B6
 	movea.l	#0x3E356,a0	| 0165BC
-	jsr	(sub_00AA10).l	| 0165C2
+	jsr	(Anim_Start).l	| 0165C2
 	move.l	0xC(a4),0x50(a4)	| 0165C8
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0165CE
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0165CE
 	lsl.w	#0x1,d0	| 0165D2
 	movea.l	#0x15DAA,a0	| 0165D4
 	move.w	(a0,d0.w),0x40(a4)	| 0165DA
@@ -20564,48 +20764,48 @@ loc_01660E:
 	move.l	#loc_016616,(a4)	| 01660E
 	rts	| 016614
 loc_016616:
-	move.w	(ram_1063AA).l,d0	| 016616
-	sub.w	(ram_1063A4).l,d0	| 01661C
+	move.w	(Scroll2_OldX).l,d0	| 016616
+	sub.w	(Scroll2_X).l,d0	| 01661C
 	add.w	d0,0x10(a4)	| 016622
-	move.w	(ram_1063B2).l,d0	| 016626
-	sub.w	(ram_1063AC).l,d0	| 01662C
+	move.w	(Scroll2_OldY).l,d0	| 016626
+	sub.w	(Scroll2_Y).l,d0	| 01662C
 	sub.w	d0,0x14(a4)	| 016632
 	subq.w	#0x1,0x40(a4)	| 016636
 	bne.w	loc_01664A	| 01663A
 	move.w	0x42(a4),0x40(a4)	| 01663E
 	move.l	#loc_016684,(a4)	| 016644
 loc_01664A:
-	jsr	(sub_00A44E).l	| 01664A
+	jsr	(Object_CheckOffscreen).l	| 01664A
 	bcs.w	loc_01666E	| 016650
-	jsr	(sub_00A5CA).l	| 016654
-	jsr	(sub_00A4EA).l	| 01665A
+	jsr	(Collision_WithPlayers).l	| 016654
+	jsr	(Collision_WithShots).l	| 01665A
 	movea.l	0x50(a4),a0	| 016660
 	move.l	(a0),0xC(a4)	| 016664
-	jsr	(sub_00B43E).l	| 016668
+	jsr	(Sprite_Queue).l	| 016668
 loc_01666E:
 	movea.l	0x28(a4),a0	| 01666E
 	btst.b	#0x1,0x26(a0)	| 016672
 	beq.w	loc_016682	| 016678
-	jmp	(loc_00B3EE).l	| 01667C
+	jmp	(Object_Delete).l	| 01667C
 loc_016682:
 	rts	| 016682
 loc_016684:
-	move.w	(ram_1063AA).l,d0	| 016684
-	sub.w	(ram_1063A4).l,d0	| 01668A
+	move.w	(Scroll2_OldX).l,d0	| 016684
+	sub.w	(Scroll2_X).l,d0	| 01668A
 	add.w	d0,0x10(a4)	| 016690
-	move.w	(ram_1063B2).l,d0	| 016694
-	sub.w	(ram_1063AC).l,d0	| 01669A
+	move.w	(Scroll2_OldY).l,d0	| 016694
+	sub.w	(Scroll2_Y).l,d0	| 01669A
 	sub.w	d0,0x14(a4)	| 0166A0
-	jsr	(sub_00A44E).l	| 0166A4
+	jsr	(Object_CheckOffscreen).l	| 0166A4
 	bcs.w	loc_0166D8	| 0166AA
 	movea.l	0x50(a4),a0	| 0166AE
-	jsr	(sub_00AAA8).l	| 0166B2
+	jsr	(Anim_DrawAndStep).l	| 0166B2
 	cmpi.w	#0x3,0x70(a4)	| 0166B8
 	beq.w	loc_0166D8	| 0166BE
 	movea.l	0x28(a4),a0	| 0166C2
 	btst.b	#0x1,0x26(a0)	| 0166C6
 	beq.w	loc_0166D6	| 0166CC
-	jmp	(loc_00B3EE).l	| 0166D0
+	jmp	(Object_Delete).l	| 0166D0
 loc_0166D6:
 	rts	| 0166D6
 loc_0166D8:
@@ -20614,7 +20814,7 @@ loc_0166D8:
 loc_0166E2:
 	movea.l	#loc_01678E,a0	| 0166E2
 	move.w	#0xD000,d0	| 0166E8
-	jsr	(sub_00B342).l	| 0166EC
+	jsr	(Object_CreateAtSelf).l	| 0166EC
 	bcs.w	loc_016718	| 0166F2
 	move.w	d6,d0	| 0166F6
 	lsl.w	#0x2,d0	| 0166F8
@@ -20629,29 +20829,29 @@ loc_016718:
 	movea.l	0x28(a4),a0	| 016718
 	btst.b	#0x1,0x26(a0)	| 01671C
 	beq.w	loc_01672C	| 016722
-	jmp	(loc_00B3EE).l	| 016726
+	jmp	(Object_Delete).l	| 016726
 loc_01672C:
 	rts	| 01672C
 loc_01672E:
-	move.w	(ram_1063AA).l,d0	| 01672E
-	sub.w	(ram_1063A4).l,d0	| 016734
+	move.w	(Scroll2_OldX).l,d0	| 01672E
+	sub.w	(Scroll2_X).l,d0	| 016734
 	add.w	d0,0x10(a4)	| 01673A
-	move.w	(ram_1063B2).l,d0	| 01673E
-	sub.w	(ram_1063AC).l,d0	| 016744
+	move.w	(Scroll2_OldY).l,d0	| 01673E
+	sub.w	(Scroll2_Y).l,d0	| 016744
 	sub.w	d0,0x14(a4)	| 01674A
-	jsr	(sub_00A44E).l	| 01674E
+	jsr	(Object_CheckOffscreen).l	| 01674E
 	bcs.w	loc_016778	| 016754
-	jsr	(sub_00A5CA).l	| 016758
-	jsr	(sub_00A4EA).l	| 01675E
+	jsr	(Collision_WithPlayers).l	| 016758
+	jsr	(Collision_WithShots).l	| 01675E
 	movea.l	0x50(a4),a0	| 016764
-	jsr	(sub_00AAA8).l	| 016768
+	jsr	(Anim_DrawAndStep).l	| 016768
 	bcc.w	loc_016778	| 01676E
 	move.l	#loc_016616,(a4)	| 016772
 loc_016778:
 	movea.l	0x28(a4),a0	| 016778
 	btst.b	#0x1,0x26(a0)	| 01677C
 	beq.w	loc_01678C	| 016782
-	jmp	(loc_00B3EE).l	| 016786
+	jmp	(Object_Delete).l	| 016786
 loc_01678C:
 	rts	| 01678C
 loc_01678E:
@@ -20661,7 +20861,7 @@ loc_01678E:
 	move.w	#0xA900,0x34(a4)	| 0167A0
 	move.w	#0x1,0x20(a4)	| 0167A6
 	move.w	#0x1,0x22(a4)	| 0167AC
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0167B2
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0167B2
 	clr.l	d1	| 0167B6
 	movea.l	#0x15E5A,a0	| 0167B8
 	move.b	(a0,d0.w),d1	| 0167BE
@@ -20672,7 +20872,7 @@ loc_01678E:
 	move.w	(a0,d0.w),0x64(a4)	| 0167D6
 	move.l	#0x3F75C,0x1C(a4)	| 0167DC
 	move.w	#0x18BE,d0	| 0167E4
-	jsr	(sub_00BECA).l	| 0167E8
+	jsr	(Sound_Queue).l	| 0167E8
 	move.l	#loc_0167F6,(a4)	| 0167EE
 	rts	| 0167F4
 loc_0167F6:
@@ -20682,8 +20882,8 @@ loc_0167F6:
 	lsl.w	#0x3,d0	| 016802
 	move.l	(a0,d0.w),0x38(a4)	| 016804
 	move.l	0x4(a0,d0.w),0x3C(a4)	| 01680A
-	jsr	(sub_00A950).l	| 016810
-	jsr	(sub_00A95A).l	| 016816
+	jsr	(Object_MoveX).l	| 016810
+	jsr	(Object_MoveY).l	| 016816
 	cmpi.w	#0x134,0x14(a4)	| 01681C
 	bcc.w	loc_01682E	| 016822
 	move.l	#loc_016870,(a4)	| 016826
@@ -20691,26 +20891,26 @@ loc_0167F6:
 loc_01682E:
 	move.w	#0x9000,0xA(a4)	| 01682E
 	movea.l	#0x3F87C,a0	| 016834
-	jsr	(sub_00AA10).l	| 01683A
+	jsr	(Anim_Start).l	| 01683A
 	move.w	#0x18BE,d0	| 016840
-	jsr	(sub_00BECA).l	| 016844
+	jsr	(Sound_Queue).l	| 016844
 	move.l	#loc_016852,(a4)	| 01684A
 	rts	| 016850
 loc_016852:
 	movea.l	#0x3FB84,a0	| 016852
-	jsr	(sub_00AAA8).l	| 016858
+	jsr	(Anim_DrawAndStep).l	| 016858
 	bcc.w	loc_01686E	| 01685E
 	move.w	#0x0,0x68(a4)	| 016862
 	move.l	#loc_0168A4,(a4)	| 016868
 loc_01686E:
 	rts	| 01686E
 loc_016870:
-	jsr	(sub_00A95A).l	| 016870
+	jsr	(Object_MoveY).l	| 016870
 	cmpi.w	#0x134,0x14(a4)	| 016876
 	bcs.w	loc_0168A2	| 01687C
 	movea.l	#loc_01695A,a0	| 016880
 	move.w	#0xFFF0,d0	| 016886
-	jsr	(sub_00B342).l	| 01688A
+	jsr	(Object_CreateAtSelf).l	| 01688A
 	move.w	#0x9000,0xA(a4)	| 016890
 	move.w	#0x0,0x68(a4)	| 016896
 	move.l	#loc_0168A4,(a4)	| 01689C
@@ -20720,8 +20920,8 @@ loc_0168A4:
 	cmpi.w	#0x4,0x68(a4)	| 0168A4
 	bne.w	loc_0168C0	| 0168AA
 	move.w	#0x0,0x68(a4)	| 0168AE
-	jsr	(sub_00A3A0).l	| 0168B4
-	jsr	(sub_00AB82).l	| 0168BA
+	jsr	(Direction32_ToPlayer).l	| 0168B4
+	jsr	(Object_TurnToward).l	| 0168BA
 loc_0168C0:
 	addq.w	#0x1,0x68(a4)	| 0168C0
 	movea.l	0x60(a4),a0	| 0168C4
@@ -20730,12 +20930,12 @@ loc_0168C0:
 	lsl.w	#0x3,d0	| 0168D0
 	move.l	(a0,d0.w),0x38(a4)	| 0168D2
 	move.l	0x4(a0,d0.w),0x3C(a4)	| 0168D8
-	jsr	(sub_00A950).l	| 0168DE
-	jsr	(sub_00A95A).l	| 0168E4
-	jsr	(sub_00A44E).l	| 0168EA
+	jsr	(Object_MoveX).l	| 0168DE
+	jsr	(Object_MoveY).l	| 0168E4
+	jsr	(Object_CheckOffscreen).l	| 0168EA
 	bcs.w	loc_01694C	| 0168F0
-	jsr	(sub_00A4EA).l	| 0168F4
-	jsr	(sub_00A5CA).l	| 0168FA
+	jsr	(Collision_WithShots).l	| 0168F4
+	jsr	(Collision_WithPlayers).l	| 0168FA
 	tst.w	0x20(a4)	| 016900
 	beq.w	loc_01693E	| 016904
 	subq.w	#0x1,0x64(a4)	| 016908
@@ -20745,12 +20945,12 @@ loc_0168C0:
 	lsr.w	#0x1,d0	| 01691A
 	lsl.w	#0x3,d0	| 01691C
 	move.l	(a0,d0.w),0xC(a4)	| 01691E
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 016924
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 016924
 	andi.w	#0x1,(a7)+	| 016928
 	bne.w	loc_016936	| 01692C
 	move.l	0x4(a0,d0.w),0xC(a4)	| 016930
 loc_016936:
-	jsr	(sub_00B43E).l	| 016936
+	jsr	(Sprite_Queue).l	| 016936
 	rts	| 01693C
 loc_01693E:
 	movea.l	0x28(a4),a0	| 01693E
@@ -20759,7 +20959,7 @@ loc_01693E:
 loc_01694C:
 	movea.l	0x28(a4),a0	| 01694C
 	subq.w	#0x1,0x6C(a0)	| 016950
-	jmp	(loc_00B3EE).l	| 016954
+	jmp	(Object_Delete).l	| 016954
 loc_01695A:
 	move.w	#0x8800,0xA(a4)	| 01695A
 	move.w	#0xFFFF,0x18(a4)	| 016960
@@ -20769,16 +20969,16 @@ loc_01695A:
 	move.w	#0x0,0x24(a4)	| 01697A
 	move.w	#0x0,0x36(a4)	| 016980
 	movea.l	#0x3E376,a0	| 016986
-	jsr	(sub_00AA10).l	| 01698C
+	jsr	(Anim_Start).l	| 01698C
 	move.l	#loc_0169A0,(a4)	| 016992
 	move.w	#0x130,0x14(a4)	| 016998
 	rts	| 01699E
 loc_0169A0:
-	jsr	(sub_00A492).l	| 0169A0
+	jsr	(Object_ScrollLayer1).l	| 0169A0
 	movea.l	#0x3E37A,a0	| 0169A6
-	jsr	(sub_00AAA8).l	| 0169AC
+	jsr	(Anim_DrawAndStep).l	| 0169AC
 	bcc.w	loc_0169BC	| 0169B2
-	jmp	(loc_00B3EE).l	| 0169B6
+	jmp	(Object_Delete).l	| 0169B6
 loc_0169BC:
 	rts	| 0169BC
 loc_0169BE:
@@ -20792,31 +20992,31 @@ loc_0169BE:
 	move.w	#0x5A,0x20(a4)	| 0169EA
 	move.w	#0x5A,0x22(a4)	| 0169F0
 	movea.l	#0x3E35A,a0	| 0169F6
-	jsr	(sub_00AA10).l	| 0169FC
+	jsr	(Anim_Start).l	| 0169FC
 	move.l	0xC(a4),0x50(a4)	| 016A02
 	movea.l	#0x15DCA,a0	| 016A08
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 016A0E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 016A0E
 	lsl.w	#0x1,d0	| 016A12
 	move.w	(a0,d0.w),0x40(a4)	| 016A14
 	move.w	(a0,d0.w),0x42(a4)	| 016A1A
 	move.l	#loc_016A28,(a4)	| 016A20
 	rts	| 016A26
 loc_016A28:
-	move.w	(ram_1063AA).l,d0	| 016A28
-	sub.w	(ram_1063A4).l,d0	| 016A2E
+	move.w	(Scroll2_OldX).l,d0	| 016A28
+	sub.w	(Scroll2_X).l,d0	| 016A2E
 	add.w	d0,0x10(a4)	| 016A34
-	move.w	(ram_1063B2).l,d0	| 016A38
-	sub.w	(ram_1063AC).l,d0	| 016A3E
+	move.w	(Scroll2_OldY).l,d0	| 016A38
+	sub.w	(Scroll2_Y).l,d0	| 016A3E
 	sub.w	d0,0x14(a4)	| 016A44
-	jsr	(sub_00A44E).l	| 016A48
+	jsr	(Object_CheckOffscreen).l	| 016A48
 	bcs.w	loc_016A74	| 016A4E
-	jsr	(sub_00A5CA).l	| 016A52
-	jsr	(sub_00A4EA).l	| 016A58
+	jsr	(Collision_WithPlayers).l	| 016A52
+	jsr	(Collision_WithShots).l	| 016A58
 	tst.w	0x20(a4)	| 016A5E
 	beq.w	loc_016BA4	| 016A62
 	movea.l	0x50(a4),a0	| 016A66
 	move.l	(a0),0xC(a4)	| 016A6A
-	jsr	(sub_00B43E).l	| 016A6E
+	jsr	(Sprite_Queue).l	| 016A6E
 loc_016A74:
 	subq.w	#0x1,0x40(a4)	| 016A74
 	bne.w	loc_016A88	| 016A78
@@ -20826,29 +21026,29 @@ loc_016A88:
 	movea.l	0x28(a4),a0	| 016A88
 	btst.b	#0x1,0x26(a0)	| 016A8C
 	beq.w	loc_016A9C	| 016A92
-	jmp	(loc_00B3EE).l	| 016A96
+	jmp	(Object_Delete).l	| 016A96
 loc_016A9C:
 	rts	| 016A9C
 loc_016A9E:
-	move.w	(ram_1063AA).l,d0	| 016A9E
-	sub.w	(ram_1063A4).l,d0	| 016AA4
+	move.w	(Scroll2_OldX).l,d0	| 016A9E
+	sub.w	(Scroll2_X).l,d0	| 016AA4
 	add.w	d0,0x10(a4)	| 016AAA
-	move.w	(ram_1063B2).l,d0	| 016AAE
-	sub.w	(ram_1063AC).l,d0	| 016AB4
+	move.w	(Scroll2_OldY).l,d0	| 016AAE
+	sub.w	(Scroll2_Y).l,d0	| 016AB4
 	sub.w	d0,0x14(a4)	| 016ABA
-	jsr	(sub_00A44E).l	| 016ABE
+	jsr	(Object_CheckOffscreen).l	| 016ABE
 	bcs.w	loc_016AF0	| 016AC4
-	jsr	(sub_00A5CA).l	| 016AC8
-	jsr	(sub_00A4EA).l	| 016ACE
+	jsr	(Collision_WithPlayers).l	| 016AC8
+	jsr	(Collision_WithShots).l	| 016ACE
 	tst.w	0x20(a4)	| 016AD4
 	beq.w	loc_016BA4	| 016AD8
 	movea.l	0x50(a4),a0	| 016ADC
-	jsr	(sub_00AAA8).l	| 016AE0
+	jsr	(Anim_DrawAndStep).l	| 016AE0
 	cmpi.w	#0x3,0x70(a4)	| 016AE6
 	bne.w	loc_016B26	| 016AEC
 loc_016AF0:
 	move.l	#loc_016B3C,(a4)	| 016AF0
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 016AF6
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 016AF6
 	lsl.w	#0x1,d0	| 016AFA
 	movea.l	#0x15E6A,a0	| 016AFC
 	move.w	(a0,d0.w),d0	| 016B02
@@ -20856,31 +21056,31 @@ loc_016AF0:
 	bcs.w	loc_016B26	| 016B0A
 	movea.l	#loc_016BB8,a0	| 016B0E
 	move.w	#0xE000,d0	| 016B14
-	jsr	(sub_00B342).l	| 016B18
+	jsr	(Object_CreateAtSelf).l	| 016B18
 	bcs.w	loc_016B26	| 016B1E
 	addq.w	#0x1,(ram_108014-A5_BASE,a5)	| 016B22
 loc_016B26:
 	movea.l	0x28(a4),a0	| 016B26
 	btst.b	#0x1,0x26(a0)	| 016B2A
 	beq.w	loc_016B3A	| 016B30
-	jmp	(loc_00B3EE).l	| 016B34
+	jmp	(Object_Delete).l	| 016B34
 loc_016B3A:
 	rts	| 016B3A
 loc_016B3C:
-	move.w	(ram_1063AA).l,d0	| 016B3C
-	sub.w	(ram_1063A4).l,d0	| 016B42
+	move.w	(Scroll2_OldX).l,d0	| 016B3C
+	sub.w	(Scroll2_X).l,d0	| 016B42
 	add.w	d0,0x10(a4)	| 016B48
-	move.w	(ram_1063B2).l,d0	| 016B4C
-	sub.w	(ram_1063AC).l,d0	| 016B52
+	move.w	(Scroll2_OldY).l,d0	| 016B4C
+	sub.w	(Scroll2_Y).l,d0	| 016B52
 	sub.w	d0,0x14(a4)	| 016B58
-	jsr	(sub_00A44E).l	| 016B5C
+	jsr	(Object_CheckOffscreen).l	| 016B5C
 	bcs.w	loc_016B88	| 016B62
-	jsr	(sub_00A5CA).l	| 016B66
-	jsr	(sub_00A4EA).l	| 016B6C
+	jsr	(Collision_WithPlayers).l	| 016B66
+	jsr	(Collision_WithShots).l	| 016B6C
 	tst.w	0x20(a4)	| 016B72
 	beq.w	loc_016BA4	| 016B76
 	movea.l	0x50(a4),a0	| 016B7A
-	jsr	(sub_00AAA8).l	| 016B7E
+	jsr	(Anim_DrawAndStep).l	| 016B7E
 	bcc.w	loc_016B8E	| 016B84
 loc_016B88:
 	move.l	#loc_016A28,(a4)	| 016B88
@@ -20888,13 +21088,13 @@ loc_016B8E:
 	movea.l	0x28(a4),a0	| 016B8E
 	btst.b	#0x1,0x26(a0)	| 016B92
 	beq.w	loc_016BA2	| 016B98
-	jmp	(loc_00B3EE).l	| 016B9C
+	jmp	(Object_Delete).l	| 016B9C
 loc_016BA2:
 	rts	| 016BA2
 loc_016BA4:
 	move.l	#0x500,d0	| 016BA4
-	jsr	(sub_00A738).l	| 016BAA
-	move.l	#loc_00AD10,(a4)	| 016BB0
+	jsr	(Score_Add).l	| 016BAA
+	move.l	#Explosion_Start,(a4)	| 016BB0
 	rts	| 016BB6
 loc_016BB8:
 	move.w	#0x800,0xA(a4)	| 016BB8
@@ -20909,10 +21109,10 @@ loc_016BB8:
 	move.w	#0x1,0x22(a4)	| 016BF0
 	move.l	#0x3E30E,0x1C(a4)	| 016BF6
 	movea.l	#0x3E362,a0	| 016BFE
-	jsr	(sub_00AA10).l	| 016C04
+	jsr	(Anim_Start).l	| 016C04
 	move.l	#0x30000,0x3C(a4)	| 016C0A
 	move.l	#0x800,0x48(a4)	| 016C12
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 016C1A
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 016C1A
 	movea.l	#0x15E0A,a0	| 016C1E
 	move.b	(a0,d0.w),d1	| 016C24
 	andi.w	#0xFF,d1	| 016C28
@@ -20923,20 +21123,20 @@ loc_016BB8:
 	move.w	(a0),0x60(a4)	| 016C3E
 	move.w	(a0),0x62(a4)	| 016C42
 	move.l	#loc_016C62,(a4)	| 016C46
-	jsr	(sub_00A6A8).l	| 016C4C
+	jsr	(Collision_WithGround).l	| 016C4C
 	move.w	d1,0x58(a4)	| 016C52
 	move.w	#0x1894,d0	| 016C56
-	jsr	(sub_00BECA).l	| 016C5A
+	jsr	(Sound_Queue).l	| 016C5A
 	rts	| 016C60
 loc_016C62:
-	jsr	(sub_00A95A).l	| 016C62
+	jsr	(Object_MoveY).l	| 016C62
 	move.l	0x48(a4),d0	| 016C68
 	sub.l	d0,0x3C(a4)	| 016C6C
 	bpl.w	loc_016C80	| 016C70
 	move.w	#0x8000,0xA(a4)	| 016C74
 	move.l	#loc_016CCC,(a4)	| 016C7A
 loc_016C80:
-	jsr	(sub_00A3A0).l	| 016C80
+	jsr	(Direction32_ToPlayer).l	| 016C80
 	move.w	d0,0x40(a4)	| 016C86
 	jsr	(sub_016F58,pc)	| 016C8A
 	nop	| 016C8E
@@ -20945,47 +21145,47 @@ loc_016C80:
 	bne.w	loc_016CAA	| 016C9E
 	move.l	#0x3EB36,0xC(a4)	| 016CA2
 loc_016CAA:
-	jsr	(sub_00B43E).l	| 016CAA
+	jsr	(Sprite_Queue).l	| 016CAA
 	jsr	(sub_016F74,pc)	| 016CB0
 	nop	| 016CB4
-	jsr	(sub_00A5CA).l	| 016CB6
-	jsr	(sub_00A4EA).l	| 016CBC
+	jsr	(Collision_WithPlayers).l	| 016CB6
+	jsr	(Collision_WithShots).l	| 016CBC
 	tst.w	0x20(a4)	| 016CC2
 	beq.w	loc_016DEE	| 016CC6
 	rts	| 016CCA
 loc_016CCC:
-	jsr	(sub_00A3A0).l	| 016CCC
-	jsr	(sub_00AB82).l	| 016CD2
+	jsr	(Direction32_ToPlayer).l	| 016CCC
+	jsr	(Object_TurnToward).l	| 016CD2
 	jsr	(sub_016F58,pc)	| 016CD8
 	nop	| 016CDC
 	movea.l	0x50(a4),a0	| 016CDE
-	jsr	(sub_00B090).l	| 016CE2
-	jsr	(sub_00A950).l	| 016CE8
-	jsr	(sub_00A95A).l	| 016CEE
-	jsr	(sub_00A44E).l	| 016CF4
+	jsr	(Object_SetVelocity).l	| 016CE2
+	jsr	(Object_MoveX).l	| 016CE8
+	jsr	(Object_MoveY).l	| 016CEE
+	jsr	(Object_CheckOffscreen).l	| 016CF4
 	bcc.w	loc_016D04	| 016CFA
-	jmp	(loc_00B3EE).l	| 016CFE
+	jmp	(Object_Delete).l	| 016CFE
 loc_016D04:
 	move.l	#0x3EA94,0xC(a4)	| 016D04
 	btst.b	#0x0,0x26(a4)	| 016D0C
 	bne.w	loc_016D1E	| 016D12
 	move.l	#0x3EB36,0xC(a4)	| 016D16
 loc_016D1E:
-	jsr	(sub_00B43E).l	| 016D1E
+	jsr	(Sprite_Queue).l	| 016D1E
 	subq.w	#0x1,0x60(a4)	| 016D24
 	bne.w	loc_016D3E	| 016D28
 	move.w	0x62(a4),0x60(a4)	| 016D2C
 	move.w	#0x0,0x7E(a4)	| 016D32
 	move.l	#loc_016D54,(a4)	| 016D38
 loc_016D3E:
-	jsr	(sub_00A5CA).l	| 016D3E
-	jsr	(sub_00A4EA).l	| 016D44
+	jsr	(Collision_WithPlayers).l	| 016D3E
+	jsr	(Collision_WithShots).l	| 016D44
 	tst.w	0x20(a4)	| 016D4A
 	beq.w	loc_016DEE	| 016D4E
 	rts	| 016D52
 loc_016D54:
-	jsr	(sub_00A5CA).l	| 016D54
-	jsr	(sub_00A4EA).l	| 016D5A
+	jsr	(Collision_WithPlayers).l	| 016D54
+	jsr	(Collision_WithShots).l	| 016D5A
 	tst.w	0x20(a4)	| 016D60
 	beq.w	loc_016DEE	| 016D64
 	jsr	(sub_016F58,pc)	| 016D68
@@ -20995,7 +21195,7 @@ loc_016D54:
 	bne.w	loc_016D84	| 016D7A
 	movea.l	#0x3E442,a0	| 016D7E
 loc_016D84:
-	jsr	(sub_00AAA8).l	| 016D84
+	jsr	(Anim_DrawAndStep).l	| 016D84
 	bcc.w	loc_016D96	| 016D8A
 	move.l	#loc_016CCC,(a4)	| 016D8E
 	rts	| 016D94
@@ -21006,23 +21206,23 @@ loc_016D96:
 	bne.w	loc_016DEC	| 016DA4
 	movea.l	#loc_016E06,a0	| 016DA8
 	move.w	#0xFF00,d0	| 016DAE
-	jsr	(sub_00B342).l	| 016DB2
+	jsr	(Object_CreateAtSelf).l	| 016DB2
 	bcs.w	loc_016DEC	| 016DB8
 	move.w	#0xFFFF,0x7E(a4)	| 016DBC
 	move.w	#0x18AD,d0	| 016DC2
-	jsr	(sub_00BECA).l	| 016DC6
+	jsr	(Sound_Queue).l	| 016DC6
 	move.b	0x26(a4),0x26(a1)	| 016DCC
 	movea.l	#loc_016EC0,a0	| 016DD2
 	move.w	#0xFF00,d0	| 016DD8
-	jsr	(sub_00B342).l	| 016DDC
+	jsr	(Object_CreateAtSelf).l	| 016DDC
 	bcs.w	loc_016DEC	| 016DE2
 	move.b	0x26(a4),0x26(a1)	| 016DE6
 loc_016DEC:
 	rts	| 016DEC
 loc_016DEE:
 	move.l	#0x300,d0	| 016DEE
-	jsr	(sub_00A738).l	| 016DF4
-	move.l	#loc_00AD10,(a4)	| 016DFA
+	jsr	(Score_Add).l	| 016DF4
+	move.l	#Explosion_Start,(a4)	| 016DFA
 	subq.w	#0x1,(ram_108014-A5_BASE,a5)	| 016E00
 	rts	| 016E04
 loc_016E06:
@@ -21037,8 +21237,8 @@ loc_016E06:
 	move.w	#0xFFFF,0x22(a4)	| 016E38
 	move.l	#0x3E316,0x1C(a4)	| 016E3E
 	movea.l	#0x3E36A,a0	| 016E46
-	jsr	(sub_00AA10).l	| 016E4C
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 016E52
+	jsr	(Anim_Start).l	| 016E4C
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 016E52
 	movea.l	#0x15E1A,a0	| 016E56
 	move.b	(a0,d0.w),d0	| 016E5C
 	movea.l	#0x4B000,a0	| 016E60
@@ -21055,14 +21255,14 @@ loc_016E88:
 	move.l	#loc_016E98,(a4)	| 016E90
 	rts	| 016E96
 loc_016E98:
-	jsr	(sub_00A950).l	| 016E98
-	jsr	(sub_00A44E).l	| 016E9E
+	jsr	(Object_MoveX).l	| 016E98
+	jsr	(Object_CheckOffscreen).l	| 016E9E
 	bcc.w	loc_016EAE	| 016EA4
-	jmp	(loc_00B3EE).l	| 016EA8
+	jmp	(Object_Delete).l	| 016EA8
 loc_016EAE:
 	movea.l	0x50(a4),a0	| 016EAE
-	jsr	(sub_00AAA8).l	| 016EB2
-	jsr	(sub_00A5CA).l	| 016EB8
+	jsr	(Anim_DrawAndStep).l	| 016EB2
+	jsr	(Collision_WithPlayers).l	| 016EB8
 	rts	| 016EBE
 loc_016EC0:
 	move.w	#0x8800,0xA(a4)	| 016EC0
@@ -21073,7 +21273,7 @@ loc_016EC0:
 	move.w	#0x0,0x24(a4)	| 016EE0
 	move.w	#0x0,0x36(a4)	| 016EE6
 	movea.l	#0x3E372,a0	| 016EEC
-	jsr	(sub_00AA10).l	| 016EF2
+	jsr	(Anim_Start).l	| 016EF2
 	move.w	#0x10,0x40(a4)	| 016EF8
 	move.w	#0xFFF8,0x42(a4)	| 016EFE
 	movea.l	#0x3E48A,a0	| 016F04
@@ -21086,15 +21286,15 @@ loc_016F20:
 	move.l	#loc_016F2C,(a4)	| 016F24
 	rts	| 016F2A
 loc_016F2C:
-	jsr	(sub_00A93E).l	| 016F2C
+	jsr	(Object_CopyParentPos).l	| 016F2C
 	move.w	0x40(a4),d0	| 016F32
 	add.w	d0,0x10(a4)	| 016F36
 	move.w	0x42(a4),d0	| 016F3A
 	add.w	d0,0x14(a4)	| 016F3E
 	movea.l	0x50(a4),a0	| 016F42
-	jsr	(sub_00AAA8).l	| 016F46
+	jsr	(Anim_DrawAndStep).l	| 016F46
 	bcc.w	loc_016F56	| 016F4C
-	jmp	(loc_00B3EE).l	| 016F50
+	jmp	(Object_Delete).l	| 016F50
 loc_016F56:
 	rts	| 016F56
 sub_016F58:
@@ -21109,15 +21309,15 @@ loc_016F72:
 sub_016F74:
 	tst.b	0x27(a4)	| 016F74
 	bne.w	loc_016FB2	| 016F78
-	jsr	(sub_00A6A8).l	| 016F7C
+	jsr	(Collision_WithGround).l	| 016F7C
 	cmp.w	0x58(a4),d1	| 016F82
 	beq.w	loc_016FAE	| 016F86
 	movea.l	#loc_016FB4,a0	| 016F8A
 	move.w	#0xFFF0,d0	| 016F90
-	jsr	(sub_00B342).l	| 016F94
+	jsr	(Object_CreateAtSelf).l	| 016F94
 	bcs.w	loc_016FB2	| 016F9A
 	move.w	#0x18DE,d0	| 016F9E
-	jsr	(sub_00BECA).l	| 016FA2
+	jsr	(Sound_Queue).l	| 016FA2
 	move.b	#0xFF,0x27(a4)	| 016FA8
 loc_016FAE:
 	move.w	d1,0x58(a4)	| 016FAE
@@ -21132,18 +21332,18 @@ loc_016FB4:
 	move.w	#0x0,0x24(a4)	| 016FD4
 	move.w	#0x0,0x36(a4)	| 016FDA
 	movea.l	#0x3E366,a0	| 016FE0
-	jsr	(sub_00AA10).l	| 016FE6
+	jsr	(Anim_Start).l	| 016FE6
 	move.l	#loc_017004,(a4)	| 016FEC
 	move.w	#0x18DE,d0	| 016FF2
-	jsr	(sub_00BECA).l	| 016FF6
+	jsr	(Sound_Queue).l	| 016FF6
 	move.w	#0x130,0x14(a4)	| 016FFC
 	rts	| 017002
 loc_017004:
-	jsr	(sub_00A492).l	| 017004
+	jsr	(Object_ScrollLayer1).l	| 017004
 	movea.l	#0x3E4AA,a0	| 01700A
-	jsr	(sub_00AAA8).l	| 017010
+	jsr	(Anim_DrawAndStep).l	| 017010
 	bcc.w	loc_017020	| 017016
-	jmp	(loc_00B3EE).l	| 01701A
+	jmp	(Object_Delete).l	| 01701A
 loc_017020:
 	rts	| 017020
 loc_017022:
@@ -21158,7 +21358,7 @@ loc_017022:
 	move.w	#0x5,0x20(a4)	| 017054
 	move.w	#0x5,0x22(a4)	| 01705A
 	move.l	#0x3E31E,0x1C(a4)	| 017060
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 017068
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 017068
 	lsl.w	#0x1,d0	| 01706C
 	movea.l	#0x15E2A,a0	| 01706E
 	move.w	(a0,d0.w),0x50(a4)	| 017074
@@ -21166,29 +21366,29 @@ loc_017022:
 	move.l	#loc_017088,(a4)	| 017080
 	rts	| 017086
 loc_017088:
-	move.w	(ram_1063AA).l,d0	| 017088
-	sub.w	(ram_1063A4).l,d0	| 01708E
+	move.w	(Scroll2_OldX).l,d0	| 017088
+	sub.w	(Scroll2_X).l,d0	| 01708E
 	add.w	d0,0x10(a4)	| 017094
-	move.w	(ram_1063B2).l,d0	| 017098
-	sub.w	(ram_1063AC).l,d0	| 01709E
+	move.w	(Scroll2_OldY).l,d0	| 017098
+	sub.w	(Scroll2_Y).l,d0	| 01709E
 	sub.w	d0,0x14(a4)	| 0170A4
-	jsr	(sub_00A44E).l	| 0170A8
+	jsr	(Object_CheckOffscreen).l	| 0170A8
 	bcs.w	loc_017148	| 0170AE
-	jsr	(sub_00A3A0).l	| 0170B2
+	jsr	(Direction32_ToPlayer).l	| 0170B2
 	lsr.w	#0x1,d0	| 0170B8
 	move.w	d0,0x40(a4)	| 0170BA
 	movea.l	#0x3E3BA,a0	| 0170BE
 	lsl.w	#0x2,d0	| 0170C4
 	move.l	(a0,d0.w),0xC(a4)	| 0170C6
-	jsr	(sub_00B43E).l	| 0170CC
+	jsr	(Sprite_Queue).l	| 0170CC
 	subq.w	#0x1,0x50(a4)	| 0170D2
 	bne.w	loc_017122	| 0170D6
 	move.w	0x52(a4),0x50(a4)	| 0170DA
-	movea.l	#loc_00B0C0,a0	| 0170E0
+	movea.l	#EnemyShot,a0	| 0170E0
 	move.w	#0xE000,d0	| 0170E6
-	jsr	(sub_00B342).l	| 0170EA
+	jsr	(Object_CreateAtSelf).l	| 0170EA
 	bcs.w	loc_017122	| 0170F0
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0170F4
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0170F4
 	movea.l	#0x15E4A,a0	| 0170F8
 	move.b	(a0,d0.w),d0	| 0170FE
 	andi.w	#0xFF,d0	| 017102
@@ -21199,18 +21399,18 @@ loc_017088:
 	move.w	d0,0x40(a1)	| 017118
 	andi.w	#0x1E,0x40(a1)	| 01711C
 loc_017122:
-	jsr	(sub_00A5CA).l	| 017122
-	jsr	(sub_00A4EA).l	| 017128
+	jsr	(Collision_WithPlayers).l	| 017122
+	jsr	(Collision_WithShots).l	| 017128
 	tst.w	0x20(a4)	| 01712E
 	bne.w	loc_017148	| 017132
 	move.l	#0x200,d0	| 017136
-	jsr	(sub_00A738).l	| 01713C
-	move.l	#loc_00AD10,(a4)	| 017142
+	jsr	(Score_Add).l	| 01713C
+	move.l	#Explosion_Start,(a4)	| 017142
 loc_017148:
 	movea.l	0x28(a4),a0	| 017148
 	btst.b	#0x1,0x26(a0)	| 01714C
 	beq.w	loc_01715C	| 017152
-	jmp	(loc_00B3EE).l	| 017156
+	jmp	(Object_Delete).l	| 017156
 loc_01715C:
 	rts	| 01715C
 	dc.b	0x02,0x52,0x02,0x52,0x02,0x52,0x02,0x52,0x02,0x52,0x00,0x1E,0x00,0x1E,0x00,0x1E
@@ -21233,19 +21433,19 @@ loc_01718E:
 	move.l	#0x3EDA8,0x50(a4)	| 0171E2
 	move.l	#0x3EDDC,0x1C(a4)	| 0171EA
 	movea.l	#0x1715E,a0	| 0171F2
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0171F8
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0171F8
 	lsl.w	#0x1,d0	| 0171FC
 	move.w	(a0,d0.w),0x68(a4)	| 0171FE
 	move.w	(a0,d0.w),0x6A(a4)	| 017204
 	move.l	#loc_017212,(a4)	| 01720A
 	rts	| 017210
 loc_017212:
-	jsr	(sub_00A492).l	| 017212
-	jsr	(sub_00A44E).l	| 017218
+	jsr	(Object_ScrollLayer1).l	| 017212
+	jsr	(Object_CheckOffscreen).l	| 017218
 	bcc.w	loc_017228	| 01721E
-	jmp	(loc_00B3EE).l	| 017222
+	jmp	(Object_Delete).l	| 017222
 loc_017228:
-	jsr	(sub_00A330).l	| 017228
+	jsr	(Player_FindNearest).l	| 017228
 	move.w	0x14(a0),d0	| 01722E
 	sub.w	0x14(a4),d0	| 017232
 	cmpi.w	#0x20,d0	| 017236
@@ -21275,28 +21475,28 @@ loc_017278:
 loc_01728E:
 	move.w	#0x0,0x58(a4)	| 01728E
 	movea.l	#0x3EDD8,a0	| 017294
-	jsr	(sub_00AA10).l	| 01729A
+	jsr	(Anim_Start).l	| 01729A
 	move.l	#loc_0172C2,(a4)	| 0172A0
 loc_0172A6:
-	jsr	(sub_00B43E).l	| 0172A6
-	jsr	(sub_00A5CA).l	| 0172AC
-	jsr	(sub_00A4EA).l	| 0172B2
+	jsr	(Sprite_Queue).l	| 0172A6
+	jsr	(Collision_WithPlayers).l	| 0172AC
+	jsr	(Collision_WithShots).l	| 0172B2
 	tst.w	0x20(a4)	| 0172B8
 	beq.w	loc_01744C	| 0172BC
 	rts	| 0172C0
 loc_0172C2:
-	jsr	(sub_00A492).l	| 0172C2
-	jsr	(sub_00A44E).l	| 0172C8
+	jsr	(Object_ScrollLayer1).l	| 0172C2
+	jsr	(Object_CheckOffscreen).l	| 0172C8
 	bcc.w	loc_0172D8	| 0172CE
-	jmp	(loc_00B3EE).l	| 0172D2
+	jmp	(Object_Delete).l	| 0172D2
 loc_0172D8:
 	movea.l	0x50(a4),a0	| 0172D8
-	jsr	(sub_00AAA8).l	| 0172DC
+	jsr	(Anim_DrawAndStep).l	| 0172DC
 	bcc.w	loc_0172EC	| 0172E2
 	move.l	#loc_017302,(a4)	| 0172E6
 loc_0172EC:
-	jsr	(sub_00A5CA).l	| 0172EC
-	jsr	(sub_00A4EA).l	| 0172F2
+	jsr	(Collision_WithPlayers).l	| 0172EC
+	jsr	(Collision_WithShots).l	| 0172F2
 	tst.w	0x20(a4)	| 0172F8
 	beq.w	loc_01744C	| 0172FC
 	rts	| 017300
@@ -21318,29 +21518,29 @@ loc_017332:
 	beq.w	loc_017352	| 017346
 	move.l	#0x3ED00,0x50(a4)	| 01734A
 loc_017352:
-	jsr	(sub_00AA10).l	| 017352
+	jsr	(Anim_Start).l	| 017352
 	move.l	#0x1735E,(a4)	| 017358
-	jsr	(sub_00A492).l	| 01735E
-	jsr	(sub_00A44E).l	| 017364
+	jsr	(Object_ScrollLayer1).l	| 01735E
+	jsr	(Object_CheckOffscreen).l	| 017364
 	bcc.w	loc_017374	| 01736A
-	jmp	(loc_00B3EE).l	| 01736E
+	jmp	(Object_Delete).l	| 01736E
 loc_017374:
 	movea.l	0x50(a4),a0	| 017374
-	jsr	(sub_00AAA8).l	| 017378
+	jsr	(Anim_DrawAndStep).l	| 017378
 	bcc.w	loc_01739E	| 01737E
 	movea.l	#0x3EDD0,a0	| 017382
-	jsr	(sub_00AA10).l	| 017388
+	jsr	(Anim_Start).l	| 017388
 	move.w	#0x1894,d0	| 01738E
-	jsr	(sub_00BECA).l	| 017392
+	jsr	(Sound_Queue).l	| 017392
 	move.l	#loc_0173B4,(a4)	| 017398
 loc_01739E:
-	jsr	(sub_00A5CA).l	| 01739E
-	jsr	(sub_00A4EA).l	| 0173A4
+	jsr	(Collision_WithPlayers).l	| 01739E
+	jsr	(Collision_WithShots).l	| 0173A4
 	tst.w	0x20(a4)	| 0173AA
 	beq.w	loc_01744C	| 0173AE
 	rts	| 0173B2
 loc_0173B4:
-	jsr	(sub_00A950).l	| 0173B4
+	jsr	(Object_MoveX).l	| 0173B4
 	moveq	#0x0,d0	| 0173BA
 	move.w	0x58(a4),d0	| 0173BC
 	mulu.w	#0xA3D,d0	| 0173C0
@@ -21352,51 +21552,51 @@ loc_0173B4:
 loc_0173DA:
 	add.l	d1,0x14(a4)	| 0173DA
 	addq.w	#0x1,0x58(a4)	| 0173DE
-	jsr	(sub_00B43E).l	| 0173E2
-	jsr	(sub_00A44E).l	| 0173E8
+	jsr	(Sprite_Queue).l	| 0173E2
+	jsr	(Object_CheckOffscreen).l	| 0173E8
 	bcc.w	loc_0173F8	| 0173EE
-	jmp	(loc_00B3EE).l	| 0173F2
+	jmp	(Object_Delete).l	| 0173F2
 loc_0173F8:
 	jsr	(sub_017470,pc)	| 0173F8
 	nop	| 0173FC
 	jsr	(sub_0174C4,pc)	| 0173FE
 	nop	| 017402
-	jsr	(sub_00A5CA).l	| 017404
-	jsr	(sub_00A4EA).l	| 01740A
+	jsr	(Collision_WithPlayers).l	| 017404
+	jsr	(Collision_WithShots).l	| 01740A
 	tst.w	0x20(a4)	| 017410
 	beq.w	loc_01744C	| 017414
 	subq.w	#0x1,0x68(a4)	| 017418
 	bne.w	loc_01744A	| 01741C
 	move.w	0x6A(a4),0x68(a4)	| 017420
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 017426
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 017426
 	movea.l	#0x1717E,a0	| 01742A
 	move.b	(a0,d0.w),d0	| 017430
 	andi.w	#0xFF,d0	| 017434
 	movea.l	#0x4B000,a0	| 017438
 	movea.l	(a0,d0.w),a6	| 01743E
 	moveq	#0x0,d0	| 017442
-	jsr	(sub_00B202).l	| 017444
+	jsr	(EnemyShot_Create).l	| 017444
 loc_01744A:
 	rts	| 01744A
 loc_01744C:
 	move.l	#0x200,d0	| 01744C
-	jsr	(sub_00A738).l	| 017452
-	movea.l	#loc_00B236,a0	| 017458
+	jsr	(Score_Add).l	| 017452
+	movea.l	#ScoreItem_Popup,a0	| 017458
 	move.w	#0xFF00,d0	| 01745E
-	jsr	(sub_00B342).l	| 017462
-	move.l	#loc_00AD10,(a4)	| 017468
+	jsr	(Object_CreateAtSelf).l	| 017462
+	move.l	#Explosion_Start,(a4)	| 017468
 	rts	| 01746E
 sub_017470:
 	moveq	#0x10,d6	| 017470
 	moveq	#0x0,d7	| 017472
-	jsr	(sub_00A6A8).l	| 017474
+	jsr	(Collision_WithGround).l	| 017474
 	bcc.w	loc_017486	| 01747A
 	neg.l	0x38(a4)	| 01747E
 	bra.w	loc_017498	| 017482
 loc_017486:
 	moveq	#0x10,d6	| 017486
 	moveq	#0x0,d7	| 017488
-	jsr	(sub_00A6A8).l	| 01748A
+	jsr	(Collision_WithGround).l	| 01748A
 	bcc.w	loc_017498	| 017490
 	neg.l	0x38(a4)	| 017494
 loc_017498:
@@ -21406,10 +21606,10 @@ loc_017498:
 loc_0174A2:
 	moveq	#0x0,d6	| 0174A2
 	moveq	#-0x10,d7	| 0174A4
-	jsr	(sub_00A6A8).l	| 0174A6
+	jsr	(Collision_WithGround).l	| 0174A6
 	bcc.w	loc_0174C2	| 0174AC
 	movea.l	#0x3EDD4,a0	| 0174B0
-	jsr	(sub_00AA10).l	| 0174B6
+	jsr	(Anim_Start).l	| 0174B6
 	move.l	#loc_017504,(a4)	| 0174BC
 loc_0174C2:
 	rts	| 0174C2
@@ -21427,13 +21627,13 @@ loc_0174E6:
 	beq.w	loc_0174FC	| 0174F2
 	movea.l	#0x3ED68,a0	| 0174F6
 loc_0174FC:
-	jsr	(sub_00AAA8).l	| 0174FC
+	jsr	(Anim_DrawAndStep).l	| 0174FC
 	rts	| 017502
 loc_017504:
-	jsr	(sub_00A492).l	| 017504
-	jsr	(sub_00A44E).l	| 01750A
+	jsr	(Object_ScrollLayer1).l	| 017504
+	jsr	(Object_CheckOffscreen).l	| 01750A
 	bcc.w	loc_01751A	| 017510
-	jmp	(loc_00B3EE).l	| 017514
+	jmp	(Object_Delete).l	| 017514
 loc_01751A:
 	move.l	#0x3EDA8,0x50(a4)	| 01751A
 	movea.l	#0x3ED70,a0	| 017522
@@ -21442,10 +21642,10 @@ loc_01751A:
 	move.l	#0x3EDB8,0x50(a4)	| 017532
 	movea.l	#0x3ED8C,a0	| 01753A
 loc_017540:
-	jsr	(sub_00AAA8).l	| 017540
+	jsr	(Anim_DrawAndStep).l	| 017540
 	bcc.w	loc_017562	| 017546
 	movea.l	#0x3EDD8,a0	| 01754A
-	jsr	(sub_00AA10).l	| 017550
+	jsr	(Anim_Start).l	| 017550
 	move.b	0x26(a4),0x27(a4)	| 017556
 	move.l	#loc_017212,(a4)	| 01755C
 loc_017562:
@@ -21491,8 +21691,9 @@ loc_017562:
 	dc.b	0x08,0x08,0x08,0x08,0x08,0x08,0x10,0x10,0x10,0x10,0x10,0x10,0x14,0x14,0x14,0x14
 	dc.b	0x28,0x28,0x28,0x28,0x28,0x28,0x30,0x30,0x30,0x30,0x30,0x30,0x38,0x38,0x38,0x38
 	dc.b	0x14,0x14,0x14,0x14,0x14,0x14,0x1C,0x1C,0x1C,0x1C,0x1C,0x1C,0x24,0x24,0x24,0x24
-loc_0177F4:
-	move.w	#0x1C20,(ram_108016-A5_BASE,a5)	| 0177F4
+| Stage3Boss_Start [C] object: boss of stage 3, 7200 frames at most
+Stage3Boss_Start:
+	move.w	#0x1C20,(Boss_Timer-A5_BASE,a5)	| 0177F4
 	move.w	#0x8000,0xA(a4)	| 0177FA
 	move.w	#0xFFFF,0x18(a4)	| 017800
 	move.w	#0x4000,0x1A(a4)	| 017806
@@ -21510,49 +21711,49 @@ loc_0177F4:
 	move.l	#0x3F734,0x1C(a4)	| 017850
 	movea.l	#loc_017D1A,a0	| 017858
 	move.w	#0x9000,d0	| 01785E
-	jsr	(sub_00B342).l	| 017862
+	jsr	(Object_CreateAtSelf).l	| 017862
 	move.w	#0x0,0x60(a1)	| 017868
 	movea.l	#loc_017EF8,a0	| 01786E
 	move.w	#0x9000,d0	| 017874
-	jsr	(sub_00B342).l	| 017878
+	jsr	(Object_CreateAtSelf).l	| 017878
 	move.w	#0x1,0x60(a1)	| 01787E
 	movea.l	a1,a6	| 017884
 	movea.l	#loc_01848A,a0	| 017886
 	move.w	#0x9000,d0	| 01788C
-	jsr	(sub_00B342).l	| 017890
+	jsr	(Object_CreateAtSelf).l	| 017890
 	move.l	a4,0x60(a1)	| 017896
 	move.l	a6,0x28(a1)	| 01789A
 	movea.l	#loc_017FBC,a0	| 01789E
 	move.w	#0x9000,d0	| 0178A4
-	jsr	(sub_00B342).l	| 0178A8
+	jsr	(Object_CreateAtSelf).l	| 0178A8
 	move.w	#0x2,0x60(a1)	| 0178AE
 	movea.l	a1,a6	| 0178B4
 	movea.l	#loc_018A3A,a0	| 0178B6
 	move.w	#0x9000,d0	| 0178BC
-	jsr	(sub_00B342).l	| 0178C0
+	jsr	(Object_CreateAtSelf).l	| 0178C0
 	move.l	a4,0x60(a1)	| 0178C6
 	move.l	a6,0x28(a1)	| 0178CA
 	movea.l	#loc_01807E,a0	| 0178CE
 	move.w	#0x9000,d0	| 0178D4
-	jsr	(sub_00B342).l	| 0178D8
+	jsr	(Object_CreateAtSelf).l	| 0178D8
 	move.w	#0x3,0x60(a1)	| 0178DE
 	movea.l	#loc_0180F2,a0	| 0178E4
 	move.w	#0x9000,d0	| 0178EA
-	jsr	(sub_00B342).l	| 0178EE
+	jsr	(Object_CreateAtSelf).l	| 0178EE
 	movea.l	#loc_01873E,a0	| 0178F4
 	move.w	#0x9000,d0	| 0178FA
-	jsr	(sub_00B342).l	| 0178FE
+	jsr	(Object_CreateAtSelf).l	| 0178FE
 	movea.l	#loc_018D80,a0	| 017904
 	move.w	#0x9000,d0	| 01790A
-	jsr	(sub_00B342).l	| 01790E
+	jsr	(Object_CreateAtSelf).l	| 01790E
 	movea.l	#loc_018F0E,a0	| 017914
 	move.w	#0x9000,d0	| 01791A
-	jsr	(sub_00B342).l	| 01791E
+	jsr	(Object_CreateAtSelf).l	| 01791E
 	movea.l	#loc_0190F0,a0	| 017924
 	move.w	#0x9000,d0	| 01792A
-	jsr	(sub_00B342).l	| 01792E
+	jsr	(Object_CreateAtSelf).l	| 01792E
 	move.l	#0x0,0x3C(a4)	| 017934
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01793C
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01793C
 	lsl.w	#0x1,d0	| 017940
 	movea.l	#0x17644,a0	| 017942
 	move.w	(a0,d0.w),0x50(a4)	| 017948
@@ -21581,14 +21782,14 @@ loc_0177F4:
 	move.l	#loc_0179DA,(a4)	| 0179D2
 	rts	| 0179D8
 loc_0179DA:
-	jsr	(sub_00A95A).l	| 0179DA
+	jsr	(Object_MoveY).l	| 0179DA
 	addi.l	#0xFFFFF800,0x3C(a4)	| 0179E0
 	cmpi.l	#0x2200000,0x14(a4)	| 0179E8
 	bcc.w	loc_017AAA	| 0179F0
 	move.w	#0x18D8,d0	| 0179F4
-	jsr	(sub_00BECA).l	| 0179F8
+	jsr	(Sound_Queue).l	| 0179F8
 	move.w	#0x1898,d0	| 0179FE
-	jsr	(sub_00BECA).l	| 017A02
+	jsr	(Sound_Queue).l	| 017A02
 	move.l	#loc_017AC2,(a4)	| 017A08
 	move.l	#0x2200000,0x14(a4)	| 017A0E
 	move.l	#0xFFFF8000,0x3C(a4)	| 017A16
@@ -21596,38 +21797,38 @@ loc_0179DA:
 	bset.b	#0x0,0x26(a4)	| 017A24
 	movea.l	#loc_019412,a0	| 017A2A
 	move.w	#0xFF00,d0	| 017A30
-	jsr	(sub_00B342).l	| 017A34
+	jsr	(Object_CreateAtSelf).l	| 017A34
 	bcs.w	loc_017AAA	| 017A3A
 	addi.w	#0x0,0x10(a1)	| 017A3E
 	addi.w	#0xFF10,0x14(a1)	| 017A44
 	movea.l	#loc_019412,a0	| 017A4A
 	move.w	#0xFF00,d0	| 017A50
-	jsr	(sub_00B342).l	| 017A54
+	jsr	(Object_CreateAtSelf).l	| 017A54
 	bcs.w	loc_017AAA	| 017A5A
 	addi.w	#0xFFE0,0x10(a1)	| 017A5E
 	addi.w	#0xFF10,0x14(a1)	| 017A64
 	movea.l	#loc_019412,a0	| 017A6A
 	move.w	#0xFF00,d0	| 017A70
-	jsr	(sub_00B342).l	| 017A74
+	jsr	(Object_CreateAtSelf).l	| 017A74
 	bcs.w	loc_017AAA	| 017A7A
 	addi.w	#0xFFD8,0x10(a1)	| 017A7E
 	addi.w	#0xFF10,0x14(a1)	| 017A84
 	movea.l	#loc_019412,a0	| 017A8A
 	move.w	#0xFF00,d0	| 017A90
-	jsr	(sub_00B342).l	| 017A94
+	jsr	(Object_CreateAtSelf).l	| 017A94
 	bcs.w	loc_017AAA	| 017A9A
 	addi.w	#0x20,0x10(a1)	| 017A9E
 	addi.w	#0xFF10,0x14(a1)	| 017AA4
 loc_017AAA:
-	jsr	(sub_00A44E).l	| 017AAA
+	jsr	(Object_CheckOffscreen).l	| 017AAA
 	bcs.w	loc_017AC0	| 017AB0
-	jsr	(sub_00B4D2).l	| 017AB4
+	jsr	(Sprite_QueueFlash).l	| 017AB4
 	jsr	(sub_017CDC,pc)	| 017ABA
 	nop	| 017ABE
 loc_017AC0:
 	rts	| 017AC0
 loc_017AC2:
-	jsr	(sub_00A95A).l	| 017AC2
+	jsr	(Object_MoveY).l	| 017AC2
 	addq.w	#0x1,0x40(a4)	| 017AC8
 	cmpi.w	#0x10,0x40(a4)	| 017ACC
 	bne.w	loc_017AF0	| 017AD2
@@ -21638,26 +21839,26 @@ loc_017AC2:
 	move.l	d0,0x3C(a4)	| 017AE6
 	move.l	#loc_017AFE,(a4)	| 017AEA
 loc_017AF0:
-	jsr	(sub_00B4D2).l	| 017AF0
+	jsr	(Sprite_QueueFlash).l	| 017AF0
 	jsr	(sub_017CDC,pc)	| 017AF6
 	nop	| 017AFA
 	rts	| 017AFC
 loc_017AFE:
-	jsr	(sub_00A95A).l	| 017AFE
+	jsr	(Object_MoveY).l	| 017AFE
 	addq.w	#0x1,0x40(a4)	| 017B04
 	cmpi.w	#0x20,0x40(a4)	| 017B08
 	bne.w	loc_017B1E	| 017B0E
 	move.l	#loc_017B2C,(a4)	| 017B12
 	bclr.b	#0x0,0x26(a4)	| 017B18
 loc_017B1E:
-	jsr	(sub_00B4D2).l	| 017B1E
+	jsr	(Sprite_QueueFlash).l	| 017B1E
 	jsr	(sub_017CDC,pc)	| 017B24
 	nop	| 017B28
 	rts	| 017B2A
 loc_017B2C:
 	jsr	(sub_017CAE,pc)	| 017B2C
 	nop	| 017B30
-	jsr	(sub_00B4D2).l	| 017B32
+	jsr	(Sprite_QueueFlash).l	| 017B32
 	btst.b	#0x7,0x27(a4)	| 017B38
 	beq.w	loc_017B58	| 017B3E
 	move.l	#loc_017B60,(a4)	| 017B42
@@ -21668,14 +21869,14 @@ loc_017B58:
 	nop	| 017B5C
 	rts	| 017B5E
 loc_017B60:
-	jsr	(sub_00A95A).l	| 017B60
+	jsr	(Object_MoveY).l	| 017B60
 	addi.l	#0xFFFFF800,0x3C(a4)	| 017B66
 	cmpi.w	#0x170,0x14(a4)	| 017B6E
 	bcc.w	loc_017BC2	| 017B74
 	move.w	#0x18D8,d0	| 017B78
-	jsr	(sub_00BECA).l	| 017B7C
+	jsr	(Sound_Queue).l	| 017B7C
 	move.w	#0x1898,d0	| 017B82
-	jsr	(sub_00BECA).l	| 017B86
+	jsr	(Sound_Queue).l	| 017B86
 	move.l	#0x17C3C,(a4)	| 017B8C
 	btst.b	#0x1,0x26(a4)	| 017B92
 	bne.w	loc_017BC2	| 017B98
@@ -21683,13 +21884,13 @@ loc_017B60:
 	move.l	#0x0,0x42(a4)	| 017BA2
 	move.l	#0xFFFF8000,0x38(a4)	| 017BAA
 	move.w	#0x18D1,d0	| 017BB2
-	jsr	(sub_00BECA).l	| 017BB6
+	jsr	(Sound_Queue).l	| 017BB6
 	move.l	#loc_017BD4,(a4)	| 017BBC
 loc_017BC2:
-	jsr	(sub_00B4D2).l	| 017BC2
+	jsr	(Sprite_QueueFlash).l	| 017BC2
 	jsr	(sub_017CDC,pc)	| 017BC8
 	nop	| 017BCC
-	subq.w	#0x1,(ram_108016-A5_BASE,a5)	| 017BCE
+	subq.w	#0x1,(Boss_Timer-A5_BASE,a5)	| 017BCE
 	rts	| 017BD2
 loc_017BD4:
 	move.w	0x40(a4),d0	| 017BD4
@@ -21698,9 +21899,9 @@ loc_017BD4:
 	lsl.w	#0x3,d0	| 017BDE
 	movea.l	#0x4B140,a0	| 017BE0
 	move.l	(a0,d0.w),0x3C(a4)	| 017BE6
-	jsr	(sub_00A95A).l	| 017BEC
+	jsr	(Object_MoveY).l	| 017BEC
 	addq.w	#0x1,0x40(a4)	| 017BF2
-	jsr	(sub_00A950).l	| 017BF6
+	jsr	(Object_MoveX).l	| 017BF6
 	move.l	0x38(a4),d0	| 017BFC
 	bpl.w	loc_017C06	| 017C00
 	neg.l	d0	| 017C04
@@ -21709,20 +21910,20 @@ loc_017C06:
 	cmpi.l	#0xD00000,0x42(a4)	| 017C0A
 	bcs.w	loc_017C3C	| 017C12
 	neg.l	0x38(a4)	| 017C16
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 017C1A
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 017C1A
 	lsl.w	#0x1,d0	| 017C1E
 	movea.l	#0x17564,a0	| 017C20
 	move.w	(a0,d0.w),0x42(a4)	| 017C26
 	move.w	#0x14D1,d0	| 017C2C
-	jsr	(sub_00BECA).l	| 017C30
+	jsr	(Sound_Queue).l	| 017C30
 	move.l	#loc_017C54,(a4)	| 017C36
 loc_017C3C:
 	jsr	(sub_017CAE,pc)	| 017C3C
 	nop	| 017C40
-	jsr	(sub_00B4D2).l	| 017C42
+	jsr	(Sprite_QueueFlash).l	| 017C42
 	jsr	(sub_017CDC,pc)	| 017C48
 	nop	| 017C4C
-	subq.w	#0x1,(ram_108016-A5_BASE,a5)	| 017C4E
+	subq.w	#0x1,(Boss_Timer-A5_BASE,a5)	| 017C4E
 	rts	| 017C52
 loc_017C54:
 	move.w	0x40(a4),d0	| 017C54
@@ -21731,21 +21932,21 @@ loc_017C54:
 	lsl.w	#0x3,d0	| 017C5E
 	movea.l	#0x4B140,a0	| 017C60
 	move.l	(a0,d0.w),0x3C(a4)	| 017C66
-	jsr	(sub_00A95A).l	| 017C6C
+	jsr	(Object_MoveY).l	| 017C6C
 	addq.w	#0x1,0x40(a4)	| 017C72
 	jsr	(sub_017CAE,pc)	| 017C76
 	nop	| 017C7A
-	jsr	(sub_00B4D2).l	| 017C7C
+	jsr	(Sprite_QueueFlash).l	| 017C7C
 	jsr	(sub_017CDC,pc)	| 017C82
 	nop	| 017C86
 	subq.w	#0x1,0x42(a4)	| 017C88
 	bne.w	loc_017CA8	| 017C8C
 	move.l	#0x0,0x42(a4)	| 017C90
 	move.w	#0x18D1,d0	| 017C98
-	jsr	(sub_00BECA).l	| 017C9C
+	jsr	(Sound_Queue).l	| 017C9C
 	move.l	#loc_017BD4,(a4)	| 017CA2
 loc_017CA8:
-	subq.w	#0x1,(ram_108016-A5_BASE,a5)	| 017CA8
+	subq.w	#0x1,(Boss_Timer-A5_BASE,a5)	| 017CA8
 	rts	| 017CAC
 sub_017CAE:
 	move.w	#0x7,d6	| 017CAE
@@ -21765,14 +21966,14 @@ loc_017CD6:
 	rts	| 017CDA
 sub_017CDC:
 	move.l	#0x3F7E4,0x1C(a4)	| 017CDC
-	jsr	(sub_00A4EA).l	| 017CE4
-	jsr	(sub_00A5CA).l	| 017CEA
+	jsr	(Collision_WithShots).l	| 017CE4
+	jsr	(Collision_WithPlayers).l	| 017CEA
 	move.l	#0x3F7EC,0x1C(a4)	| 017CF0
-	jsr	(sub_00A4EA).l	| 017CF8
-	jsr	(sub_00A5CA).l	| 017CFE
+	jsr	(Collision_WithShots).l	| 017CF8
+	jsr	(Collision_WithPlayers).l	| 017CFE
 	move.l	#0x3F7F4,0x1C(a4)	| 017D04
-	jsr	(sub_00A4EA).l	| 017D0C
-	jsr	(sub_00A5CA).l	| 017D12
+	jsr	(Collision_WithShots).l	| 017D0C
+	jsr	(Collision_WithPlayers).l	| 017D12
 	rts	| 017D18
 loc_017D1A:
 	move.w	#0x8000,0xA(a4)	| 017D1A
@@ -21787,7 +21988,7 @@ loc_017D1A:
 	move.l	#loc_017D5E,(a4)	| 017D56
 	rts	| 017D5C
 loc_017D5E:
-	jsr	(sub_019496,pc)	| 017D5E
+	jsr	(Object_FollowParent,pc)	| 017D5E
 	nop	| 017D62
 	movea.l	0x28(a4),a0	| 017D64
 	btst.b	#0x0,0x26(a0)	| 017D68
@@ -21798,23 +21999,23 @@ loc_017D5E:
 	move.l	#0x17D64,0x48(a4)	| 017D86
 	movea.l	#loc_019454,a0	| 017D8E
 	move.w	#0xFF00,d0	| 017D94
-	jsr	(sub_00B342).l	| 017D98
+	jsr	(Object_CreateAtSelf).l	| 017D98
 	bcs.w	loc_017DCE	| 017D9E
 	addi.w	#0x20,0x10(a1)	| 017DA2
 	addi.w	#0x20,0x14(a1)	| 017DA8
 	movea.l	#loc_019454,a0	| 017DAE
 	move.w	#0xFF00,d0	| 017DB4
-	jsr	(sub_00B342).l	| 017DB8
+	jsr	(Object_CreateAtSelf).l	| 017DB8
 	bcs.w	loc_017DCE	| 017DBE
 	addi.w	#0x0,0x10(a1)	| 017DC2
 	addi.w	#0x20,0x14(a1)	| 017DC8
 loc_017DCE:
-	jsr	(sub_00B4D2).l	| 017DCE
+	jsr	(Sprite_QueueFlash).l	| 017DCE
 	jsr	(sub_017E3E,pc)	| 017DD4
 	nop	| 017DD8
 	rts	| 017DDA
 loc_017DDC:
-	jsr	(sub_00A95A).l	| 017DDC
+	jsr	(Object_MoveY).l	| 017DDC
 	addq.w	#0x1,0x40(a4)	| 017DE2
 	cmpi.w	#0x10,0x40(a4)	| 017DE6
 	bne.w	loc_017E0A	| 017DEC
@@ -21825,18 +22026,18 @@ loc_017DDC:
 	move.l	d0,0x3C(a4)	| 017E00
 	move.l	#loc_017E18,(a4)	| 017E04
 loc_017E0A:
-	jsr	(sub_00B4D2).l	| 017E0A
+	jsr	(Sprite_QueueFlash).l	| 017E0A
 	jsr	(sub_017E3E,pc)	| 017E10
 	nop	| 017E14
 	rts	| 017E16
 loc_017E18:
-	jsr	(sub_00A95A).l	| 017E18
+	jsr	(Object_MoveY).l	| 017E18
 	addq.w	#0x1,0x40(a4)	| 017E1E
 	cmpi.w	#0x20,0x40(a4)	| 017E22
 	bne.w	loc_017E30	| 017E28
 	move.l	0x48(a4),(a4)	| 017E2C
 loc_017E30:
-	jsr	(sub_00B4D2).l	| 017E30
+	jsr	(Sprite_QueueFlash).l	| 017E30
 	jsr	(sub_017E3E,pc)	| 017E36
 	nop	| 017E3A
 	rts	| 017E3C
@@ -21852,26 +22053,26 @@ sub_017E3E:
 loc_017E68:
 	rts	| 017E68
 loc_017E6A:
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 017E6A
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 017E6A
 	andi.w	#0xF,(a7)+	| 017E6E
 	bne.w	loc_017E9E	| 017E72
-	movea.l	#loc_00AEA4,a0	| 017E76
+	movea.l	#Explosion_Boss,a0	| 017E76
 	move.w	#0xC000,d0	| 017E7C
-	jsr	(sub_00B342).l	| 017E80
+	jsr	(Object_CreateAtSelf).l	| 017E80
 	bcs.w	loc_017E9E	| 017E86
 	move.w	#0x1,0x40(a1)	| 017E8A
 	move.w	#0x0,0x42(a1)	| 017E90
 	move.l	#0x3F73C,0x1C(a1)	| 017E96
 loc_017E9E:
-	jsr	(sub_00A950).l	| 017E9E
-	jsr	(sub_00A95A).l	| 017EA4
+	jsr	(Object_MoveX).l	| 017E9E
+	jsr	(Object_MoveY).l	| 017EA4
 	addi.l	#0xFFFFF800,0x3C(a4)	| 017EAA
 	cmpi.w	#0x110,0x14(a4)	| 017EB2
 	bcc.w	loc_017EC8	| 017EB8
 	move.b	#0xFF,0x27(a4)	| 017EBC
-	move.l	#loc_00B3EE,(a4)	| 017EC2
+	move.l	#Object_Delete,(a4)	| 017EC2
 loc_017EC8:
-	jsr	(sub_00B4D2).l	| 017EC8
+	jsr	(Sprite_QueueFlash).l	| 017EC8
 	rts	| 017ECE
 sub_017ED0:
 	move.w	0x60(a4),d0	| 017ED0
@@ -21881,8 +22082,8 @@ sub_017ED0:
 	move.w	(a6)+,d6	| 017EE0
 loc_017EE2:
 	move.l	(a6)+,0x1C(a4)	| 017EE2
-	jsr	(sub_00A4EA).l	| 017EE6
-	jsr	(sub_00A5CA).l	| 017EEC
+	jsr	(Collision_WithShots).l	| 017EE6
+	jsr	(Collision_WithPlayers).l	| 017EEC
 	dbra	d6,loc_017EE2	| 017EF2
 	rts	| 017EF6
 loc_017EF8:
@@ -21898,7 +22099,7 @@ loc_017EF8:
 	move.l	#loc_017F3C,(a4)	| 017F34
 	rts	| 017F3A
 loc_017F3C:
-	jsr	(sub_019496,pc)	| 017F3C
+	jsr	(Object_FollowParent,pc)	| 017F3C
 	nop	| 017F40
 	movea.l	0x28(a4),a0	| 017F42
 	btst.b	#0x0,0x26(a0)	| 017F46
@@ -21909,18 +22110,18 @@ loc_017F3C:
 	move.l	#0x17F42,0x48(a4)	| 017F64
 	movea.l	#loc_019454,a0	| 017F6C
 	move.w	#0xFF00,d0	| 017F72
-	jsr	(sub_00B342).l	| 017F76
+	jsr	(Object_CreateAtSelf).l	| 017F76
 	bcs.w	loc_017FAC	| 017F7C
 	addi.w	#0x20,0x10(a1)	| 017F80
 	addi.w	#0x10,0x14(a1)	| 017F86
 	movea.l	#loc_019454,a0	| 017F8C
 	move.w	#0xFF00,d0	| 017F92
-	jsr	(sub_00B342).l	| 017F96
+	jsr	(Object_CreateAtSelf).l	| 017F96
 	bcs.w	loc_017FAC	| 017F9C
 	addi.w	#0xFFE8,0x10(a1)	| 017FA0
 	addi.w	#0x20,0x14(a1)	| 017FA6
 loc_017FAC:
-	jsr	(sub_00B4D2).l	| 017FAC
+	jsr	(Sprite_QueueFlash).l	| 017FAC
 	jsr	(sub_017E3E,pc)	| 017FB2
 	jsr	(sub_017ED0,pc)	| 017FB6
 	rts	| 017FBA
@@ -21937,7 +22138,7 @@ loc_017FBC:
 	move.l	#loc_018000,(a4)	| 017FF8
 	rts	| 017FFE
 loc_018000:
-	jsr	(sub_019496,pc)	| 018000
+	jsr	(Object_FollowParent,pc)	| 018000
 	nop	| 018004
 	movea.l	0x28(a4),a0	| 018006
 	btst.b	#0x0,0x26(a0)	| 01800A
@@ -21948,18 +22149,18 @@ loc_018000:
 	move.l	#0x18006,0x48(a4)	| 018028
 	movea.l	#loc_019454,a0	| 018030
 	move.w	#0xFF00,d0	| 018036
-	jsr	(sub_00B342).l	| 01803A
+	jsr	(Object_CreateAtSelf).l	| 01803A
 	bcs.w	loc_01806E	| 018040
 	addi.w	#0x10,0x10(a1)	| 018044
 	addi.w	#0x28,0x14(a1)	| 01804A
 	movea.l	#loc_019454,a0	| 018050
 	move.w	#0xFF00,d0	| 018056
-	jsr	(sub_00B342).l	| 01805A
+	jsr	(Object_CreateAtSelf).l	| 01805A
 	bcs.w	loc_01806E	| 018060
 	addi.w	#0xFFE8,0x10(a1)	| 018064
 	addq.w	#0x8,0x14(a1)	| 01806A
 loc_01806E:
-	jsr	(sub_00B4D2).l	| 01806E
+	jsr	(Sprite_QueueFlash).l	| 01806E
 	jsr	(sub_017E3E,pc)	| 018074
 	jsr	(sub_017ED0,pc)	| 018078
 	rts	| 01807C
@@ -21974,9 +22175,9 @@ loc_01807E:
 	move.l	#0xFF280000,0x54(a4)	| 0180AA
 	move.l	#0x3FDA2,0xC(a4)	| 0180B2
 	move.l	#0x180C0,(a4)	| 0180BA
-	jsr	(sub_019496,pc)	| 0180C0
+	jsr	(Object_FollowParent,pc)	| 0180C0
 	nop	| 0180C4
-	jsr	(sub_00B4D2).l	| 0180C6
+	jsr	(Sprite_QueueFlash).l	| 0180C6
 	movea.l	0x28(a4),a0	| 0180CC
 	btst.b	#0x0,0x26(a0)	| 0180D0
 	beq.w	loc_0180E0	| 0180D6
@@ -21984,7 +22185,7 @@ loc_01807E:
 loc_0180E0:
 	rts	| 0180E0
 loc_0180E2:
-	jsr	(sub_00B4D2).l	| 0180E2
+	jsr	(Sprite_QueueFlash).l	| 0180E2
 	jsr	(sub_017E3E,pc)	| 0180E8
 	jsr	(sub_017ED0,pc)	| 0180EC
 	rts	| 0180F0
@@ -21997,11 +22198,11 @@ loc_0180F2:
 	move.l	#0x0,0x54(a4)	| 018112
 	move.l	#0x3FDE0,0xC(a4)	| 01811A
 	movea.l	#0x3F85C,a0	| 018122
-	jsr	(sub_00AA10).l	| 018128
+	jsr	(Anim_Start).l	| 018128
 	move.l	#0x18134,(a4)	| 01812E
-	jsr	(sub_019496,pc)	| 018134
+	jsr	(Object_FollowParent,pc)	| 018134
 	nop	| 018138
-	jsr	(sub_00B4D2).l	| 01813A
+	jsr	(Sprite_QueueFlash).l	| 01813A
 	movea.l	0x28(a4),a0	| 018140
 	btst.b	#0x2,0x27(a0)	| 018144
 	beq.w	loc_018154	| 01814A
@@ -22013,10 +22214,10 @@ loc_018154:
 loc_018164:
 	rts	| 018164
 loc_018166:
-	jsr	(sub_019496,pc)	| 018166
+	jsr	(Object_FollowParent,pc)	| 018166
 	nop	| 01816A
 	movea.l	#0x3F8A4,a0	| 01816C
-	jsr	(sub_0194AE,pc)	| 018172
+	jsr	(Anim_DrawFlashAndStep,pc)	| 018172
 	nop	| 018176
 	bcs.w	loc_0181BA	| 018178
 	cmpi.w	#0x3,0x70(a4)	| 01817C
@@ -22026,10 +22227,10 @@ loc_018166:
 	bset.b	#0x0,0x27(a4)	| 018190
 	movea.l	#loc_018212,a0	| 018196
 	move.w	#0xC000,d0	| 01819C
-	jsr	(sub_00B342).l	| 0181A0
+	jsr	(Object_CreateAtSelf).l	| 0181A0
 	movea.l	#loc_01930A,a0	| 0181A6
 	move.w	#0xC000,d0	| 0181AC
-	jsr	(sub_00B342).l	| 0181B0
+	jsr	(Object_CreateAtSelf).l	| 0181B0
 	bra.w	loc_0181D0	| 0181B6
 loc_0181BA:
 	movea.l	0x28(a4),a0	| 0181BA
@@ -22039,17 +22240,17 @@ loc_0181BA:
 loc_0181D0:
 	rts	| 0181D0
 loc_0181D2:
-	jsr	(sub_019496,pc)	| 0181D2
+	jsr	(Object_FollowParent,pc)	| 0181D2
 	nop	| 0181D6
 	move.l	#0x4002C,0xC(a4)	| 0181D8
-	jsr	(sub_00B4D2).l	| 0181E0
+	jsr	(Sprite_QueueFlash).l	| 0181E0
 	addi.w	#0x18,0x10(a4)	| 0181E6
 	subi.w	#0x38,0x14(a4)	| 0181EC
 	move.l	#0x40070,0xC(a4)	| 0181F2
-	jsr	(sub_00B4D2).l	| 0181FA
+	jsr	(Sprite_QueueFlash).l	| 0181FA
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 018200
 	beq.w	loc_018210	| 018206
-	jmp	(loc_00B3EE).l	| 01820A
+	jmp	(Object_Delete).l	| 01820A
 loc_018210:
 	rts	| 018210
 loc_018212:
@@ -22060,7 +22261,7 @@ loc_018212:
 	move.w	#0x4900,0x1A(a4)	| 01822A
 	move.w	#0xA600,0x34(a4)	| 018230
 	clr.l	d1	| 018236
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 018238
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 018238
 	movea.l	#0x177A4,a0	| 01823C
 	move.b	(a0,d0.w),d1	| 018242
 	movea.l	#0x4B000,a0	| 018246
@@ -22072,45 +22273,45 @@ loc_018212:
 	move.w	(a0,d0.w),0x40(a4)	| 018260
 	move.w	(a0,d0.w),0x42(a4)	| 018266
 	movea.l	#0x3F88C,a0	| 01826C
-	jsr	(sub_00AA10).l	| 018272
+	jsr	(Anim_Start).l	| 018272
 	move.l	#0x3F774,0x1C(a4)	| 018278
 	move.w	#0x19,0x20(a4)	| 018280
 	move.w	#0x19,0x22(a4)	| 018286
 	move.w	#0x1899,d0	| 01828C
-	jsr	(sub_00BECA).l	| 018290
+	jsr	(Sound_Queue).l	| 018290
 	move.l	#loc_01829E,(a4)	| 018296
 	rts	| 01829C
 loc_01829E:
-	jsr	(sub_00A950).l	| 01829E
-	jsr	(sub_00A44E).l	| 0182A4
+	jsr	(Object_MoveX).l	| 01829E
+	jsr	(Object_CheckOffscreen).l	| 0182A4
 	bcc.w	loc_0182B4	| 0182AA
-	jmp	(loc_00B3EE).l	| 0182AE
+	jmp	(Object_Delete).l	| 0182AE
 loc_0182B4:
 	movea.l	#0x3FA60,a0	| 0182B4
-	jsr	(sub_0194AE,pc)	| 0182BA
+	jsr	(Anim_DrawFlashAndStep,pc)	| 0182BA
 	nop	| 0182BE
-	jsr	(sub_00A4EA).l	| 0182C0
-	jsr	(sub_00A5CA).l	| 0182C6
+	jsr	(Collision_WithShots).l	| 0182C0
+	jsr	(Collision_WithPlayers).l	| 0182C6
 	tst.w	0x20(a4)	| 0182CC
 	bne.w	loc_0182DA	| 0182D0
-	jmp	(loc_00AD10).l	| 0182D4
+	jmp	(Explosion_Start).l	| 0182D4
 loc_0182DA:
 	subq.w	#0x1,0x40(a4)	| 0182DA
 	bne.w	loc_0182FA	| 0182DE
 	move.w	0x42(a4),0x40(a4)	| 0182E2
 	movea.l	#0x3F890,a0	| 0182E8
-	jsr	(sub_00AA10).l	| 0182EE
+	jsr	(Anim_Start).l	| 0182EE
 	move.l	#loc_0182FC,(a4)	| 0182F4
 loc_0182FA:
 	rts	| 0182FA
 loc_0182FC:
-	jsr	(sub_00A950).l	| 0182FC
-	jsr	(sub_00A44E).l	| 018302
+	jsr	(Object_MoveX).l	| 0182FC
+	jsr	(Object_CheckOffscreen).l	| 018302
 	bcc.w	loc_018312	| 018308
-	jmp	(loc_00B3EE).l	| 01830C
+	jmp	(Object_Delete).l	| 01830C
 loc_018312:
 	movea.l	#0x3FA80,a0	| 018312
-	jsr	(sub_0194AE,pc)	| 018318
+	jsr	(Anim_DrawFlashAndStep,pc)	| 018318
 	nop	| 01831C
 	bcs.w	loc_01835A	| 01831E
 	cmpi.w	#0x2,0x70(a4)	| 018322
@@ -22119,7 +22320,7 @@ loc_018312:
 	bne.w	loc_018372	| 018332
 	movea.l	#loc_01838E,a0	| 018336
 	move.w	#0xF000,d0	| 01833C
-	jsr	(sub_00B342).l	| 018340
+	jsr	(Object_CreateAtSelf).l	| 018340
 	bcs.w	loc_018372	| 018346
 	move.l	0x38(a4),0x38(a1)	| 01834A
 	bset.b	#0x0,0x27(a4)	| 018350
@@ -22127,14 +22328,14 @@ loc_018312:
 loc_01835A:
 	bclr.b	#0x0,0x27(a4)	| 01835A
 	movea.l	#0x3F88C,a0	| 018360
-	jsr	(sub_00AA10).l	| 018366
+	jsr	(Anim_Start).l	| 018366
 	move.l	#loc_01829E,(a4)	| 01836C
 loc_018372:
-	jsr	(sub_00A4EA).l	| 018372
-	jsr	(sub_00A5CA).l	| 018378
+	jsr	(Collision_WithShots).l	| 018372
+	jsr	(Collision_WithPlayers).l	| 018378
 	tst.w	0x20(a4)	| 01837E
 	bne.w	loc_01838C	| 018382
-	jmp	(loc_00AD10).l	| 018386
+	jmp	(Explosion_Start).l	| 018386
 loc_01838C:
 	rts	| 01838C
 loc_01838E:
@@ -22143,36 +22344,36 @@ loc_01838E:
 	move.w	#0x4900,0x1A(a4)	| 01839A
 	move.w	#0xA600,0x34(a4)	| 0183A0
 	movea.l	#0x3F894,a0	| 0183A6
-	jsr	(sub_00AA10).l	| 0183AC
+	jsr	(Anim_Start).l	| 0183AC
 	move.l	#0x3F77C,0x1C(a4)	| 0183B2
 	move.w	#0x1,0x20(a4)	| 0183BA
 	move.w	#0x1,0x22(a4)	| 0183C0
 	move.w	#0x189A,d0	| 0183C6
-	jsr	(sub_00BECA).l	| 0183CA
+	jsr	(Sound_Queue).l	| 0183CA
 	move.l	#0x183D6,(a4)	| 0183D0
-	jsr	(sub_00A950).l	| 0183D6
-	jsr	(sub_00A95A).l	| 0183DC
+	jsr	(Object_MoveX).l	| 0183D6
+	jsr	(Object_MoveY).l	| 0183DC
 	subi.l	#0xC00,0x3C(a4)	| 0183E2
-	jsr	(sub_00A44E).l	| 0183EA
+	jsr	(Object_CheckOffscreen).l	| 0183EA
 	bcc.w	loc_0183FA	| 0183F0
-	jmp	(loc_00B3EE).l	| 0183F4
+	jmp	(Object_Delete).l	| 0183F4
 loc_0183FA:
 	movea.l	#0x3FABC,a0	| 0183FA
 	jsr	(sub_0194C8,pc)	| 018400
 	nop	| 018404
-	jsr	(sub_00A6A8).l	| 018406
+	jsr	(Collision_WithGround).l	| 018406
 	bcc.w	loc_01843E	| 01840C
 	move.w	#0x189B,d0	| 018410
-	jsr	(sub_00BECA).l	| 018414
+	jsr	(Sound_Queue).l	| 018414
 	movea.l	#0x3F898,a0	| 01841A
-	jsr	(sub_00AA10).l	| 018420
+	jsr	(Anim_Start).l	| 018420
 	move.w	#0xFFFF,0x20(a4)	| 018426
 	move.w	#0xFFFF,0x22(a4)	| 01842C
 	move.w	#0x4A00,0x1A(a4)	| 018432
 	move.l	#loc_01845A,(a4)	| 018438
 loc_01843E:
-	jsr	(sub_00A4EA).l	| 01843E
-	jsr	(sub_00A5CA).l	| 018444
+	jsr	(Collision_WithShots).l	| 01843E
+	jsr	(Collision_WithPlayers).l	| 018444
 	tst.w	0x20(a4)	| 01844A
 	bne.w	loc_018458	| 01844E
 	jmp	(loc_00ACBC).l	| 018452
@@ -22180,16 +22381,16 @@ loc_018458:
 	rts	| 018458
 loc_01845A:
 	movea.l	#0x3FA94,a0	| 01845A
-	jsr	(sub_0194AE,pc)	| 018460
+	jsr	(Anim_DrawFlashAndStep,pc)	| 018460
 	nop	| 018464
 	bcc.w	loc_018470	| 018466
-	jmp	(loc_00B3EE).l	| 01846A
+	jmp	(Object_Delete).l	| 01846A
 loc_018470:
 	movea.l	#0x3F6FC,a0	| 018470
 	move.w	0x70(a4),d0	| 018476
 	lsl.w	#0x2,d0	| 01847A
 	move.l	(a0,d0.w),0x1C(a4)	| 01847C
-	jsr	(sub_00A5CA).l	| 018482
+	jsr	(Collision_WithPlayers).l	| 018482
 	rts	| 018488
 loc_01848A:
 	move.w	#0x8000,0xA(a4)	| 01848A
@@ -22202,12 +22403,12 @@ loc_01848A:
 	move.w	#0x28,0x22(a4)	| 0184B8
 	move.l	#0x3F754,0x1C(a4)	| 0184BE
 	movea.l	#0x3F860,a0	| 0184C6
-	jsr	(sub_00AA10).l	| 0184CC
+	jsr	(Anim_Start).l	| 0184CC
 	move.l	#0x401A0,0xC(a4)	| 0184D2
 	move.l	#0x184E0,(a4)	| 0184DA
-	jsr	(sub_019496,pc)	| 0184E0
+	jsr	(Object_FollowParent,pc)	| 0184E0
 	nop	| 0184E4
-	jsr	(sub_00B4D2).l	| 0184E6
+	jsr	(Sprite_QueueFlash).l	| 0184E6
 	movea.l	0x60(a4),a0	| 0184EC
 	btst.b	#0x0,0x27(a0)	| 0184F0
 	beq.w	loc_018500	| 0184F6
@@ -22217,28 +22418,28 @@ loc_018500:
 	move.w	0x22(a4),-(a7)	| 018504
 	move.w	#0xFFFF,0x20(a4)	| 018508
 	move.w	#0xFFFF,0x22(a4)	| 01850E
-	jsr	(sub_00A4EA).l	| 018514
-	jsr	(sub_00A5CA).l	| 01851A
+	jsr	(Collision_WithShots).l	| 018514
+	jsr	(Collision_WithPlayers).l	| 01851A
 	move.w	(a7)+,0x22(a4)	| 018520
 	move.w	(a7)+,0x20(a4)	| 018524
 	movea.l	0x28(a4),a0	| 018528
 	tst.b	0x27(a0)	| 01852C
 	beq.w	loc_01853A	| 018530
-	jmp	(loc_00B3EE).l	| 018534
+	jmp	(Object_Delete).l	| 018534
 loc_01853A:
 	tst.w	0x24(a4)	| 01853A
 	beq.w	loc_018556	| 01853E
-	move.w	#0xFFFF,(ram_108012-A5_BASE,a5)	| 018542
+	move.w	#0xFFFF,(Boss_FlashFlag-A5_BASE,a5)	| 018542
 	subq.w	#0x1,0x24(a4)	| 018548
 	bne.w	loc_018556	| 01854C
-	move.w	#0x0,(ram_108012-A5_BASE,a5)	| 018550
+	move.w	#0x0,(Boss_FlashFlag-A5_BASE,a5)	| 018550
 loc_018556:
 	rts	| 018556
 loc_018558:
-	jsr	(sub_019496,pc)	| 018558
+	jsr	(Object_FollowParent,pc)	| 018558
 	nop	| 01855C
 	movea.l	#0x3F8C8,a0	| 01855E
-	jsr	(sub_0194AE,pc)	| 018564
+	jsr	(Anim_DrawFlashAndStep,pc)	| 018564
 	nop	| 018568
 	bcs.w	loc_0185B0	| 01856A
 	cmpi.w	#0x3,0x70(a4)	| 01856E
@@ -22248,11 +22449,11 @@ loc_018558:
 	bset.b	#0x0,0x27(a4)	| 018582
 	movea.l	#loc_018662,a0	| 018588
 	move.w	#0xFF00,d0	| 01858E
-	jsr	(sub_00B342).l	| 018592
+	jsr	(Object_CreateAtSelf).l	| 018592
 	bcs.w	loc_0185C6	| 018598
 	movea.l	#loc_0186F6,a0	| 01859C
 	move.w	#0xFF00,d0	| 0185A2
-	jsr	(sub_00B342).l	| 0185A6
+	jsr	(Object_CreateAtSelf).l	| 0185A6
 	bra.w	loc_0185C6	| 0185AC
 loc_0185B0:
 	movea.l	0x60(a4),a0	| 0185B0
@@ -22260,41 +22461,41 @@ loc_0185B0:
 	bclr.b	#0x0,0x27(a4)	| 0185BA
 	move.l	#0x184E0,(a4)	| 0185C0
 loc_0185C6:
-	jsr	(sub_00A5CA).l	| 0185C6
-	jsr	(sub_00A4EA).l	| 0185CC
+	jsr	(Collision_WithPlayers).l	| 0185C6
+	jsr	(Collision_WithShots).l	| 0185CC
 	tst.w	0x20(a4)	| 0185D2
 	beq.w	loc_01860A	| 0185D6
 	movea.l	0x28(a4),a0	| 0185DA
 	tst.b	0x27(a0)	| 0185DE
 	beq.w	loc_0185EC	| 0185E2
-	jmp	(loc_00B3EE).l	| 0185E6
+	jmp	(Object_Delete).l	| 0185E6
 loc_0185EC:
 	tst.w	0x24(a4)	| 0185EC
 	beq.w	loc_018608	| 0185F0
-	move.w	#0xFFFF,(ram_108012-A5_BASE,a5)	| 0185F4
+	move.w	#0xFFFF,(Boss_FlashFlag-A5_BASE,a5)	| 0185F4
 	subq.w	#0x1,0x24(a4)	| 0185FA
 	bne.w	loc_018608	| 0185FE
-	move.w	#0x0,(ram_108012-A5_BASE,a5)	| 018602
+	move.w	#0x0,(Boss_FlashFlag-A5_BASE,a5)	| 018602
 loc_018608:
 	rts	| 018608
 loc_01860A:
 	movea.l	#0xAD30,a0	| 01860A
 	move.w	#0xA000,d0	| 018610
-	jsr	(sub_00B342).l	| 018614
+	jsr	(Object_CreateAtSelf).l	| 018614
 	movea.l	0x60(a4),a0	| 01861A
 	bset.b	#0x1,0x26(a0)	| 01861E
 	bset.b	#0x7,0x27(a0)	| 018624
 	move.l	#0x1000,d0	| 01862A
-	jsr	(sub_00A738).l	| 018630
-	move.w	#0x0,(ram_108012-A5_BASE,a5)	| 018636
+	jsr	(Score_Add).l	| 018630
+	move.w	#0x0,(Boss_FlashFlag-A5_BASE,a5)	| 018636
 	move.l	#0x18642,(a4)	| 01863C
-	jsr	(sub_019496,pc)	| 018642
+	jsr	(Object_FollowParent,pc)	| 018642
 	nop	| 018646
-	jsr	(sub_00B4D2).l	| 018648
+	jsr	(Sprite_QueueFlash).l	| 018648
 	movea.l	0x28(a4),a0	| 01864E
 	tst.b	0x27(a0)	| 018652
 	beq.w	loc_018660	| 018656
-	jmp	(loc_00B3EE).l	| 01865A
+	jmp	(Object_Delete).l	| 01865A
 loc_018660:
 	rts	| 018660
 loc_018662:
@@ -22306,8 +22507,8 @@ loc_018662:
 	move.w	#0xFFFF,0x22(a4)	| 018680
 	move.l	#0x3F74C,0x1C(a4)	| 018686
 	movea.l	#0x3F870,a0	| 01868E
-	jsr	(sub_00AA10).l	| 018694
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01869A
+	jsr	(Anim_Start).l	| 018694
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01869A
 	movea.l	#0x17794,a0	| 01869E
 	move.b	(a0,d0.w),d0	| 0186A4
 	movea.l	#0x4B000,a0	| 0186A8
@@ -22315,19 +22516,19 @@ loc_018662:
 	move.l	(a0),0x38(a4)	| 0186B2
 	neg.l	0x38(a4)	| 0186B6
 	move.w	#0x18AF,d0	| 0186BA
-	jsr	(sub_00BECA).l	| 0186BE
+	jsr	(Sound_Queue).l	| 0186BE
 	move.l	#loc_0186CC,(a4)	| 0186C4
 	rts	| 0186CA
 loc_0186CC:
-	jsr	(sub_00A950).l	| 0186CC
-	jsr	(sub_00A44E).l	| 0186D2
+	jsr	(Object_MoveX).l	| 0186CC
+	jsr	(Object_CheckOffscreen).l	| 0186D2
 	bcc.w	loc_0186E2	| 0186D8
-	jmp	(loc_00B3EE).l	| 0186DC
+	jmp	(Object_Delete).l	| 0186DC
 loc_0186E2:
 	movea.l	#0x3F9C8,a0	| 0186E2
-	jsr	(sub_0194AE,pc)	| 0186E8
+	jsr	(Anim_DrawFlashAndStep,pc)	| 0186E8
 	nop	| 0186EC
-	jsr	(sub_00A5CA).l	| 0186EE
+	jsr	(Collision_WithPlayers).l	| 0186EE
 	rts	| 0186F4
 loc_0186F6:
 	move.w	#0x8100,0xA(a4)	| 0186F6
@@ -22335,14 +22536,14 @@ loc_0186F6:
 	move.w	#0x4400,0x1A(a4)	| 018702
 	move.w	#0xA900,0x34(a4)	| 018708
 	movea.l	#0x3F86C,a0	| 01870E
-	jsr	(sub_00AA10).l	| 018714
+	jsr	(Anim_Start).l	| 018714
 	move.l	#0x18720,(a4)	| 01871A
-	jsr	(sub_00A93E).l	| 018720
+	jsr	(Object_CopyParentPos).l	| 018720
 	movea.l	#0x3F99C,a0	| 018726
-	jsr	(sub_0194AE,pc)	| 01872C
+	jsr	(Anim_DrawFlashAndStep,pc)	| 01872C
 	nop	| 018730
 	bcc.w	loc_01873C	| 018732
-	jmp	(loc_00B3EE).l	| 018736
+	jmp	(Object_Delete).l	| 018736
 loc_01873C:
 	rts	| 01873C
 loc_01873E:
@@ -22355,14 +22556,14 @@ loc_01873E:
 	move.l	#0x3F724,0x1C(a4)	| 018766
 	move.l	#0x40090,0xC(a4)	| 01876E
 	movea.l	#0x3F864,a0	| 018776
-	jsr	(sub_00AA10).l	| 01877C
+	jsr	(Anim_Start).l	| 01877C
 	move.l	#0x18788,(a4)	| 018782
-	jsr	(sub_019496,pc)	| 018788
+	jsr	(Object_FollowParent,pc)	| 018788
 	nop	| 01878C
 	movea.l	0x28(a4),a0	| 01878E
 	btst.b	#0x7,0x27(a0)	| 018792
 	beq.w	loc_0187CC	| 018798
-	jsr	(sub_00B4D2).l	| 01879C
+	jsr	(Sprite_QueueFlash).l	| 01879C
 	movea.l	0x28(a4),a0	| 0187A2
 	btst.b	#0x3,0x27(a0)	| 0187A6
 	beq.w	loc_0187CC	| 0187AC
@@ -22374,43 +22575,43 @@ loc_01873E:
 loc_0187CC:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 0187CC
 	beq.w	loc_0187DC	| 0187D2
-	jmp	(loc_00B3EE).l	| 0187D6
+	jmp	(Object_Delete).l	| 0187D6
 loc_0187DC:
 	rts	| 0187DC
 loc_0187DE:
 	bclr.b	#0x3,0x27(a0)	| 0187DE
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 0187E4
 	beq.w	loc_0187F4	| 0187EA
-	jmp	(loc_00B3EE).l	| 0187EE
+	jmp	(Object_Delete).l	| 0187EE
 loc_0187F4:
 	rts	| 0187F4
 loc_0187F6:
-	jsr	(sub_019496,pc)	| 0187F6
+	jsr	(Object_FollowParent,pc)	| 0187F6
 	nop	| 0187FA
 	movea.l	#0x3F8F0,a0	| 0187FC
-	jsr	(sub_0194AE,pc)	| 018802
+	jsr	(Anim_DrawFlashAndStep,pc)	| 018802
 	nop	| 018806
 	cmpi.w	#0x3,0x70(a4)	| 018808
 	bne.w	loc_018882	| 01880E
 	move.l	#loc_01882A,(a4)	| 018812
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 018818
 	beq.w	loc_018828	| 01881E
-	jmp	(loc_00B3EE).l	| 018822
+	jmp	(Object_Delete).l	| 018822
 loc_018828:
 	rts	| 018828
 loc_01882A:
-	jsr	(sub_019496,pc)	| 01882A
+	jsr	(Object_FollowParent,pc)	| 01882A
 	nop	| 01882E
-	jsr	(sub_00B4D2).l	| 018830
+	jsr	(Sprite_QueueFlash).l	| 018830
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 018836
 	beq.w	loc_018846	| 01883C
-	jmp	(loc_00B3EE).l	| 018840
+	jmp	(Object_Delete).l	| 018840
 loc_018846:
 	tst.w	0x42(a4)	| 018846
 	bne.w	loc_01887E	| 01884A
 	movea.l	#loc_0188C8,a0	| 01884E
 	move.w	#0xFF00,d0	| 018854
-	jsr	(sub_00B342).l	| 018858
+	jsr	(Object_CreateAtSelf).l	| 018858
 	bcs.w	loc_018882	| 01885E
 	move.w	0x40(a4),0x7E(a1)	| 018862
 	move.w	#0x20,0x42(a4)	| 018868
@@ -22423,10 +22624,10 @@ loc_01887E:
 loc_018882:
 	rts	| 018882
 loc_018884:
-	jsr	(sub_019496,pc)	| 018884
+	jsr	(Object_FollowParent,pc)	| 018884
 	nop	| 018888
 	movea.l	#0x3F8F0,a0	| 01888A
-	jsr	(sub_0194AE,pc)	| 018890
+	jsr	(Anim_DrawFlashAndStep,pc)	| 018890
 	nop	| 018894
 	bcc.w	loc_0188AA	| 018896
 	movea.l	0x28(a4),a0	| 01889A
@@ -22435,7 +22636,7 @@ loc_018884:
 loc_0188AA:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 0188AA
 	beq.w	loc_0188BA	| 0188B0
-	jmp	(loc_00B3EE).l	| 0188B4
+	jmp	(Object_Delete).l	| 0188B4
 loc_0188BA:
 	rts	| 0188BA
 	dc.b	0x18,0xB1,0x18,0x22,0x18,0x23,0x14,0xB1,0x14,0x22,0x14,0x23
@@ -22446,7 +22647,7 @@ loc_0188C8:
 	move.w	#0xA900,0x34(a4)	| 0188DA
 	move.w	#0xFFFF,0x20(a4)	| 0188E0
 	move.w	#0xFFFF,0x22(a4)	| 0188E6
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 0188EC
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 0188EC
 	movea.l	#0x177B4,a0	| 0188F0
 	clr.l	d1	| 0188F6
 	move.b	(a0,d0.w),d1	| 0188F8
@@ -22458,21 +22659,21 @@ loc_0188C8:
 	move.w	#0x0,0x42(a4)	| 018916
 	move.w	#0x4,0x40(a4)	| 01891C
 	movea.l	0x48(a4),a0	| 018922
-	jsr	(sub_00B090).l	| 018926
+	jsr	(Object_SetVelocity).l	| 018926
 	movea.l	#0x3F874,a0	| 01892C
-	jsr	(sub_00AA10).l	| 018932
+	jsr	(Anim_Start).l	| 018932
 	movea.l	#0x188BC,a0	| 018938
 	move.w	0x7E(a4),d0	| 01893E
 	lsl.w	#0x1,d0	| 018942
 	move.w	(a0,d0.w),d0	| 018944
-	jsr	(sub_00BECA).l	| 018948
+	jsr	(Sound_Queue).l	| 018948
 	move.l	#loc_018956,(a4)	| 01894E
 	rts	| 018954
 loc_018956:
-	jsr	(sub_00A950).l	| 018956
-	jsr	(sub_00A95A).l	| 01895C
+	jsr	(Object_MoveX).l	| 018956
+	jsr	(Object_MoveY).l	| 01895C
 	movea.l	#0x3F9D8,a0	| 018962
-	jsr	(sub_0194AE,pc)	| 018968
+	jsr	(Anim_DrawFlashAndStep,pc)	| 018968
 	nop	| 01896C
 	addi.w	#0x808,0x18(a4)	| 01896E
 	bcc.w	loc_01898C	| 018974
@@ -22485,20 +22686,20 @@ loc_01898E:
 	cmpi.w	#0x4,0x42(a4)	| 01898E
 	bne.w	loc_0189B4	| 018994
 	move.w	#0x0,0x42(a4)	| 018998
-	jsr	(sub_00A3A0).l	| 01899E
-	jsr	(sub_00AB82).l	| 0189A4
+	jsr	(Direction32_ToPlayer).l	| 01899E
+	jsr	(Object_TurnToward).l	| 0189A4
 	movea.l	0x48(a4),a0	| 0189AA
-	jsr	(sub_00B090).l	| 0189AE
+	jsr	(Object_SetVelocity).l	| 0189AE
 loc_0189B4:
-	jsr	(sub_00A950).l	| 0189B4
-	jsr	(sub_00A95A).l	| 0189BA
-	jsr	(sub_00A44E).l	| 0189C0
+	jsr	(Object_MoveX).l	| 0189B4
+	jsr	(Object_MoveY).l	| 0189BA
+	jsr	(Object_CheckOffscreen).l	| 0189C0
 	bcc.w	loc_0189D0	| 0189C6
-	jmp	(loc_00B3EE).l	| 0189CA
+	jmp	(Object_Delete).l	| 0189CA
 loc_0189D0:
-	jsr	(sub_00A5CA).l	| 0189D0
+	jsr	(Collision_WithPlayers).l	| 0189D0
 	movea.l	#0x3F9D8,a0	| 0189D6
-	jsr	(sub_0194AE,pc)	| 0189DC
+	jsr	(Anim_DrawFlashAndStep,pc)	| 0189DC
 	nop	| 0189E0
 	subq.w	#0x1,0x50(a4)	| 0189E2
 	bne.w	loc_0189F6	| 0189E6
@@ -22509,19 +22710,19 @@ loc_0189F6:
 	rts	| 0189FA
 loc_0189FC:
 	movea.l	#0x3F9E8,a0	| 0189FC
-	jsr	(sub_0194AE,pc)	| 018A02
+	jsr	(Anim_DrawFlashAndStep,pc)	| 018A02
 	nop	| 018A06
 	bcc.w	loc_018A38	| 018A08
 	movea.l	#0x188C2,a0	| 018A0C
 	move.w	0x7E(a4),d0	| 018A12
 	lsl.w	#0x1,d0	| 018A16
 	move.w	(a0,d0.w),d0	| 018A18
-	jsr	(sub_00BECA).l	| 018A1C
+	jsr	(Sound_Queue).l	| 018A1C
 	move.w	0x7E(a4),d0	| 018A22
 	lsl.w	#0x1,d0	| 018A26
 	move.w	(a0,d0.w),d0	| 018A28
-	jsr	(sub_00BECA).l	| 018A2C
-	jsr	(loc_00B3EE).l	| 018A32
+	jsr	(Sound_Queue).l	| 018A2C
+	jsr	(Object_Delete).l	| 018A32
 loc_018A38:
 	rts	| 018A38
 loc_018A3A:
@@ -22536,8 +22737,8 @@ loc_018A3A:
 	move.w	#0xFFFF,0x22(a4)	| 018A70
 	move.l	#0x401E0,0xC(a4)	| 018A76
 	movea.l	#0x3F868,a0	| 018A7E
-	jsr	(sub_00AA10).l	| 018A84
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 018A8A
+	jsr	(Anim_Start).l	| 018A84
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 018A8A
 	lsl.w	#0x1,d0	| 018A8E
 	movea.l	#0x175C4,a0	| 018A90
 	move.w	#0x1,0x40(a4)	| 018A96
@@ -22546,9 +22747,9 @@ loc_018A3A:
 	move.w	(a0,d0.w),0x44(a4)	| 018AA8
 	move.w	(a0,d0.w),0x46(a4)	| 018AAE
 	move.l	#0x18ABA,(a4)	| 018AB4
-	jsr	(sub_019496,pc)	| 018ABA
+	jsr	(Object_FollowParent,pc)	| 018ABA
 	nop	| 018ABE
-	jsr	(sub_00B4D2).l	| 018AC0
+	jsr	(Sprite_QueueFlash).l	| 018AC0
 	movea.l	0x60(a4),a0	| 018AC6
 	btst.b	#0x1,0x27(a0)	| 018ACA
 	beq.w	loc_018ADA	| 018AD0
@@ -22557,16 +22758,16 @@ loc_018ADA:
 	movea.l	0x28(a4),a0	| 018ADA
 	tst.b	0x27(a0)	| 018ADE
 	beq.w	loc_018AEC	| 018AE2
-	jmp	(loc_00B3EE).l	| 018AE6
+	jmp	(Object_Delete).l	| 018AE6
 loc_018AEC:
-	jsr	(sub_00A4EA).l	| 018AEC
-	jsr	(sub_00A5CA).l	| 018AF2
+	jsr	(Collision_WithShots).l	| 018AEC
+	jsr	(Collision_WithPlayers).l	| 018AF2
 	rts	| 018AF8
 loc_018AFA:
-	jsr	(sub_019496,pc)	| 018AFA
+	jsr	(Object_FollowParent,pc)	| 018AFA
 	nop	| 018AFE
 	movea.l	#0x3F92C,a0	| 018B00
-	jsr	(sub_0194AE,pc)	| 018B06
+	jsr	(Anim_DrawFlashAndStep,pc)	| 018B06
 	nop	| 018B0A
 	cmpi.w	#0x4,0x70(a4)	| 018B0C
 	bne.w	loc_018B1C	| 018B12
@@ -22575,15 +22776,15 @@ loc_018B1C:
 	movea.l	0x28(a4),a0	| 018B1C
 	tst.b	0x27(a0)	| 018B20
 	beq.w	loc_018B2E	| 018B24
-	jmp	(loc_00B3EE).l	| 018B28
+	jmp	(Object_Delete).l	| 018B28
 loc_018B2E:
-	jsr	(sub_00A4EA).l	| 018B2E
-	jsr	(sub_00A5CA).l	| 018B34
+	jsr	(Collision_WithShots).l	| 018B2E
+	jsr	(Collision_WithPlayers).l	| 018B34
 	rts	| 018B3A
 loc_018B3C:
-	jsr	(sub_019496,pc)	| 018B3C
+	jsr	(Object_FollowParent,pc)	| 018B3C
 	nop	| 018B40
-	jsr	(sub_00B4D2).l	| 018B42
+	jsr	(Sprite_QueueFlash).l	| 018B42
 	subq.w	#0x1,0x44(a4)	| 018B48
 	beq.w	loc_018BC6	| 018B4C
 	subq.w	#0x1,0x40(a4)	| 018B50
@@ -22593,7 +22794,7 @@ loc_018B3C:
 	bcc.w	loc_018BD2	| 018B64
 	movea.l	#loc_018C38,a0	| 018B68
 	move.w	#0xFF00,d0	| 018B6E
-	jsr	(sub_00B342).l	| 018B72
+	jsr	(Object_CreateAtSelf).l	| 018B72
 	bcs.w	loc_018BD2	| 018B78
 	addq.w	#0x1,0x6C(a4)	| 018B7C
 	move.w	0x48(a4),d0	| 018B80
@@ -22617,16 +22818,16 @@ loc_018BD2:
 	movea.l	0x28(a4),a0	| 018BD2
 	tst.b	0x27(a0)	| 018BD6
 	beq.w	loc_018BE4	| 018BDA
-	jmp	(loc_00B3EE).l	| 018BDE
+	jmp	(Object_Delete).l	| 018BDE
 loc_018BE4:
-	jsr	(sub_00A4EA).l	| 018BE4
-	jsr	(sub_00A5CA).l	| 018BEA
+	jsr	(Collision_WithShots).l	| 018BE4
+	jsr	(Collision_WithPlayers).l	| 018BEA
 	rts	| 018BF0
 loc_018BF2:
-	jsr	(sub_019496,pc)	| 018BF2
+	jsr	(Object_FollowParent,pc)	| 018BF2
 	nop	| 018BF6
 	movea.l	#0x3F92C,a0	| 018BF8
-	jsr	(sub_0194AE,pc)	| 018BFE
+	jsr	(Anim_DrawFlashAndStep,pc)	| 018BFE
 	nop	| 018C02
 	bcc.w	loc_018C18	| 018C04
 	movea.l	0x60(a4),a0	| 018C08
@@ -22636,10 +22837,10 @@ loc_018C18:
 	movea.l	0x28(a4),a0	| 018C18
 	tst.b	0x27(a0)	| 018C1C
 	beq.w	loc_018C2A	| 018C20
-	jmp	(loc_00B3EE).l	| 018C24
+	jmp	(Object_Delete).l	| 018C24
 loc_018C2A:
-	jsr	(sub_00A4EA).l	| 018C2A
-	jsr	(sub_00A5CA).l	| 018C30
+	jsr	(Collision_WithShots).l	| 018C2A
+	jsr	(Collision_WithPlayers).l	| 018C30
 	rts	| 018C36
 loc_018C38:
 	move.w	#0x8100,0xA(a4)	| 018C38
@@ -22648,7 +22849,7 @@ loc_018C38:
 	move.w	#0xA900,0x34(a4)	| 018C4A
 	move.w	#0x1,0x20(a4)	| 018C50
 	move.w	#0x1,0x22(a4)	| 018C56
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 018C5C
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 018C5C
 	clr.l	d1	| 018C60
 	movea.l	0x54(a4),a0	| 018C62
 	move.b	(a0,d0.w),d1	| 018C66
@@ -22658,18 +22859,18 @@ loc_018C38:
 	movea.l	0x58(a4),a0	| 018C78
 	move.w	(a0,d0.w),0x64(a4)	| 018C7C
 	movea.l	#0x3F87C,a0	| 018C82
-	jsr	(sub_00AA10).l	| 018C88
+	jsr	(Anim_Start).l	| 018C88
 	move.l	#0x3F75C,0x1C(a4)	| 018C8E
 	move.l	#loc_018C9E,(a4)	| 018C96
 	rts	| 018C9C
 loc_018C9E:
 	movea.l	0x50(a4),a0	| 018C9E
-	jsr	(sub_0194AE,pc)	| 018CA2
+	jsr	(Anim_DrawFlashAndStep,pc)	| 018CA2
 	nop	| 018CA6
 	bcc.w	loc_018CC8	| 018CA8
 	move.w	#0x0,0x68(a4)	| 018CAC
 	move.w	#0x18BE,d0	| 018CB2
-	jsr	(sub_00BECA).l	| 018CB6
+	jsr	(Sound_Queue).l	| 018CB6
 	move.w	#0x3600,0x1A(a4)	| 018CBC
 	move.l	#loc_018CCA,(a4)	| 018CC2
 loc_018CC8:
@@ -22678,8 +22879,8 @@ loc_018CCA:
 	cmpi.w	#0x4,0x68(a4)	| 018CCA
 	bne.w	loc_018CE6	| 018CD0
 	move.w	#0x0,0x68(a4)	| 018CD4
-	jsr	(sub_00A3A0).l	| 018CDA
-	jsr	(sub_00AB82).l	| 018CE0
+	jsr	(Direction32_ToPlayer).l	| 018CDA
+	jsr	(Object_TurnToward).l	| 018CE0
 loc_018CE6:
 	addq.w	#0x1,0x68(a4)	| 018CE6
 	movea.l	0x60(a4),a0	| 018CEA
@@ -22688,12 +22889,12 @@ loc_018CE6:
 	lsl.w	#0x3,d0	| 018CF6
 	move.l	(a0,d0.w),0x38(a4)	| 018CF8
 	move.l	0x4(a0,d0.w),0x3C(a4)	| 018CFE
-	jsr	(sub_00A950).l	| 018D04
-	jsr	(sub_00A95A).l	| 018D0A
-	jsr	(sub_00A44E).l	| 018D10
+	jsr	(Object_MoveX).l	| 018D04
+	jsr	(Object_MoveY).l	| 018D0A
+	jsr	(Object_CheckOffscreen).l	| 018D10
 	bcs.w	loc_018D72	| 018D16
-	jsr	(sub_00A4EA).l	| 018D1A
-	jsr	(sub_00A5CA).l	| 018D20
+	jsr	(Collision_WithShots).l	| 018D1A
+	jsr	(Collision_WithPlayers).l	| 018D20
 	tst.w	0x20(a4)	| 018D26
 	beq.w	loc_018D64	| 018D2A
 	subq.w	#0x1,0x64(a4)	| 018D2E
@@ -22703,12 +22904,12 @@ loc_018CE6:
 	lsr.w	#0x1,d0	| 018D40
 	lsl.w	#0x3,d0	| 018D42
 	move.l	(a0,d0.w),0xC(a4)	| 018D44
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 018D4A
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 018D4A
 	andi.w	#0x1,(a7)+	| 018D4E
 	bne.w	loc_018D5C	| 018D52
 	move.l	0x4(a0,d0.w),0xC(a4)	| 018D56
 loc_018D5C:
-	jsr	(sub_00B4D2).l	| 018D5C
+	jsr	(Sprite_QueueFlash).l	| 018D5C
 	rts	| 018D62
 loc_018D64:
 	movea.l	0x28(a4),a0	| 018D64
@@ -22717,7 +22918,7 @@ loc_018D64:
 loc_018D72:
 	movea.l	0x28(a4),a0	| 018D72
 	subq.w	#0x1,0x6C(a0)	| 018D76
-	jmp	(loc_00B3EE).l	| 018D7A
+	jmp	(Object_Delete).l	| 018D7A
 loc_018D80:
 	move.w	#0x8000,0xA(a4)	| 018D80
 	move.w	#0xFFFF,0x18(a4)	| 018D86
@@ -22730,14 +22931,14 @@ loc_018D80:
 	move.l	#0x3F72C,0x1C(a4)	| 018DB4
 	move.l	#0x400E0,0xC(a4)	| 018DBC
 	movea.l	#0x3F860,a0	| 018DC4
-	jsr	(sub_00AA10).l	| 018DCA
+	jsr	(Anim_Start).l	| 018DCA
 	move.l	#0x18DD6,(a4)	| 018DD0
-	jsr	(sub_019496,pc)	| 018DD6
+	jsr	(Object_FollowParent,pc)	| 018DD6
 	nop	| 018DDA
 	movea.l	0x28(a4),a0	| 018DDC
 	btst.b	#0x7,0x27(a0)	| 018DE0
 	beq.w	loc_018E04	| 018DE6
-	jsr	(sub_00B4D2).l	| 018DEA
+	jsr	(Sprite_QueueFlash).l	| 018DEA
 	movea.l	0x28(a4),a0	| 018DF0
 	btst.b	#0x6,0x27(a0)	| 018DF4
 	beq.w	loc_018E04	| 018DFA
@@ -22747,64 +22948,64 @@ loc_018E04:
 	move.w	0x22(a4),-(a7)	| 018E08
 	move.w	#0xFFFF,0x20(a4)	| 018E0C
 	move.w	#0xFFFF,0x22(a4)	| 018E12
-	jsr	(sub_00A4EA).l	| 018E18
-	jsr	(sub_00A5CA).l	| 018E1E
+	jsr	(Collision_WithShots).l	| 018E18
+	jsr	(Collision_WithPlayers).l	| 018E1E
 	move.w	(a7)+,0x22(a4)	| 018E24
 	move.w	(a7)+,0x20(a4)	| 018E28
 	tst.w	0x24(a4)	| 018E2C
 	beq.w	loc_018E48	| 018E30
-	move.w	#0xFFFF,(ram_108012-A5_BASE,a5)	| 018E34
+	move.w	#0xFFFF,(Boss_FlashFlag-A5_BASE,a5)	| 018E34
 	subq.w	#0x1,0x24(a4)	| 018E3A
 	bne.w	loc_018E48	| 018E3E
-	move.w	#0x0,(ram_108012-A5_BASE,a5)	| 018E42
+	move.w	#0x0,(Boss_FlashFlag-A5_BASE,a5)	| 018E42
 loc_018E48:
-	tst.w	(ram_108016-A5_BASE,a5)	| 018E48
+	tst.w	(Boss_Timer-A5_BASE,a5)	| 018E48
 	beq.w	loc_018EA0	| 018E4C
 	rts	| 018E50
 loc_018E52:
-	jsr	(sub_019496,pc)	| 018E52
+	jsr	(Object_FollowParent,pc)	| 018E52
 	nop	| 018E56
 	movea.l	#0x3F94C,a0	| 018E58
-	jsr	(sub_0194AE,pc)	| 018E5E
+	jsr	(Anim_DrawFlashAndStep,pc)	| 018E5E
 	nop	| 018E62
 	bcc.w	loc_018E78	| 018E64
 	movea.l	0x28(a4),a0	| 018E68
 	bclr.b	#0x6,0x27(a0)	| 018E6C
 	move.l	#0x18DD6,(a4)	| 018E72
 loc_018E78:
-	jsr	(sub_00A5CA).l	| 018E78
-	jsr	(sub_00A4EA).l	| 018E7E
-	tst.w	(ram_108016-A5_BASE,a5)	| 018E84
+	jsr	(Collision_WithPlayers).l	| 018E78
+	jsr	(Collision_WithShots).l	| 018E7E
+	tst.w	(Boss_Timer-A5_BASE,a5)	| 018E84
 	beq.w	loc_018EA0	| 018E88
 	tst.w	0x20(a4)	| 018E8C
 	bne.w	loc_018EF0	| 018E90
 	move.l	#0x5000,d0	| 018E94
-	jsr	(sub_00A738).l	| 018E9A
+	jsr	(Score_Add).l	| 018E9A
 loc_018EA0:
-	move.w	#0x0,(ram_108012-A5_BASE,a5)	| 018EA0
-	movea.l	#loc_00AEA4,a0	| 018EA6
+	move.w	#0x0,(Boss_FlashFlag-A5_BASE,a5)	| 018EA0
+	movea.l	#Explosion_Boss,a0	| 018EA6
 	move.w	#0xF000,d0	| 018EAC
-	jsr	(sub_00B342).l	| 018EB0
+	jsr	(Object_CreateAtSelf).l	| 018EB0
 	move.l	#0x3F78C,0x1C(a1)	| 018EB6
 	move.w	#0x20,0x40(a1)	| 018EBE
 	move.w	#0x0,0x42(a1)	| 018EC4
-	bset.b	#0x4,(ram_108028-A5_BASE,a5)	| 018ECA
+	bset.b	#0x4,(Play_Flags-A5_BASE,a5)	| 018ECA
 	move.w	#0x14D1,d0	| 018ED0
-	jsr	(sub_00BECA).l	| 018ED4
+	jsr	(Sound_Queue).l	| 018ED4
 	move.l	#loc_018EE2,(a4)	| 018EDA
 	rts	| 018EE0
 loc_018EE2:
-	jsr	(sub_019496,pc)	| 018EE2
+	jsr	(Object_FollowParent,pc)	| 018EE2
 	nop	| 018EE6
-	jsr	(sub_00B4D2).l	| 018EE8
+	jsr	(Sprite_QueueFlash).l	| 018EE8
 	rts	| 018EEE
 loc_018EF0:
 	tst.w	0x24(a4)	| 018EF0
 	beq.w	loc_018F0C	| 018EF4
-	move.w	#0xFFFF,(ram_108012-A5_BASE,a5)	| 018EF8
+	move.w	#0xFFFF,(Boss_FlashFlag-A5_BASE,a5)	| 018EF8
 	subq.w	#0x1,0x24(a4)	| 018EFE
 	bne.w	loc_018F0C	| 018F02
-	move.w	#0x0,(ram_108012-A5_BASE,a5)	| 018F06
+	move.w	#0x0,(Boss_FlashFlag-A5_BASE,a5)	| 018F06
 loc_018F0C:
 	rts	| 018F0C
 loc_018F0E:
@@ -22816,8 +23017,8 @@ loc_018F0E:
 	move.l	#0x100000,0x54(a4)	| 018F2E
 	move.l	#0x40120,0xC(a4)	| 018F36
 	movea.l	#0x3F868,a0	| 018F3E
-	jsr	(sub_00AA10).l	| 018F44
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 018F4A
+	jsr	(Anim_Start).l	| 018F44
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 018F4A
 	lsl.w	#0x1,d0	| 018F4E
 	movea.l	#0x175E4,a0	| 018F50
 	move.w	#0x1,0x40(a4)	| 018F56
@@ -22826,12 +23027,12 @@ loc_018F0E:
 	move.w	(a0,d0.w),0x44(a4)	| 018F68
 	move.w	(a0,d0.w),0x46(a4)	| 018F6E
 	move.l	#0x18F7A,(a4)	| 018F74
-	jsr	(sub_019496,pc)	| 018F7A
+	jsr	(Object_FollowParent,pc)	| 018F7A
 	nop	| 018F7E
 	movea.l	0x28(a4),a0	| 018F80
 	btst.b	#0x7,0x27(a0)	| 018F84
 	beq.w	loc_018FB2	| 018F8A
-	jsr	(sub_00B4D2).l	| 018F8E
+	jsr	(Sprite_QueueFlash).l	| 018F8E
 	movea.l	0x28(a4),a0	| 018F94
 	btst.b	#0x5,0x27(a0)	| 018F98
 	beq.w	loc_018FB2	| 018F9E
@@ -22841,21 +23042,21 @@ loc_018F0E:
 loc_018FB2:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 018FB2
 	beq.w	loc_018FC2	| 018FB8
-	jmp	(loc_00B3EE).l	| 018FBC
+	jmp	(Object_Delete).l	| 018FBC
 loc_018FC2:
 	rts	| 018FC2
 loc_018FC4:
 	bclr.b	#0x5,0x27(a0)	| 018FC4
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 018FCA
 	beq.w	loc_018FDA	| 018FD0
-	jmp	(loc_00B3EE).l	| 018FD4
+	jmp	(Object_Delete).l	| 018FD4
 loc_018FDA:
 	rts	| 018FDA
 loc_018FDC:
-	jsr	(sub_019496,pc)	| 018FDC
+	jsr	(Object_FollowParent,pc)	| 018FDC
 	nop	| 018FE0
 	movea.l	#0x3F90C,a0	| 018FE2
-	jsr	(sub_0194AE,pc)	| 018FE8
+	jsr	(Anim_DrawFlashAndStep,pc)	| 018FE8
 	nop	| 018FEC
 	cmpi.w	#0x4,0x70(a4)	| 018FEE
 	bne.w	loc_018FFE	| 018FF4
@@ -22863,13 +23064,13 @@ loc_018FDC:
 loc_018FFE:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 018FFE
 	beq.w	loc_01900E	| 019004
-	jmp	(loc_00B3EE).l	| 019008
+	jmp	(Object_Delete).l	| 019008
 loc_01900E:
 	rts	| 01900E
 loc_019010:
-	jsr	(sub_019496,pc)	| 019010
+	jsr	(Object_FollowParent,pc)	| 019010
 	nop	| 019014
-	jsr	(sub_00B4D2).l	| 019016
+	jsr	(Sprite_QueueFlash).l	| 019016
 	subq.w	#0x1,0x44(a4)	| 01901C
 	beq.w	loc_01909A	| 019020
 	subq.w	#0x1,0x40(a4)	| 019024
@@ -22879,7 +23080,7 @@ loc_019010:
 	bcc.w	loc_0190A6	| 019038
 	movea.l	#loc_018C38,a0	| 01903C
 	move.w	#0xFF00,d0	| 019042
-	jsr	(sub_00B342).l	| 019046
+	jsr	(Object_CreateAtSelf).l	| 019046
 	bcs.w	loc_0190A6	| 01904C
 	addq.w	#0x1,0x6C(a4)	| 019050
 	move.w	0x48(a4),d0	| 019054
@@ -22902,14 +23103,14 @@ loc_01909A:
 loc_0190A6:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 0190A6
 	beq.w	loc_0190B6	| 0190AC
-	jmp	(loc_00B3EE).l	| 0190B0
+	jmp	(Object_Delete).l	| 0190B0
 loc_0190B6:
 	rts	| 0190B6
 loc_0190B8:
-	jsr	(sub_019496,pc)	| 0190B8
+	jsr	(Object_FollowParent,pc)	| 0190B8
 	nop	| 0190BC
 	movea.l	#0x3F90C,a0	| 0190BE
-	jsr	(sub_0194AE,pc)	| 0190C4
+	jsr	(Anim_DrawFlashAndStep,pc)	| 0190C4
 	nop	| 0190C8
 	bcc.w	loc_0190DE	| 0190CA
 	movea.l	0x28(a4),a0	| 0190CE
@@ -22918,7 +23119,7 @@ loc_0190B8:
 loc_0190DE:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 0190DE
 	beq.w	loc_0190EE	| 0190E4
-	jmp	(loc_00B3EE).l	| 0190E8
+	jmp	(Object_Delete).l	| 0190E8
 loc_0190EE:
 	rts	| 0190EE
 loc_0190F0:
@@ -22930,14 +23131,14 @@ loc_0190F0:
 	move.l	#0xFFE00000,0x54(a4)	| 019110
 	move.l	#0x40160,0xC(a4)	| 019118
 	movea.l	#0x3F860,a0	| 019120
-	jsr	(sub_00AA10).l	| 019126
+	jsr	(Anim_Start).l	| 019126
 	move.l	#0x19132,(a4)	| 01912C
-	jsr	(sub_019496,pc)	| 019132
+	jsr	(Object_FollowParent,pc)	| 019132
 	nop	| 019136
 	movea.l	0x28(a4),a0	| 019138
 	btst.b	#0x7,0x27(a0)	| 01913C
 	beq.w	loc_01916A	| 019142
-	jsr	(sub_00B4D2).l	| 019146
+	jsr	(Sprite_QueueFlash).l	| 019146
 	movea.l	0x28(a4),a0	| 01914C
 	btst.b	#0x5,0x27(a0)	| 019150
 	beq.w	loc_01916A	| 019156
@@ -22947,21 +23148,21 @@ loc_0190F0:
 loc_01916A:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 01916A
 	beq.w	loc_01917A	| 019170
-	jmp	(loc_00B3EE).l	| 019174
+	jmp	(Object_Delete).l	| 019174
 loc_01917A:
 	rts	| 01917A
 loc_01917C:
 	bclr.b	#0x7,0x27(a0)	| 01917C
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 019182
 	beq.w	loc_019192	| 019188
-	jmp	(loc_00B3EE).l	| 01918C
+	jmp	(Object_Delete).l	| 01918C
 loc_019192:
 	rts	| 019192
 loc_019194:
-	jsr	(sub_019496,pc)	| 019194
+	jsr	(Object_FollowParent,pc)	| 019194
 	nop	| 019198
 	movea.l	#0x3F974,a0	| 01919A
-	jsr	(sub_0194AE,pc)	| 0191A0
+	jsr	(Anim_DrawFlashAndStep,pc)	| 0191A0
 	nop	| 0191A4
 	bcs.w	loc_01920A	| 0191A6
 	cmpi.w	#0x3,0x70(a4)	| 0191AA
@@ -22971,17 +23172,17 @@ loc_019194:
 	bset.b	#0x0,0x27(a4)	| 0191BE
 	movea.l	#loc_019232,a0	| 0191C4
 	move.w	#0xC000,d0	| 0191CA
-	jsr	(sub_00B342).l	| 0191CE
+	jsr	(Object_CreateAtSelf).l	| 0191CE
 	bcs.w	loc_019220	| 0191D4
 	movea.l	#loc_016EC0,a0	| 0191D8
 	move.w	#0xFF00,d0	| 0191DE
-	jsr	(sub_00B342).l	| 0191E2
+	jsr	(Object_CreateAtSelf).l	| 0191E2
 	bcs.w	loc_019220	| 0191E8
 	move.b	#0xFF,0x26(a1)	| 0191EC
 	move.w	#0x10,0x42(a1)	| 0191F2
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 0191F8
 	beq.w	loc_019208	| 0191FE
-	jmp	(loc_00B3EE).l	| 019202
+	jmp	(Object_Delete).l	| 019202
 loc_019208:
 	rts	| 019208
 loc_01920A:
@@ -22992,7 +23193,7 @@ loc_01920A:
 loc_019220:
 	btst.b	#0x0,(ram_108026-A5_BASE,a5)	| 019220
 	beq.w	loc_019230	| 019226
-	jmp	(loc_00B3EE).l	| 01922A
+	jmp	(Object_Delete).l	| 01922A
 loc_019230:
 	rts	| 019230
 loc_019232:
@@ -23001,7 +23202,7 @@ loc_019232:
 	move.w	#0x4400,0x1A(a4)	| 01923E
 	move.w	#0xA900,0x34(a4)	| 019244
 	move.l	#0x3F764,0x1C(a4)	| 01924A
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 019252
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 019252
 	movea.l	#0x177D4,a0	| 019256
 	move.b	(a0,d0.w),d0	| 01925C
 	movea.l	#0x4B000,a0	| 019260
@@ -23009,34 +23210,34 @@ loc_019232:
 	move.l	(a0),0x38(a4)	| 01926A
 	neg.l	0x38(a4)	| 01926E
 	movea.l	#0x3F878,a0	| 019272
-	jsr	(sub_00AA10).l	| 019278
+	jsr	(Anim_Start).l	| 019278
 	move.l	#loc_0192AA,(a4)	| 01927E
 	move.w	#0x10,0x40(a4)	| 019284
-	jsr	(sub_00A71C).l	| 01928A
+	jsr	(Random_Next).l	| 01928A
 	btst.b	#0x0,d0	| 019290
 	beq.w	loc_01929E	| 019294
 	move.w	#0x38,0x40(a4)	| 019298
 loc_01929E:
 	move.w	#0x18B0,d0	| 01929E
-	jsr	(sub_00BECA).l	| 0192A2
+	jsr	(Sound_Queue).l	| 0192A2
 	rts	| 0192A8
 loc_0192AA:
-	jsr	(sub_00A950).l	| 0192AA
+	jsr	(Object_MoveX).l	| 0192AA
 	move.w	0x38(a4),d0	| 0192B0
 	sub.w	d0,0x42(a4)	| 0192B4
-	jsr	(sub_00A44E).l	| 0192B8
+	jsr	(Object_CheckOffscreen).l	| 0192B8
 	bcc.w	loc_0192C8	| 0192BE
-	jmp	(loc_00B3EE).l	| 0192C2
+	jmp	(Object_Delete).l	| 0192C2
 loc_0192C8:
 	movea.l	#0x3F9F8,a0	| 0192C8
-	jsr	(sub_0194AE,pc)	| 0192CE
+	jsr	(Anim_DrawFlashAndStep,pc)	| 0192CE
 	nop	| 0192D2
 	move.w	0x42(a4),d0	| 0192D4
 	cmp.w	0x40(a4),d0	| 0192D8
 	bcs.w	loc_019308	| 0192DC
 	movea.l	#loc_019358,a0	| 0192E0
 	move.w	#0xF000,d0	| 0192E6
-	jsr	(sub_00B342).l	| 0192EA
+	jsr	(Object_CreateAtSelf).l	| 0192EA
 	bcs.w	loc_019308	| 0192F0
 	move.w	0x40(a4),d0	| 0192F4
 	move.w	0x42(a4),d1	| 0192F8
@@ -23051,15 +23252,15 @@ loc_01930A:
 	move.w	#0x4800,0x1A(a4)	| 019316
 	move.w	#0xA900,0x34(a4)	| 01931C
 	movea.l	#0x3F880,a0	| 019322
-	jsr	(sub_00AA10).l	| 019328
+	jsr	(Anim_Start).l	| 019328
 	subi.w	#0x70,0x10(a4)	| 01932E
 	subi.w	#0x48,0x14(a4)	| 019334
 	move.l	#0x19340,(a4)	| 01933A
 	movea.l	#0x3FA00,a0	| 019340
-	jsr	(sub_0194AE,pc)	| 019346
+	jsr	(Anim_DrawFlashAndStep,pc)	| 019346
 	nop	| 01934A
 	bcc.w	loc_019356	| 01934C
-	jmp	(loc_00B3EE).l	| 019350
+	jmp	(Object_Delete).l	| 019350
 loc_019356:
 	rts	| 019356
 loc_019358:
@@ -23070,39 +23271,39 @@ loc_019358:
 	move.w	#0xFFFF,0x20(a4)	| 019370
 	move.w	#0xFFFF,0x22(a4)	| 019376
 	move.l	#0x3F76C,0x1C(a4)	| 01937C
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 019384
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 019384
 	movea.l	#0x177E4,a0	| 019388
 	move.b	(a0,d0.w),d0	| 01938E
 	movea.l	#0x4B000,a0	| 019392
 	movea.l	(a0,d0.w),a0	| 019398
 	move.l	(a0),0x3C(a4)	| 01939C
 	movea.l	#0x3F884,a0	| 0193A0
-	jsr	(sub_00AA10).l	| 0193A6
+	jsr	(Anim_Start).l	| 0193A6
 	move.w	#0x18CB,d0	| 0193AC
-	jsr	(sub_00BECA).l	| 0193B0
+	jsr	(Sound_Queue).l	| 0193B0
 	move.l	#loc_0193BE,(a4)	| 0193B6
 	rts	| 0193BC
 loc_0193BE:
 	movea.l	#0x3FA18,a0	| 0193BE
-	jsr	(sub_0194AE,pc)	| 0193C4
+	jsr	(Anim_DrawFlashAndStep,pc)	| 0193C4
 	nop	| 0193C8
 	bcc.w	loc_0193E0	| 0193CA
 	movea.l	#0x3F888,a0	| 0193CE
-	jsr	(sub_00AA10).l	| 0193D4
+	jsr	(Anim_Start).l	| 0193D4
 	move.l	#loc_0193E8,(a4)	| 0193DA
 loc_0193E0:
-	jsr	(sub_00A5CA).l	| 0193E0
+	jsr	(Collision_WithPlayers).l	| 0193E0
 	rts	| 0193E6
 loc_0193E8:
-	jsr	(sub_00A95A).l	| 0193E8
-	jsr	(sub_00A44E).l	| 0193EE
+	jsr	(Object_MoveY).l	| 0193E8
+	jsr	(Object_CheckOffscreen).l	| 0193EE
 	bcc.w	loc_0193FE	| 0193F4
-	jmp	(loc_00B3EE).l	| 0193F8
+	jmp	(Object_Delete).l	| 0193F8
 loc_0193FE:
 	movea.l	#0x3FA58,a0	| 0193FE
-	jsr	(sub_0194AE,pc)	| 019404
+	jsr	(Anim_DrawFlashAndStep,pc)	| 019404
 	nop	| 019408
-	jsr	(sub_00A5CA).l	| 01940A
+	jsr	(Collision_WithPlayers).l	| 01940A
 	rts	| 019410
 loc_019412:
 	move.w	#0x9000,0xA(a4)	| 019412
@@ -23110,13 +23311,13 @@ loc_019412:
 	move.w	#0x4700,0x1A(a4)	| 01941E
 	move.w	#0xA900,0x34(a4)	| 019424
 	movea.l	#0x3F89C,a0	| 01942A
-	jsr	(sub_00AA10).l	| 019430
+	jsr	(Anim_Start).l	| 019430
 	move.l	#0x1943C,(a4)	| 019436
 	movea.l	#0x3FACC,a0	| 01943C
-	jsr	(sub_0194AE,pc)	| 019442
+	jsr	(Anim_DrawFlashAndStep,pc)	| 019442
 	nop	| 019446
 	bcc.w	loc_019452	| 019448
-	jmp	(loc_00B3EE).l	| 01944C
+	jmp	(Object_Delete).l	| 01944C
 loc_019452:
 	rts	| 019452
 loc_019454:
@@ -23125,38 +23326,40 @@ loc_019454:
 	move.w	#0x4600,0x1A(a4)	| 019460
 	move.w	#0xA900,0x34(a4)	| 019466
 	movea.l	#0x3F8A0,a0	| 01946C
-	jsr	(sub_00AA10).l	| 019472
+	jsr	(Anim_Start).l	| 019472
 	move.l	#0x1947E,(a4)	| 019478
 	movea.l	#0x3FAE4,a0	| 01947E
-	jsr	(sub_0194AE,pc)	| 019484
+	jsr	(Anim_DrawFlashAndStep,pc)	| 019484
 	nop	| 019488
 	bcc.w	loc_019494	| 01948A
-	jmp	(loc_00B3EE).l	| 01948E
+	jmp	(Object_Delete).l	| 01948E
 loc_019494:
 	rts	| 019494
-sub_019496:
-	jsr	(sub_00A93E).l	| 019496
+| Object_FollowParent [C] place of the parent plus $50 and $54
+Object_FollowParent:
+	jsr	(Object_CopyParentPos).l	| 019496
 	move.w	0x50(a4),d0	| 01949C
 	add.w	d0,0x10(a4)	| 0194A0
 	move.w	0x54(a4),d0	| 0194A4
 	add.w	d0,0x14(a4)	| 0194A8
 	rts	| 0194AC
-sub_0194AE:
+| Anim_DrawFlashAndStep [C] Anim_DrawAndStep with Sprite_QueueFlash
+Anim_DrawFlashAndStep:
 	move.w	0x70(a4),d0	| 0194AE
 	lsl.w	#0x2,d0	| 0194B2
 	move.l	(a0,d0.w),0xC(a4)	| 0194B4
-	jsr	(sub_00B4D2).l	| 0194BA
-	jsr	(sub_00AA5E).l	| 0194C0
+	jsr	(Sprite_QueueFlash).l	| 0194BA
+	jsr	(Anim_Step).l	| 0194C0
 	rts	| 0194C6
 sub_0194C8:
 	move.w	0x70(a4),d0	| 0194C8
 	lsl.w	#0x2,d0	| 0194CC
 	move.l	(a0,d0.w),0xC(a4)	| 0194CE
-	jsr	(sub_00B4D2).l	| 0194D4
+	jsr	(Sprite_QueueFlash).l	| 0194D4
 	move.w	0x70(a4),d0	| 0194DA
 	cmp.w	0x76(a4),d0	| 0194DE
 	beq.w	loc_0194EC	| 0194E2
-	jsr	(sub_00AA5E).l	| 0194E6
+	jsr	(Anim_Step).l	| 0194E6
 loc_0194EC:
 	rts	| 0194EC
 	dc.b	0x2C,0x2C,0x2C,0x2C,0x2C,0x2C,0x34,0x34,0x34,0x34,0x34,0x3C,0x3C,0x3C,0x3C,0x3C
@@ -23167,7 +23370,7 @@ loc_0194EC:
 loc_01953E:
 	move.w	#0x32,d1	| 01953E
 	move.w	#0x16F,d2	| 019542
-	jsr	(sub_00BCF0).l	| 019546
+	jsr	(Palette_LoadSlot).l	| 019546
 	move.w	#0x2000,0xA(a4)	| 01954C
 	move.w	#0x8080,0x18(a4)	| 019552
 	move.w	#0x3200,0x1A(a4)	| 019558
@@ -23180,7 +23383,7 @@ loc_01953E:
 	move.w	#0x1,0x7C(a4)	| 019582
 	move.b	#0x1,0x7E(a4)	| 019588
 	move.l	#0x567FC,0x78(a4)	| 01958E
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 019596
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 019596
 	lsl.w	#0x1,d0	| 01959A
 	movea.l	#0x194FE,a0	| 01959C
 	move.w	(a0,d0.w),0x48(a4)	| 0195A2
@@ -23191,34 +23394,34 @@ loc_01953E:
 	move.l	#0x40E54,0xC(a4)	| 0195C0
 	move.l	#0x4000,0x38(a4)	| 0195C8
 	move.l	#0x195D6,(a4)	| 0195D0
-	jsr	(sub_00A950).l	| 0195D6
+	jsr	(Object_MoveX).l	| 0195D6
 	move.w	0x40(a4),d0	| 0195DC
 	lsr.w	#0x1,d0	| 0195E0
 	andi.w	#0x1F,d0	| 0195E2
 	lsl.w	#0x3,d0	| 0195E6
 	movea.l	#0x4B140,a0	| 0195E8
 	move.l	(a0,d0.w),0x3C(a4)	| 0195EE
-	jsr	(sub_00A95A).l	| 0195F4
+	jsr	(Object_MoveY).l	| 0195F4
 	addq.w	#0x1,0x40(a4)	| 0195FA
-	jsr	(sub_00B43E).l	| 0195FE
+	jsr	(Sprite_Queue).l	| 0195FE
 	cmpi.w	#0xA0,0x10(a4)	| 019604
 	blt.w	loc_019638	| 01960A
 	move.l	#0x0,0x3C(a4)	| 01960E
 	move.w	#0x18D5,d0	| 019616
-	jsr	(sub_00BECA).l	| 01961A
+	jsr	(Sound_Queue).l	| 01961A
 	move.w	#0x32,d0	| 019620
 	move.w	#0x132,d2	| 019624
 	move.w	#0x5,d1	| 019628
-	jsr	(sub_00BE22).l	| 01962C
+	jsr	(Palette_FadeTo).l	| 01962C
 	move.l	#loc_01963A,(a4)	| 019632
 loc_019638:
 	rts	| 019638
 loc_01963A:
-	jsr	(sub_00A95A).l	| 01963A
+	jsr	(Object_MoveY).l	| 01963A
 	addi.l	#0xFFFFFC00,0x3C(a4)	| 019640
-	jsr	(sub_00A950).l	| 019648
+	jsr	(Object_MoveX).l	| 019648
 	addi.l	#0x480,0x38(a4)	| 01964E
-	jsr	(sub_00B43E).l	| 019656
+	jsr	(Sprite_Queue).l	| 019656
 	addi.w	#0x202,0x18(a4)	| 01965C
 	bcc.w	loc_019686	| 019662
 	move.w	#0xFFFF,0x18(a4)	| 019666
@@ -23229,47 +23432,47 @@ loc_01963A:
 loc_019686:
 	rts	| 019686
 loc_019688:
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 019688
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 019688
 	andi.w	#0x1,(a7)+	| 01968C
 	beq.w	loc_0196B2	| 019690
-	jsr	(sub_00A96E).l	| 019694
+	jsr	(Object_MoveByPath).l	| 019694
 	bcc.w	loc_0196B2	| 01969A
 	move.w	#0x1,0x7C(a4)	| 01969E
 	move.b	#0x1,0x7E(a4)	| 0196A4
 	move.l	#0x567FC,0x78(a4)	| 0196AA
 loc_0196B2:
-	jsr	(sub_00B43E).l	| 0196B2
+	jsr	(Sprite_Queue).l	| 0196B2
 	tst.b	0x26(a4)	| 0196B8
 	bne.w	loc_0196EA	| 0196BC
 	subq.w	#0x1,0x48(a4)	| 0196C0
 	bne.w	loc_0196EA	| 0196C4
 	move.w	0x4A(a4),0x48(a4)	| 0196C8
 	movea.l	#0x40A28,a0	| 0196CE
-	jsr	(sub_00AA10).l	| 0196D4
+	jsr	(Anim_Start).l	| 0196D4
 	move.w	#0x1896,d0	| 0196DA
-	jsr	(sub_00BECA).l	| 0196DE
+	jsr	(Sound_Queue).l	| 0196DE
 	move.l	#loc_019728,(a4)	| 0196E4
 loc_0196EA:
 	move.w	#0xFFFF,0x20(a4)	| 0196EA
 	move.w	#0xFFFF,0x22(a4)	| 0196F0
-	jsr	(sub_00A5CA).l	| 0196F6
-	jsr	(sub_00A4EA).l	| 0196FC
+	jsr	(Collision_WithPlayers).l	| 0196F6
+	jsr	(Collision_WithShots).l	| 0196FC
 	move.w	0x58(a4),d0	| 019702
-	cmp.w	(ram_105394-A5_BASE,a5),d0	| 019706
+	cmp.w	(Scroll1_X-A5_BASE,a5),d0	| 019706
 	bcc.w	loc_019726	| 01970A
 	move.w	#0x32,d0	| 01970E
 	move.w	#0x16F,d2	| 019712
 	move.w	#0x5,d1	| 019716
-	jsr	(sub_00BE22).l	| 01971A
+	jsr	(Palette_FadeTo).l	| 01971A
 	move.l	#loc_019B0E,(a4)	| 019720
 loc_019726:
 	rts	| 019726
 loc_019728:
 	movea.l	#0x40A54,a0	| 019728
-	jsr	(sub_00AAA8).l	| 01972E
+	jsr	(Anim_DrawAndStep).l	| 01972E
 	bcc.w	loc_01974A	| 019734
 	movea.l	#0x40A2C,a0	| 019738
-	jsr	(sub_00AA10).l	| 01973E
+	jsr	(Anim_Start).l	| 01973E
 	move.l	#loc_0197BC,(a4)	| 019744
 loc_01974A:
 	move.w	#0xFFFF,0x20(a4)	| 01974A
@@ -23278,24 +23481,24 @@ loc_01974A:
 	lsl.w	#0x3,d6	| 01975A
 	movea.l	#0x409E8,a6	| 01975C
 	move.l	(a6,d6.w),0x1C(a4)	| 019762
-	jsr	(sub_00A5CA).l	| 019768
-	jsr	(sub_00A4EA).l	| 01976E
+	jsr	(Collision_WithPlayers).l	| 019768
+	jsr	(Collision_WithShots).l	| 01976E
 	move.l	0x4(a6,d6.w),0x1C(a4)	| 019774
-	jsr	(sub_00A5CA).l	| 01977A
-	jsr	(sub_00A4EA).l	| 019780
+	jsr	(Collision_WithPlayers).l	| 01977A
+	jsr	(Collision_WithShots).l	| 019780
 	move.w	0x68(a4),0x20(a4)	| 019786
 	move.w	0x6A(a4),0x22(a4)	| 01978C
 	move.l	#0x409E0,0x1C(a4)	| 019792
-	jsr	(sub_00A5CA).l	| 01979A
-	jsr	(sub_00A4EA).l	| 0197A0
+	jsr	(Collision_WithPlayers).l	| 01979A
+	jsr	(Collision_WithShots).l	| 0197A0
 	tst.w	0x20(a4)	| 0197A6
 	beq.w	loc_01993A	| 0197AA
 	move.w	0x20(a4),0x68(a4)	| 0197AE
 	move.w	0x22(a4),0x6A(a4)	| 0197B4
 	rts	| 0197BA
 loc_0197BC:
-	movea.l	#ram_104204,a0	| 0197BC
-	jsr	(sub_00A150).l	| 0197C2
+	movea.l	#Player1_Object,a0	| 0197BC
+	jsr	(Direction32_To).l	| 0197C2
 	addq.w	#0x4,d0	| 0197C8
 	lsr.w	#0x3,d0	| 0197CA
 	andi.w	#0x3,d0	| 0197CC
@@ -23313,31 +23516,31 @@ loc_0197BC:
 	nop	| 0197F6
 	move.l	#0x19808,(a4)	| 0197F8
 	move.w	#0x1897,d0	| 0197FE
-	jsr	(sub_00BECA).l	| 019802
+	jsr	(Sound_Queue).l	| 019802
 	movea.l	#0x40A84,a0	| 019808
-	jsr	(sub_00AAA8).l	| 01980E
+	jsr	(Anim_DrawAndStep).l	| 01980E
 	subq.w	#0x1,0x4C(a4)	| 019814
 	bne.w	loc_01983E	| 019818
 	move.w	#0x1497,d0	| 01981C
-	jsr	(sub_00BECA).l	| 019820
+	jsr	(Sound_Queue).l	| 019820
 	move.w	0x4E(a4),0x4C(a4)	| 019826
 	movea.l	#0x40A28,a0	| 01982C
-	jsr	(sub_00AA10).l	| 019832
+	jsr	(Anim_Start).l	| 019832
 	move.l	#loc_0198A8,(a4)	| 019838
 loc_01983E:
 	move.w	#0xFFFF,0x20(a4)	| 01983E
 	move.w	#0xFFFF,0x22(a4)	| 019844
 	move.l	#0x409D0,0x1C(a4)	| 01984A
-	jsr	(sub_00A5CA).l	| 019852
-	jsr	(sub_00A4EA).l	| 019858
+	jsr	(Collision_WithPlayers).l	| 019852
+	jsr	(Collision_WithShots).l	| 019858
 	move.l	#0x409D8,0x1C(a4)	| 01985E
-	jsr	(sub_00A5CA).l	| 019866
-	jsr	(sub_00A4EA).l	| 01986C
+	jsr	(Collision_WithPlayers).l	| 019866
+	jsr	(Collision_WithShots).l	| 01986C
 	move.w	0x68(a4),0x20(a4)	| 019872
 	move.w	0x6A(a4),0x22(a4)	| 019878
 	move.l	#0x409E0,0x1C(a4)	| 01987E
-	jsr	(sub_00A5CA).l	| 019886
-	jsr	(sub_00A4EA).l	| 01988C
+	jsr	(Collision_WithPlayers).l	| 019886
+	jsr	(Collision_WithShots).l	| 01988C
 	tst.w	0x20(a4)	| 019892
 	beq.w	loc_01993A	| 019896
 	move.w	0x20(a4),0x68(a4)	| 01989A
@@ -23345,10 +23548,10 @@ loc_01983E:
 	rts	| 0198A6
 loc_0198A8:
 	movea.l	#0x40A6C,a0	| 0198A8
-	jsr	(sub_00AAA8).l	| 0198AE
+	jsr	(Anim_DrawAndStep).l	| 0198AE
 	bcc.w	loc_0198C8	| 0198B4
 	move.w	#0x1895,d0	| 0198B8
-	jsr	(sub_00BECA).l	| 0198BC
+	jsr	(Sound_Queue).l	| 0198BC
 	move.l	#loc_019688,(a4)	| 0198C2
 loc_0198C8:
 	move.w	#0xFFFF,0x20(a4)	| 0198C8
@@ -23357,16 +23560,16 @@ loc_0198C8:
 	lsl.w	#0x3,d6	| 0198D8
 	movea.l	#0x409E8,a6	| 0198DA
 	move.l	(a6,d6.w),0x1C(a4)	| 0198E0
-	jsr	(sub_00A5CA).l	| 0198E6
-	jsr	(sub_00A4EA).l	| 0198EC
+	jsr	(Collision_WithPlayers).l	| 0198E6
+	jsr	(Collision_WithShots).l	| 0198EC
 	move.l	0x4(a6,d6.w),0x1C(a4)	| 0198F2
-	jsr	(sub_00A5CA).l	| 0198F8
-	jsr	(sub_00A4EA).l	| 0198FE
+	jsr	(Collision_WithPlayers).l	| 0198F8
+	jsr	(Collision_WithShots).l	| 0198FE
 	move.w	0x68(a4),0x20(a4)	| 019904
 	move.w	0x6A(a4),0x22(a4)	| 01990A
 	move.l	#0x409E0,0x1C(a4)	| 019910
-	jsr	(sub_00A5CA).l	| 019918
-	jsr	(sub_00A4EA).l	| 01991E
+	jsr	(Collision_WithPlayers).l	| 019918
+	jsr	(Collision_WithShots).l	| 01991E
 	tst.w	0x20(a4)	| 019924
 	beq.w	loc_01993A	| 019928
 	move.w	0x20(a4),0x68(a4)	| 01992C
@@ -23374,25 +23577,25 @@ loc_0198C8:
 	rts	| 019938
 loc_01993A:
 	move.l	#0x2000,d0	| 01993A
-	jsr	(sub_00A738).l	| 019940
+	jsr	(Score_Add).l	| 019940
 	move.w	#0x1497,d0	| 019946
-	jsr	(sub_00BECA).l	| 01994A
+	jsr	(Sound_Queue).l	| 01994A
 	move.w	#0x32,d0	| 019950
-	jsr	(sub_00BD42).l	| 019954
+	jsr	(Palette_FreeSlot).l	| 019954
 	move.l	#0x40988,0x1C(a4)	| 01995A
 	move.w	#0x10,0x40(a4)	| 019962
 	move.w	#0x0,0x42(a4)	| 019968
-	move.l	#loc_00AE18,(a4)	| 01996E
-	movea.l	#loc_00B236,a0	| 019974
+	move.l	#Explosion_Series,(a4)	| 01996E
+	movea.l	#ScoreItem_Popup,a0	| 019974
 	move.w	#0xFF00,d0	| 01997A
-	jsr	(sub_00B342).l	| 01997E
+	jsr	(Object_CreateAtSelf).l	| 01997E
 	rts	| 019984
 sub_019986:
-	btst.b	#0x0,(ram_108029-A5_BASE,a5)	| 019986
+	btst.b	#0x0,(Players_Flags-A5_BASE,a5)	| 019986
 	beq.w	loc_019A30	| 01998C
-	btst.b	#0x2,(ram_10802C-A5_BASE,a5)	| 019990
+	btst.b	#0x2,(Players_StageEndFlags-A5_BASE,a5)	| 019990
 	bne.w	loc_019A30	| 019996
-	btst.b	#0x0,(ram_108028-A5_BASE,a5)	| 01999A
+	btst.b	#0x0,(Play_Flags-A5_BASE,a5)	| 01999A
 	bne.w	loc_019A30	| 0199A0
 	move.w	0x10(a4),0x60(a4)	| 0199A4
 	move.w	0x14(a4),0x62(a4)	| 0199AA
@@ -23403,8 +23606,8 @@ sub_019986:
 	add.w	d1,0x10(a4)	| 0199C0
 	move.w	0x2(a0,d0.w),d1	| 0199C4
 	add.w	d1,0x14(a4)	| 0199C8
-	movea.l	#ram_104204,a0	| 0199CC
-	jsr	(sub_00A150).l	| 0199D2
+	movea.l	#Player1_Object,a0	| 0199CC
+	jsr	(Direction32_To).l	| 0199D2
 	jsr	(sub_019ADC,pc)	| 0199D8
 	nop	| 0199DC
 	move.w	0x60(a4),0x10(a4)	| 0199DE
@@ -23418,18 +23621,18 @@ sub_019986:
 	add.w	d1,0x10(a4)	| 019A06
 	move.w	0x2(a0,d0.w),d1	| 019A0A
 	add.w	d1,0x14(a4)	| 019A0E
-	movea.l	#ram_104204,a0	| 019A12
-	jsr	(sub_00A150).l	| 019A18
+	movea.l	#Player1_Object,a0	| 019A12
+	jsr	(Direction32_To).l	| 019A18
 	jsr	(sub_019ADC,pc)	| 019A1E
 	nop	| 019A22
 	move.w	0x60(a4),0x10(a4)	| 019A24
 	move.w	0x62(a4),0x14(a4)	| 019A2A
 loc_019A30:
-	btst.b	#0x1,(ram_108029-A5_BASE,a5)	| 019A30
+	btst.b	#0x1,(Players_Flags-A5_BASE,a5)	| 019A30
 	beq.w	loc_019ADA	| 019A36
-	btst.b	#0x3,(ram_10802C-A5_BASE,a5)	| 019A3A
+	btst.b	#0x3,(Players_StageEndFlags-A5_BASE,a5)	| 019A3A
 	bne.w	loc_019ADA	| 019A40
-	btst.b	#0x1,(ram_108028-A5_BASE,a5)	| 019A44
+	btst.b	#0x1,(Play_Flags-A5_BASE,a5)	| 019A44
 	bne.w	loc_019ADA	| 019A4A
 	move.w	0x10(a4),0x60(a4)	| 019A4E
 	move.w	0x14(a4),0x62(a4)	| 019A54
@@ -23440,8 +23643,8 @@ loc_019A30:
 	add.w	d1,0x10(a4)	| 019A6A
 	move.w	0x2(a0,d0.w),d1	| 019A6E
 	add.w	d1,0x14(a4)	| 019A72
-	movea.l	#ram_104284,a0	| 019A76
-	jsr	(sub_00A150).l	| 019A7C
+	movea.l	#Player2_Object,a0	| 019A76
+	jsr	(Direction32_To).l	| 019A7C
 	jsr	(sub_019ADC,pc)	| 019A82
 	nop	| 019A86
 	move.w	0x60(a4),0x10(a4)	| 019A88
@@ -23455,8 +23658,8 @@ loc_019A30:
 	add.w	d1,0x10(a4)	| 019AB0
 	move.w	0x2(a0,d0.w),d1	| 019AB4
 	add.w	d1,0x14(a4)	| 019AB8
-	movea.l	#ram_104284,a0	| 019ABC
-	jsr	(sub_00A150).l	| 019AC2
+	movea.l	#Player2_Object,a0	| 019ABC
+	jsr	(Direction32_To).l	| 019AC2
 	jsr	(sub_019ADC,pc)	| 019AC8
 	nop	| 019ACC
 	move.w	0x60(a4),0x10(a4)	| 019ACE
@@ -23468,12 +23671,12 @@ sub_019ADC:
 	move.w	d0,d7	| 019AE2
 	movea.l	#loc_019B92,a0	| 019AE4
 	move.w	#0xF000,d0	| 019AEA
-	jsr	(sub_00B342).l	| 019AEE
+	jsr	(Object_CreateAtSelf).l	| 019AEE
 	bcs.w	loc_019B0C	| 019AF4
 	move.w	d7,0x40(a1)	| 019AF8
 	movea.l	#loc_019CD4,a0	| 019AFC
 	move.w	#0xF800,d0	| 019B02
-	jsr	(sub_00B342).l	| 019B06
+	jsr	(Object_CreateAtSelf).l	| 019B06
 loc_019B0C:
 	rts	| 019B0C
 loc_019B0E:
@@ -23485,50 +23688,50 @@ loc_019B0E:
 	move.l	#0x40978,0x1C(a4)	| 019B2C
 	move.l	#loc_019B42,(a4)	| 019B34
 loc_019B3A:
-	jsr	(sub_00B43E).l	| 019B3A
+	jsr	(Sprite_Queue).l	| 019B3A
 	rts	| 019B40
 loc_019B42:
-	jsr	(sub_00A492).l	| 019B42
-	jsr	(sub_00A950).l	| 019B48
+	jsr	(Object_ScrollLayer1).l	| 019B42
+	jsr	(Object_MoveX).l	| 019B48
 	move.w	0x40(a4),d0	| 019B4E
 	lsr.w	#0x1,d0	| 019B52
 	andi.w	#0x1F,d0	| 019B54
 	lsl.w	#0x3,d0	| 019B58
 	movea.l	#0x4B140,a0	| 019B5A
 	move.l	(a0,d0.w),0x3C(a4)	| 019B60
-	jsr	(sub_00A95A).l	| 019B66
+	jsr	(Object_MoveY).l	| 019B66
 	addq.w	#0x1,0x40(a4)	| 019B6C
-	jsr	(sub_00B43E).l	| 019B70
-	jsr	(sub_00A44E).l	| 019B76
+	jsr	(Sprite_Queue).l	| 019B70
+	jsr	(Object_CheckOffscreen).l	| 019B76
 	bcc.w	loc_019B90	| 019B7C
-	jsr	(loc_00B3EE).l	| 019B80
+	jsr	(Object_Delete).l	| 019B80
 	move.w	#0x32,d0	| 019B86
-	jsr	(sub_00BD42).l	| 019B8A
+	jsr	(Palette_FreeSlot).l	| 019B8A
 loc_019B90:
 	rts	| 019B90
 loc_019B92:
 	move.w	#0x2,0x50(a4)	| 019B92
 	move.w	#0x2,0x52(a4)	| 019B98
 	move.w	#0x8,0x54(a4)	| 019B9E
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 019BA4
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 019BA4
 	movea.l	#0x194EE,a0	| 019BA8
 	move.b	(a0,d0.w),d0	| 019BAE
 	movea.l	#0x4B000,a0	| 019BB2
 	movea.l	(a0,d0.w),a0	| 019BB8
 	andi.w	#0x1E,0x40(a4)	| 019BBC
-	jsr	(sub_00B090).l	| 019BC2
+	jsr	(Object_SetVelocity).l	| 019BC2
 	move.l	#0x40A94,0x60(a4)	| 019BC8
 	movea.l	#0x40A30,a0	| 019BD0
-	jsr	(sub_00AA10).l	| 019BD6
+	jsr	(Anim_Start).l	| 019BD6
 	move.w	#0x18AE,d0	| 019BDC
-	jsr	(sub_00BECA).l	| 019BE0
+	jsr	(Sound_Queue).l	| 019BE0
 	move.l	#0x19BEC,(a4)	| 019BE6
 	subq.w	#0x1,0x50(a4)	| 019BEC
 	bne.w	loc_019C42	| 019BF0
 	move.w	0x52(a4),0x50(a4)	| 019BF4
 	movea.l	#loc_019C64,a0	| 019BFA
 	move.w	#0xFF00,d0	| 019C00
-	jsr	(sub_00B342).l	| 019C04
+	jsr	(Object_CreateAtSelf).l	| 019C04
 	bcs.w	loc_019C4A	| 019C0A
 	move.w	0x40(a4),0x40(a1)	| 019C0E
 	move.l	0x38(a4),0x38(a1)	| 019C14
@@ -23540,13 +23743,13 @@ loc_019B92:
 	subq.w	#0x1,0x54(a4)	| 019C3A
 	beq.w	loc_019C4A	| 019C3E
 loc_019C42:
-	jsr	(sub_00AA5E).l	| 019C42
+	jsr	(Anim_Step).l	| 019C42
 	rts	| 019C48
 loc_019C4A:
 	move.l	#0x40B14,0x60(a1)	| 019C4A
 	movea.l	0x28(a4),a0	| 019C52
 	move.b	#0x0,0x26(a0)	| 019C56
-	jsr	(loc_00B3EE).l	| 019C5C
+	jsr	(Object_Delete).l	| 019C5C
 	rts	| 019C62
 loc_019C64:
 	move.w	#0x8400,0xA(a4)	| 019C64
@@ -23561,15 +23764,15 @@ loc_019C64:
 	move.l	(a0,d0.w),0x60(a4)	| 019C92
 	move.l	#0x40970,0x1C(a4)	| 019C98
 	move.l	#0x19CA6,(a4)	| 019CA0
-	jsr	(sub_00A950).l	| 019CA6
-	jsr	(sub_00A95A).l	| 019CAC
+	jsr	(Object_MoveX).l	| 019CA6
+	jsr	(Object_MoveY).l	| 019CAC
 	movea.l	0x60(a4),a0	| 019CB2
-	jsr	(sub_00AAA8).l	| 019CB6
-	jsr	(sub_00A44E).l	| 019CBC
+	jsr	(Anim_DrawAndStep).l	| 019CB6
+	jsr	(Object_CheckOffscreen).l	| 019CBC
 	bcc.w	loc_019CCC	| 019CC2
-	jmp	(loc_00B3EE).l	| 019CC6
+	jmp	(Object_Delete).l	| 019CC6
 loc_019CCC:
-	jsr	(sub_00A5CA).l	| 019CCC
+	jsr	(Collision_WithPlayers).l	| 019CCC
 	rts	| 019CD2
 loc_019CD4:
 	move.w	#0x8800,0xA(a4)	| 019CD4
@@ -23579,22 +23782,23 @@ loc_019CD4:
 	move.w	#0xFFFF,0x20(a4)	| 019CEC
 	move.w	#0xFFFF,0x22(a4)	| 019CF2
 	movea.l	#0x40A34,a0	| 019CF8
-	jsr	(sub_00AA10).l	| 019CFE
+	jsr	(Anim_Start).l	| 019CFE
 	move.l	#0x19D0A,(a4)	| 019D04
 	movea.l	#0x40A38,a0	| 019D0A
-	jsr	(sub_00AAA8).l	| 019D10
+	jsr	(Anim_DrawAndStep).l	| 019D10
 	bcc.w	loc_019D20	| 019D16
-	jmp	(loc_00B3EE).l	| 019D1A
+	jmp	(Object_Delete).l	| 019D1A
 loc_019D20:
 	rts	| 019D20
-loc_019D22:
+| State_Continue [C] game state: continue countdown
+State_Continue:
 	move.w	#0x4,0x70(a4)	| 019D22
 	movea.l	#0x4DCDC,a0	| 019D28
-	jsr	(sub_00366E).l	| 019D2E
+	jsr	(Palette_RequestCopy).l	| 019D2E
 	move.w	#0x6,d0	| 019D34
-	jsr	(sub_00BECA).l	| 019D38
+	jsr	(Sound_Queue).l	| 019D38
 	move.l	a4,-(a7)	| 019D3E
-	movea.l	#ram_104104,a4	| 019D40
+	movea.l	#GameState,a4	| 019D40
 	move.l	#loc_019D50,(a4)	| 019D46
 	movea.l	(a7)+,a4	| 019D4C
 loc_019D4E:
@@ -23603,14 +23807,14 @@ loc_019D50:
 	subq.w	#0x1,0x70(a4)	| 019D50
 	bne.b	loc_019D4E	| 019D54
 	move.w	#0x9,d0	| 019D56
-	jsr	(sub_00BECA).l	| 019D5A
+	jsr	(Sound_Queue).l	| 019D5A
 	move.w	#0x36,d0	| 019D60
 	move.w	(REG_LSPCMODE).l,d1	| 019D64
 	btst.b	#0x3,d1	| 019D6A
 	beq.w	loc_019D76	| 019D6E
 	move.w	#0x51,d0	| 019D72
 loc_019D76:
-	jsr	(sub_00BECA).l	| 019D76
+	jsr	(Sound_Queue).l	| 019D76
 	move.w	#0x2E00,0x1A(a4)	| 019D7C
 	move.w	#0x8000,0xA(a4)	| 019D82
 	move.w	#0xFFFF,0x18(a4)	| 019D88
@@ -23623,7 +23827,7 @@ loc_019D76:
 loc_019DAA:
 	movea.l	#loc_01A002,a0	| 019DAA
 	move.w	#0xF000,d0	| 019DB0
-	jsr	(sub_00B342).l	| 019DB4
+	jsr	(Object_CreateAtSelf).l	| 019DB4
 	add.w	d7,0x10(a1)	| 019DBA
 	move.w	d5,0x40(a1)	| 019DBE
 	move.w	d5,0x42(a1)	| 019DC2
@@ -23634,49 +23838,49 @@ loc_019DAA:
 	addq.w	#0x8,0x10(a1)	| 019DD4
 	movea.l	#loc_01A0A2,a0	| 019DD8
 	move.w	#0xF200,d0	| 019DDE
-	jsr	(sub_00B342).l	| 019DE2
+	jsr	(Object_CreateAtSelf).l	| 019DE2
 	move.w	#0x0,(ram_108006-A5_BASE,a5)	| 019DE8
 	move.w	#0x0,(ram_108008-A5_BASE,a5)	| 019DEE
-	move.l	#0x0,(ram_105394-A5_BASE,a5)	| 019DF4
-	move.l	#0x0,(ram_1063A4-A5_BASE,a5)	| 019DFC
-	move.l	#0x0,(ram_1073B4-A5_BASE,a5)	| 019E04
-	move.l	#0x0,(ram_10539C-A5_BASE,a5)	| 019E0C
-	move.l	#0x0,(ram_1063AC-A5_BASE,a5)	| 019E14
-	move.l	#0x0,(ram_1073BC-A5_BASE,a5)	| 019E1C
+	move.l	#0x0,(Scroll1_X-A5_BASE,a5)	| 019DF4
+	move.l	#0x0,(Scroll2_X-A5_BASE,a5)	| 019DFC
+	move.l	#0x0,(Scroll3_X-A5_BASE,a5)	| 019E04
+	move.l	#0x0,(Scroll1_Y-A5_BASE,a5)	| 019E0C
+	move.l	#0x0,(Scroll2_Y-A5_BASE,a5)	| 019E14
+	move.l	#0x0,(Scroll3_Y-A5_BASE,a5)	| 019E1C
 	moveq	#0x0,d1	| 019E24
 	movea.l	#0x413FC,a1	| 019E26
-	jsr	(sub_000BC0).l	| 019E2C
-	bset.b	#0x7,(ram_108020-A5_BASE,a5)	| 019E32
+	jsr	(Scroll_FillLayer1).l	| 019E2C
+	bset.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 019E32
 	move.w	#0xF0,0x68(a4)	| 019E38
 	move.l	a4,-(a7)	| 019E3E
-	movea.l	#ram_104104,a4	| 019E40
+	movea.l	#GameState,a4	| 019E40
 	move.l	#0x19E4E,(a4)	| 019E46
 	movea.l	(a7)+,a4	| 019E4C
 	move.w	#0x0,0x78(a4)	| 019E4E
 	move.w	#0xFFFF,0x7A(a4)	| 019E54
 	move.l	a4,-(a7)	| 019E5A
-	movea.l	#ram_104104,a4	| 019E5C
+	movea.l	#GameState,a4	| 019E5C
 	move.l	#0x19E6A,(a4)	| 019E62
 	movea.l	(a7)+,a4	| 019E68
 	tst.w	0x7A(a4)	| 019E6A
 	bne.w	loc_019E8A	| 019E6E
 	move.l	a4,-(a7)	| 019E72
-	movea.l	#ram_104104,a4	| 019E74
+	movea.l	#GameState,a4	| 019E74
 	move.l	#0x19E4E,(a4)	| 019E7A
 	movea.l	(a7)+,a4	| 019E80
 	subq.w	#0x1,0x60(a4)	| 019E82
 	bmi.w	loc_019EF6	| 019E86
 loc_019E8A:
 	move.l	#0x41E20,0xC(a4)	| 019E8A
-	jsr	(sub_00B43E).l	| 019E92
+	jsr	(Sprite_Queue).l	| 019E92
 	move.w	0x60(a4),d0	| 019E98
 	lsl.w	#0x2,d0	| 019E9C
 	movea.l	#0x41C48,a0	| 019E9E
 	move.l	(a0,d0.w),0xC(a4)	| 019EA4
 	addi.w	#0x78,0x10(a4)	| 019EAA
-	jsr	(sub_00B43E).l	| 019EB0
+	jsr	(Sprite_Queue).l	| 019EB0
 	subi.w	#0x78,0x10(a4)	| 019EB6
-	move.b	(ram_108025-A5_BASE,a5),-(a7)	| 019EBC
+	move.b	(Players_JoinFlags-A5_BASE,a5),-(a7)	| 019EBC
 	andi.b	#0x3,(a7)+	| 019EC0
 	bne.w	loc_019F30	| 019EC4
 	tst.w	0x68(a4)	| 019EC8
@@ -23695,25 +23899,25 @@ loc_019EF0:
 	rts	| 019EF4
 loc_019EF6:
 	move.w	#0x14D4,d0	| 019EF6
-	jsr	(sub_00BECA).l	| 019EFA
-	jsr	(sub_00B296).l	| 019F00
-	move.b	#0x2,(ram_10803A-A5_BASE,a5)	| 019F06
-	move.b	#0x2,(ram_10803B-A5_BASE,a5)	| 019F0C
+	jsr	(Sound_Queue).l	| 019EFA
+	jsr	(Objects_InitAll).l	| 019F00
+	move.b	#0x2,(Player1_StartState-A5_BASE,a5)	| 019F06
+	move.b	#0x2,(Player2_StartState-A5_BASE,a5)	| 019F0C
 	move.b	#0x0,(BIOS_PLAYER_MOD1-A5_BASE,a5)	| 019F12
 	move.b	#0x0,(BIOS_PLAYER_MOD2-A5_BASE,a5)	| 019F18
 	move.l	a4,-(a7)	| 019F1E
-	movea.l	#ram_104104,a4	| 019F20
-	move.l	#loc_0034BA,(a4)	| 019F26
+	movea.l	#GameState,a4	| 019F20
+	move.l	#State_GameOverSetup,(a4)	| 019F26
 	movea.l	(a7)+,a4	| 019F2C
 	rts	| 019F2E
 loc_019F30:
 	move.w	#0x14D4,d0	| 019F30
-	jsr	(sub_00BECA).l	| 019F34
-	jsr	(sub_00B296).l	| 019F3A
-	bclr.b	#0x6,(ram_108028-A5_BASE,a5)	| 019F40
+	jsr	(Sound_Queue).l	| 019F34
+	jsr	(Objects_InitAll).l	| 019F3A
+	bclr.b	#0x6,(Play_Flags-A5_BASE,a5)	| 019F40
 	move.l	a4,-(a7)	| 019F46
-	movea.l	#ram_104104,a4	| 019F48
-	move.l	#loc_003542,(a4)	| 019F4E
+	movea.l	#GameState,a4	| 019F48
+	move.l	#State_ReadySetup,(a4)	| 019F4E
 	movea.l	(a7)+,a4	| 019F54
 	rts	| 019F56
 loc_019F58:
@@ -23725,7 +23929,7 @@ loc_019F58:
 	jsr	(CREDIT_CHECK).l	| 019F6A
 	movem.l	(a7)+,d0-d2/a4-a6	| 019F70
 	movea.l	#BIOS_CREDIT_DEC1,a0	| 019F74
-	move.b	(ram_108036-A5_BASE,a5),d0	| 019F7A
+	move.b	(Pad1_Pressed-A5_BASE,a5),d0	| 019F7A
 	move.b	(a0),d2	| 019F7E
 	tst.b	(a0)	| 019F80
 	bne.w	loc_019F8A	| 019F82
@@ -23738,7 +23942,7 @@ loc_019F8A:
 	jsr	(CREDIT_CHECK).l	| 019F9C
 	movem.l	(a7)+,d0-d2/a4-a6	| 019FA2
 	movea.l	#BIOS_CREDIT_DEC1,a0	| 019FA6
-	move.b	(ram_108037-A5_BASE,a5),d1	| 019FAC
+	move.b	(Pad2_Pressed-A5_BASE,a5),d1	| 019FAC
 	or.b	0x1(a0),d2	| 019FB0
 	tst.b	0x1(a0)	| 019FB4
 	bne.w	loc_019FC0	| 019FB8
@@ -23746,22 +23950,22 @@ loc_019F8A:
 loc_019FC0:
 	tst.b	d2	| 019FC0
 	bne.w	loc_019FCE	| 019FC2
-	move.b	(ram_108036-A5_BASE,a5),d1	| 019FC6
-	move.b	(ram_108037-A5_BASE,a5),d0	| 019FCA
+	move.b	(Pad1_Pressed-A5_BASE,a5),d1	| 019FC6
+	move.b	(Pad2_Pressed-A5_BASE,a5),d0	| 019FCA
 loc_019FCE:
 	or.b	d1,d0	| 019FCE
 	rts	| 019FD0
 loc_019FD2:
-	move.b	(ram_108036-A5_BASE,a5),d0	| 019FD2
-	move.b	(ram_108037-A5_BASE,a5),d1	| 019FD6
-	tst.b	(ram_10802E-A5_BASE,a5)	| 019FDA
+	move.b	(Pad1_Pressed-A5_BASE,a5),d0	| 019FD2
+	move.b	(Pad2_Pressed-A5_BASE,a5),d1	| 019FD6
+	tst.b	(Player1_Continues-A5_BASE,a5)	| 019FDA
 	bpl.w	loc_019FF2	| 019FDE
-	tst.b	(ram_10802F-A5_BASE,a5)	| 019FE2
+	tst.b	(Player2_Continues-A5_BASE,a5)	| 019FE2
 	bmi.w	loc_019FFE	| 019FE6
 	move.b	#0x0,d0	| 019FEA
 	bra.w	loc_019FFE	| 019FEE
 loc_019FF2:
-	tst.b	(ram_10802F-A5_BASE,a5)	| 019FF2
+	tst.b	(Player2_Continues-A5_BASE,a5)	| 019FF2
 	bpl.w	loc_019FFE	| 019FF6
 	move.b	#0x0,d1	| 019FFA
 loc_019FFE:
@@ -23773,26 +23977,26 @@ loc_01A002:
 	move.w	#0xFFFF,0x18(a4)	| 01A00E
 	move.l	#0x1A01A,(a4)	| 01A014
 	move.w	#0xEC,d0	| 01A01A
-	jsr	(sub_00BECA).l	| 01A01E
+	jsr	(Sound_Queue).l	| 01A01E
 	movea.l	#0x41BFC,a0	| 01A024
-	jsr	(sub_00AA10).l	| 01A02A
+	jsr	(Anim_Start).l	| 01A02A
 	movea.l	0x28(a4),a0	| 01A030
 	tst.w	0x78(a0)	| 01A034
 	bne.w	loc_01A06E	| 01A038
 	move.l	#0x1A042,(a4)	| 01A03C
 	movea.l	#0x41C04,a0	| 01A042
-	jsr	(sub_00AAA8).l	| 01A048
+	jsr	(Anim_DrawAndStep).l	| 01A048
 	subq.w	#0x1,0x40(a4)	| 01A04E
 	bne.w	loc_01A06E	| 01A052
 	move.w	0x42(a4),0x40(a4)	| 01A056
 	movea.l	#0x41C00,a0	| 01A05C
-	jsr	(sub_00AA10).l	| 01A062
+	jsr	(Anim_Start).l	| 01A062
 	move.l	#loc_01A070,(a4)	| 01A068
 loc_01A06E:
 	rts	| 01A06E
 loc_01A070:
 	movea.l	#0x41C14,a0	| 01A070
-	jsr	(sub_00AAA8).l	| 01A076
+	jsr	(Anim_DrawAndStep).l	| 01A076
 	bcc.b	loc_01A06E	| 01A07C
 	movea.l	0x28(a4),a0	| 01A07E
 	move.w	0x50(a4),0x7A(a0)	| 01A082
@@ -23806,7 +24010,7 @@ loc_01A0A0:
 loc_01A0A2:
 	move.w	#0xCB,d1	| 01A0A2
 	move.w	#0xCB,d2	| 01A0A6
-	jsr	(sub_00BCF0).l	| 01A0AA
+	jsr	(Palette_LoadSlot).l	| 01A0AA
 	move.w	#0x0,0x40(a4)	| 01A0B0
 	move.w	#0x0,0x42(a4)	| 01A0B6
 	move.l	#loc_01A0C4,(a4)	| 01A0BC
@@ -23832,28 +24036,29 @@ loc_01A0FE:
 	move.w	#0xCB,d0	| 01A0FE
 	move.w	#0x0,d2	| 01A102
 	move.w	#0x7,d1	| 01A106
-	jsr	(sub_00BE22).l	| 01A10A
+	jsr	(Palette_FadeTo).l	| 01A10A
 	rts	| 01A110
 loc_01A112:
 	move.w	#0xCB,d0	| 01A112
 	move.w	#0xCB,d2	| 01A116
 	move.w	#0x7,d1	| 01A11A
-	jsr	(sub_00BE22).l	| 01A11E
+	jsr	(Palette_FadeTo).l	| 01A11E
 	rts	| 01A124
-loc_01A126:
-	move.b	#0x2,(ram_10803A-A5_BASE,a5)	| 01A126
-	move.b	#0x2,(ram_10803B-A5_BASE,a5)	| 01A12C
+| State_GameOver [C] game state: end of the game for both players
+State_GameOver:
+	move.b	#0x2,(Player1_StartState-A5_BASE,a5)	| 01A126
+	move.b	#0x2,(Player2_StartState-A5_BASE,a5)	| 01A12C
 	move.b	#0x0,(BIOS_PLAYER_MOD1-A5_BASE,a5)	| 01A132
 	move.b	#0x0,(BIOS_PLAYER_MOD2-A5_BASE,a5)	| 01A138
-	bclr.b	#0x6,(ram_108028-A5_BASE,a5)	| 01A13E
-	move.b	#0x0,(ram_108020-A5_BASE,a5)	| 01A144
+	bclr.b	#0x6,(Play_Flags-A5_BASE,a5)	| 01A13E
+	move.b	#0x0,(Scroll_ShowFlags-A5_BASE,a5)	| 01A144
 	movea.l	#0x4DCDC,a0	| 01A14A
-	jsr	(sub_00366E).l	| 01A150
+	jsr	(Palette_RequestCopy).l	| 01A150
 	move.w	#0x6,d0	| 01A156
-	jsr	(sub_00BECA).l	| 01A15A
+	jsr	(Sound_Queue).l	| 01A15A
 	move.w	#0x4,0x40(a4)	| 01A160
 	move.l	a4,-(a7)	| 01A166
-	movea.l	#ram_104104,a4	| 01A168
+	movea.l	#GameState,a4	| 01A168
 	move.l	#loc_01A178,(a4)	| 01A16E
 	movea.l	(a7)+,a4	| 01A174
 	rts	| 01A176
@@ -23861,14 +24066,14 @@ loc_01A178:
 	subq.w	#0x1,0x40(a4)	| 01A178
 	bne.w	loc_01A1B0	| 01A17C
 	move.w	#0x9,d0	| 01A180
-	jsr	(sub_00BECA).l	| 01A184
+	jsr	(Sound_Queue).l	| 01A184
 	movea.w	#0x7002,a0	| 01A18A
 	move.w	#0xFF,d0	| 01A18E
 	move.w	#0x26,d1	| 01A192
 	move.w	#0x1B,d2	| 01A196
-	jsr	(sub_00B828).l	| 01A19A
+	jsr	(Fix_Fill).l	| 01A19A
 	move.l	a4,-(a7)	| 01A1A0
-	movea.l	#ram_104104,a4	| 01A1A2
+	movea.l	#GameState,a4	| 01A1A2
 	move.l	#loc_01A1B2,(a4)	| 01A1A8
 	movea.l	(a7)+,a4	| 01A1AE
 loc_01A1B0:
@@ -23876,29 +24081,29 @@ loc_01A1B0:
 loc_01A1B2:
 	move.w	#0xA0,d1	| 01A1B2
 	move.w	#0x2D,d2	| 01A1B6
-	jsr	(sub_00BCF0).l	| 01A1BA
+	jsr	(Palette_LoadSlot).l	| 01A1BA
 	move.w	#0xA1,d1	| 01A1C0
 	move.w	#0x0,d2	| 01A1C4
-	jsr	(sub_00BCF0).l	| 01A1C8
+	jsr	(Palette_LoadSlot).l	| 01A1C8
 	move.w	#0x2E,d1	| 01A1CE
 	move.w	#0x2E,d2	| 01A1D2
-	jsr	(sub_00BCF0).l	| 01A1D6
+	jsr	(Palette_LoadSlot).l	| 01A1D6
 	moveq	#0x0,d1	| 01A1DC
 	movea.l	#0x59C66,a1	| 01A1DE
-	jsr	(sub_000BC0).l	| 01A1E4
+	jsr	(Scroll_FillLayer1).l	| 01A1E4
 	moveq	#0x0,d1	| 01A1EA
 	movea.l	#0x59766,a1	| 01A1EC
-	jsr	(sub_000BCA).l	| 01A1F2
-	move.b	#0xC0,(ram_108020-A5_BASE,a5)	| 01A1F8
+	jsr	(Scroll_FillLayer2).l	| 01A1F2
+	move.b	#0xC0,(Scroll_ShowFlags-A5_BASE,a5)	| 01A1F8
 	move.w	#0x39,d0	| 01A1FE
 	move.w	(REG_LSPCMODE).l,d1	| 01A202
 	btst.b	#0x3,d1	| 01A208
 	beq.w	loc_01A214	| 01A20C
 	move.w	#0x52,d0	| 01A210
 loc_01A214:
-	jsr	(sub_00BECA).l	| 01A214
+	jsr	(Sound_Queue).l	| 01A214
 	move.l	a4,-(a7)	| 01A21A
-	movea.l	#ram_104104,a4	| 01A21C
+	movea.l	#GameState,a4	| 01A21C
 	move.l	#loc_01A22C,(a4)	| 01A222
 	movea.l	(a7)+,a4	| 01A228
 	rts	| 01A22A
@@ -23906,10 +24111,10 @@ loc_01A22C:
 	move.w	#0xA1,d0	| 01A22C
 	move.w	#0xA1,d2	| 01A230
 	move.w	#0x7,d1	| 01A234
-	jsr	(sub_00BE22).l	| 01A238
+	jsr	(Palette_FadeTo).l	| 01A238
 	move.w	#0x60,0x70(a4)	| 01A23E
 	move.l	a4,-(a7)	| 01A244
-	movea.l	#ram_104104,a4	| 01A246
+	movea.l	#GameState,a4	| 01A246
 	move.l	#0x1A254,(a4)	| 01A24C
 	movea.l	(a7)+,a4	| 01A252
 	subq.w	#0x1,0x70(a4)	| 01A254
@@ -23917,14 +24122,14 @@ loc_01A22C:
 	move.w	#0x2E,d0	| 01A25C
 	move.w	#0x2D,d2	| 01A260
 	move.w	#0x6,d1	| 01A264
-	jsr	(sub_00BE22).l	| 01A268
+	jsr	(Palette_FadeTo).l	| 01A268
 	move.w	#0xA1,d0	| 01A26E
 	move.w	#0x2D,d2	| 01A272
 	move.w	#0x6,d1	| 01A276
-	jsr	(sub_00BE22).l	| 01A27A
+	jsr	(Palette_FadeTo).l	| 01A27A
 	move.w	#0x60,0x70(a4)	| 01A280
 	move.l	a4,-(a7)	| 01A286
-	movea.l	#ram_104104,a4	| 01A288
+	movea.l	#GameState,a4	| 01A288
 	move.l	#loc_01A298,(a4)	| 01A28E
 	movea.l	(a7)+,a4	| 01A294
 loc_01A296:
@@ -23933,33 +24138,33 @@ loc_01A298:
 	subq.w	#0x1,0x70(a4)	| 01A298
 	bne.w	loc_01A2E0	| 01A29C
 	move.l	a4,-(a7)	| 01A2A0
-	movea.l	#ram_104104,a4	| 01A2A2
+	movea.l	#GameState,a4	| 01A2A2
 	move.l	#loc_01A2E2,(a4)	| 01A2A8
 	movea.l	(a7)+,a4	| 01A2AE
 	move.w	#0x100,0x70(a4)	| 01A2B0
-	move.w	#0x120,(ram_10539C-A5_BASE,a5)	| 01A2B6
+	move.w	#0x120,(Scroll1_Y-A5_BASE,a5)	| 01A2B6
 	move.w	#0x2E,d0	| 01A2BC
 	move.w	#0x2E,d2	| 01A2C0
 	move.w	#0x6,d1	| 01A2C4
-	jsr	(sub_00BE22).l	| 01A2C8
+	jsr	(Palette_FadeTo).l	| 01A2C8
 	move.w	#0xA0,d0	| 01A2CE
 	move.w	#0xA0,d2	| 01A2D2
 	move.w	#0x6,d1	| 01A2D6
-	jsr	(sub_00BE22).l	| 01A2DA
+	jsr	(Palette_FadeTo).l	| 01A2DA
 loc_01A2E0:
 	rts	| 01A2E0
 loc_01A2E2:
 	subq.w	#0x1,0x70(a4)	| 01A2E2
 	bne.w	loc_01A318	| 01A2E6
 	move.w	#0xA0,d0	| 01A2EA
-	jsr	(sub_00BD42).l	| 01A2EE
+	jsr	(Palette_FreeSlot).l	| 01A2EE
 	move.w	#0xA1,d0	| 01A2F4
-	jsr	(sub_00BD42).l	| 01A2F8
+	jsr	(Palette_FreeSlot).l	| 01A2F8
 	move.w	#0x2E,d0	| 01A2FE
-	jsr	(sub_00BD42).l	| 01A302
+	jsr	(Palette_FreeSlot).l	| 01A302
 	move.l	a4,-(a7)	| 01A308
-	movea.l	#ram_104104,a4	| 01A30A
-	move.l	#loc_01C9F8,(a4)	| 01A310
+	movea.l	#GameState,a4	| 01A30A
+	move.l	#State_CardSave,(a4)	| 01A310
 	movea.l	(a7)+,a4	| 01A316
 loc_01A318:
 	rts	| 01A318
@@ -23969,7 +24174,7 @@ loc_01A31A:
 	move.w	#0x131,0x14(a4)	| 01A326
 	move.w	#0x0,0x58(a4)	| 01A32C
 	movea.l	#0x41E64,a0	| 01A332
-	jsr	(sub_00AA10).l	| 01A338
+	jsr	(Anim_Start).l	| 01A338
 	move.l	#0x1A344,(a4)	| 01A33E
 	movea.l	0x28(a4),a0	| 01A344
 	move.w	0x10(a0),0x10(a4)	| 01A348
@@ -23998,27 +24203,27 @@ loc_01A31A:
 	bne.w	loc_01A3E8	| 01A39E
 	movea.l	#loc_01A408,a0	| 01A3A2
 	move.w	#0xFFF0,d0	| 01A3A8
-	jsr	(sub_00B342).l	| 01A3AC
+	jsr	(Object_CreateAtSelf).l	| 01A3AC
 	bcs.w	loc_01A3E8	| 01A3B2
 	move.w	#0xFFFF,0x58(a4)	| 01A3B6
 	move.l	0x28(a4),0x50(a1)	| 01A3BC
 	move.w	#0x18A6,d0	| 01A3C2
-	jsr	(sub_00BECA).l	| 01A3C6
+	jsr	(Sound_Queue).l	| 01A3C6
 	bra.w	loc_01A3E8	| 01A3CC
 loc_01A3D0:
 	tst.w	0x58(a4)	| 01A3D0
 	beq.w	loc_01A3E8	| 01A3D4
 	move.w	#0x18A7,d0	| 01A3D8
-	jsr	(sub_00BECA).l	| 01A3DC
+	jsr	(Sound_Queue).l	| 01A3DC
 	move.w	#0x0,0x58(a4)	| 01A3E2
 loc_01A3E8:
 	movea.l	#0x41E74,a0	| 01A3E8
-	jsr	(sub_00AAA8).l	| 01A3EE
+	jsr	(Anim_DrawAndStep).l	| 01A3EE
 loc_01A3F4:
 	move.w	0x6A(a4),d0	| 01A3F4
-	btst.l	d0,(ram_108028-A5_BASE,a5)	| 01A3F8
+	btst.l	d0,(Play_Flags-A5_BASE,a5)	| 01A3F8
 	beq.w	loc_01A406	| 01A3FC
-	jmp	(loc_00B3EE).l	| 01A400
+	jmp	(Object_Delete).l	| 01A400
 loc_01A406:
 	rts	| 01A406
 loc_01A408:
@@ -24034,11 +24239,11 @@ loc_01A408:
 	move.w	#0x7,0x40(a4)	| 01A438
 	movea.l	#loc_01A462,a0	| 01A43E
 	move.w	#0xFFF0,d0	| 01A444
-	jsr	(sub_00B342).l	| 01A448
+	jsr	(Object_CreateAtSelf).l	| 01A448
 	bcs.w	loc_01A460	| 01A44E
 	subq.w	#0x1,0x42(a4)	| 01A452
 	bne.w	loc_01A460	| 01A456
-	jsr	(loc_00B3EE).l	| 01A45A
+	jsr	(Object_Delete).l	| 01A45A
 loc_01A460:
 	rts	| 01A460
 loc_01A462:
@@ -24047,18 +24252,18 @@ loc_01A462:
 	move.w	#0xFFFF,0x18(a4)	| 01A46E
 	move.l	#0x4000,0x3C(a4)	| 01A474
 	movea.l	#0x41E70,a0	| 01A47C
-	jsr	(sub_00AA10).l	| 01A482
+	jsr	(Anim_Start).l	| 01A482
 	move.l	#0x1A48E,(a4)	| 01A488
-	jsr	(sub_00A492).l	| 01A48E
-	jsr	(sub_00A95A).l	| 01A494
+	jsr	(Object_ScrollLayer1).l	| 01A48E
+	jsr	(Object_MoveY).l	| 01A494
 	cmpi.w	#0x128,0x14(a4)	| 01A49A
 	bcs.w	loc_01A4AA	| 01A4A0
-	jmp	(loc_00B3EE).l	| 01A4A4
+	jmp	(Object_Delete).l	| 01A4A4
 loc_01A4AA:
 	movea.l	#0x41ECC,a0	| 01A4AA
-	jsr	(sub_00AAA8).l	| 01A4B0
+	jsr	(Anim_DrawAndStep).l	| 01A4B0
 	bcc.w	loc_01A4C0	| 01A4B6
-	jmp	(loc_00B3EE).l	| 01A4BA
+	jmp	(Object_Delete).l	| 01A4BA
 loc_01A4C0:
 	rts	| 01A4C0
 loc_01A4C2:
@@ -24067,13 +24272,13 @@ loc_01A4C2:
 	move.w	#0x130,0x14(a4)	| 01A4CE
 	move.w	#0xFFFF,0x18(a4)	| 01A4D4
 	movea.l	#0x41E6C,a0	| 01A4DA
-	jsr	(sub_00AA10).l	| 01A4E0
+	jsr	(Anim_Start).l	| 01A4E0
 	move.l	#0x1A4EC,(a4)	| 01A4E6
-	jsr	(sub_00A492).l	| 01A4EC
+	jsr	(Object_ScrollLayer1).l	| 01A4EC
 	movea.l	#0x41EBC,a0	| 01A4F2
-	jsr	(sub_00AAA8).l	| 01A4F8
+	jsr	(Anim_DrawAndStep).l	| 01A4F8
 	bcc.w	loc_01A508	| 01A4FE
-	jmp	(loc_00B3EE).l	| 01A502
+	jmp	(Object_Delete).l	| 01A502
 loc_01A508:
 	rts	| 01A508
 loc_01A50A:
@@ -24082,60 +24287,62 @@ loc_01A50A:
 	move.w	#0x130,0x14(a4)	| 01A516
 	move.w	#0xFFFF,0x18(a4)	| 01A51C
 	movea.l	#0x41E68,a0	| 01A522
-	jsr	(sub_00AA10).l	| 01A528
+	jsr	(Anim_Start).l	| 01A528
 	move.l	#0x1A534,(a4)	| 01A52E
-	jsr	(sub_00A492).l	| 01A534
+	jsr	(Object_ScrollLayer1).l	| 01A534
 	movea.l	#0x41E94,a0	| 01A53A
-	jsr	(sub_00AAA8).l	| 01A540
+	jsr	(Anim_DrawAndStep).l	| 01A540
 	bcc.w	loc_01A550	| 01A546
-	jmp	(loc_00B3EE).l	| 01A54A
+	jmp	(Object_Delete).l	| 01A54A
 loc_01A550:
 	rts	| 01A550
-loc_01A552:
+| State_LaunchOrReady [C] game state: launch scene before the first stage, READY before the others
+State_LaunchOrReady:
 	move.w	#0x7,d0	| 01A552
-	jsr	(sub_00BECA).l	| 01A556
+	jsr	(Sound_Queue).l	| 01A556
 	move.w	#0x7,d0	| 01A55C
-	jsr	(sub_00BECA).l	| 01A560
-	btst.b	#0x7,(ram_108028-A5_BASE,a5)	| 01A566
+	jsr	(Sound_Queue).l	| 01A560
+	btst.b	#0x7,(Play_Flags-A5_BASE,a5)	| 01A566
 	beq.w	loc_01A61C	| 01A56C
-	move.b	#0x0,(ram_108020-A5_BASE,a5)	| 01A570
+	move.b	#0x0,(Scroll_ShowFlags-A5_BASE,a5)	| 01A570
 	movea.w	#0x7002,a0	| 01A576
 	move.w	#0xFF,d0	| 01A57A
 	move.w	#0x26,d1	| 01A57E
 	move.w	#0x1B,d2	| 01A582
-	jsr	(sub_00B828).l	| 01A586
-	jsr	(sub_00B85A).l	| 01A58C
+	jsr	(Fix_Fill).l	| 01A586
+	jsr	(Scroll_ClearBuffers).l	| 01A58C
 	move.w	#0xE,d1	| 01A592
 	move.w	#0xE,d2	| 01A596
-	jsr	(sub_00BCF0).l	| 01A59A
+	jsr	(Palette_LoadSlot).l	| 01A59A
 	move.l	a4,-(a7)	| 01A5A0
-	movea.l	#ram_104104,a4	| 01A5A2
-	move.l	#loc_01ABAA,(a4)	| 01A5A8
+	movea.l	#GameState,a4	| 01A5A2
+	move.l	#State_Ready,(a4)	| 01A5A8
 	movea.l	(a7)+,a4	| 01A5AE
 	rts	| 01A5B0
-loc_01A5B2:
+| State_LaunchEnd [C] game state: end or skip of the launch scene
+State_LaunchEnd:
 	move.w	#0x4,d0	| 01A5B2
-	jsr	(sub_00BECA).l	| 01A5B6
-	bclr.b	#0x7,(ram_108020-A5_BASE,a5)	| 01A5BC
-	bclr.b	#0x6,(ram_108020-A5_BASE,a5)	| 01A5C2
-	bclr.b	#0x5,(ram_108020-A5_BASE,a5)	| 01A5C8
-	bset.b	#0x6,(ram_108028-A5_BASE,a5)	| 01A5CE
-	jsr	(sub_00B85A).l	| 01A5D4
+	jsr	(Sound_Queue).l	| 01A5B6
+	bclr.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 01A5BC
+	bclr.b	#0x6,(Scroll_ShowFlags-A5_BASE,a5)	| 01A5C2
+	bclr.b	#0x5,(Scroll_ShowFlags-A5_BASE,a5)	| 01A5C8
+	bset.b	#0x6,(Play_Flags-A5_BASE,a5)	| 01A5CE
+	jsr	(Scroll_ClearBuffers).l	| 01A5D4
 	move.w	#0x16,d0	| 01A5DA
-	jsr	(sub_00BD42).l	| 01A5DE
+	jsr	(Palette_FreeSlot).l	| 01A5DE
 	move.l	a4,-(a7)	| 01A5E4
-	movea.l	#ram_104104,a4	| 01A5E6
+	movea.l	#GameState,a4	| 01A5E6
 	move.l	#loc_01A5F6,(a4)	| 01A5EC
 	movea.l	(a7)+,a4	| 01A5F2
 	rts	| 01A5F4
 loc_01A5F6:
 	move.w	#0x7,d0	| 01A5F6
-	jsr	(sub_00BECA).l	| 01A5FA
+	jsr	(Sound_Queue).l	| 01A5FA
 	move.w	#0x7,d0	| 01A600
-	jsr	(sub_00BECA).l	| 01A604
+	jsr	(Sound_Queue).l	| 01A604
 	move.l	a4,-(a7)	| 01A60A
-	movea.l	#ram_104104,a4	| 01A60C
-	move.l	#loc_002BBA,(a4)	| 01A612
+	movea.l	#GameState,a4	| 01A60C
+	move.l	#State_StageLoad,(a4)	| 01A612
 	movea.l	(a7)+,a4	| 01A618
 	rts	| 01A61A
 loc_01A61C:
@@ -24149,80 +24356,80 @@ loc_01A61C:
 	move.l	#0x0,0x40(a4)	| 01A64A
 	movea.l	#loc_01A982,a0	| 01A652
 	move.w	#0x2000,d0	| 01A658
-	jsr	(sub_00B362).l	| 01A65C
+	jsr	(Object_Create).l	| 01A65C
 	movea.l	a1,a6	| 01A662
 	movea.l	#loc_01AB08,a0	| 01A664
 	move.w	#0x2100,d0	| 01A66A
-	jsr	(sub_00B362).l	| 01A66E
+	jsr	(Object_Create).l	| 01A66E
 	move.l	a6,0x28(a1)	| 01A674
-	move.l	#0x400000,(ram_10539C-A5_BASE,a5)	| 01A678
-	move.l	#0x400000,(ram_1063AC-A5_BASE,a5)	| 01A680
-	move.l	#0x0,(ram_1073BC-A5_BASE,a5)	| 01A688
-	move.l	#0x0,(ram_105394-A5_BASE,a5)	| 01A690
-	move.l	#0x0,(ram_1063A4-A5_BASE,a5)	| 01A698
-	move.l	#0x0,(ram_1073B4-A5_BASE,a5)	| 01A6A0
+	move.l	#0x400000,(Scroll1_Y-A5_BASE,a5)	| 01A678
+	move.l	#0x400000,(Scroll2_Y-A5_BASE,a5)	| 01A680
+	move.l	#0x0,(Scroll3_Y-A5_BASE,a5)	| 01A688
+	move.l	#0x0,(Scroll1_X-A5_BASE,a5)	| 01A690
+	move.l	#0x0,(Scroll2_X-A5_BASE,a5)	| 01A698
+	move.l	#0x0,(Scroll3_X-A5_BASE,a5)	| 01A6A0
 	move.l	#0x0,0x14(a4)	| 01A6A8
 	move.w	#0x60,0x40(a4)	| 01A6B0
 	move.l	a4,-(a7)	| 01A6B6
-	movea.l	#ram_104104,a4	| 01A6B8
+	movea.l	#GameState,a4	| 01A6B8
 	move.l	#loc_01A6D6,(a4)	| 01A6BE
 	movea.l	(a7)+,a4	| 01A6C4
 	move.w	#0x16,d1	| 01A6C6
 	move.w	#0x71,d2	| 01A6CA
-	jsr	(sub_00BCF0).l	| 01A6CE
+	jsr	(Palette_LoadSlot).l	| 01A6CE
 	rts	| 01A6D4
 loc_01A6D6:
 	moveq	#0x0,d1	| 01A6D6
 	movea.l	#0x5A466,a1	| 01A6D8
-	jsr	(sub_000BC0).l	| 01A6DE
+	jsr	(Scroll_FillLayer1).l	| 01A6DE
 	move.l	a4,-(a7)	| 01A6E4
-	movea.l	#ram_104104,a4	| 01A6E6
+	movea.l	#GameState,a4	| 01A6E6
 	move.l	#loc_01A6F6,(a4)	| 01A6EC
 	movea.l	(a7)+,a4	| 01A6F2
 	rts	| 01A6F4
 loc_01A6F6:
 	moveq	#0x0,d1	| 01A6F6
 	movea.l	#0x5A966,a1	| 01A6F8
-	jsr	(sub_000BCA).l	| 01A6FE
+	jsr	(Scroll_FillLayer2).l	| 01A6FE
 	move.l	a4,-(a7)	| 01A704
-	movea.l	#ram_104104,a4	| 01A706
+	movea.l	#GameState,a4	| 01A706
 	move.l	#loc_01A716,(a4)	| 01A70C
 	movea.l	(a7)+,a4	| 01A712
 	rts	| 01A714
 loc_01A716:
 	moveq	#0x0,d1	| 01A716
 	movea.l	#0x5AE66,a1	| 01A718
-	jsr	(sub_000BD4).l	| 01A71E
+	jsr	(Scroll_FillLayer3).l	| 01A71E
 	move.w	#0x0,0x42(a4)	| 01A724
 	move.l	a4,-(a7)	| 01A72A
-	movea.l	#ram_104104,a4	| 01A72C
+	movea.l	#GameState,a4	| 01A72C
 	move.l	#loc_01A74E,(a4)	| 01A732
 	movea.l	(a7)+,a4	| 01A738
-	bset.b	#0x7,(ram_108020-A5_BASE,a5)	| 01A73A
-	bset.b	#0x6,(ram_108020-A5_BASE,a5)	| 01A740
-	bset.b	#0x5,(ram_108020-A5_BASE,a5)	| 01A746
+	bset.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 01A73A
+	bset.b	#0x6,(Scroll_ShowFlags-A5_BASE,a5)	| 01A740
+	bset.b	#0x5,(Scroll_ShowFlags-A5_BASE,a5)	| 01A746
 	rts	| 01A74C
 loc_01A74E:
-	jsr	(sub_00B43E).l	| 01A74E
+	jsr	(Sprite_Queue).l	| 01A74E
 	subq.w	#0x1,0x40(a4)	| 01A754
 	bne.w	loc_01A778	| 01A758
 	move.w	#0x187A,d0	| 01A75C
-	jsr	(sub_00BECA).l	| 01A760
+	jsr	(Sound_Queue).l	| 01A760
 	move.l	a4,-(a7)	| 01A766
-	movea.l	#ram_104104,a4	| 01A768
+	movea.l	#GameState,a4	| 01A768
 	move.l	#loc_01A802,(a4)	| 01A76E
 	movea.l	(a7)+,a4	| 01A774
 	rts	| 01A776
 loc_01A778:
-	move.b	(ram_108029-A5_BASE,a5),d2	| 01A778
-	jsr	(sub_0366A8).l	| 01A77C
+	move.b	(Players_Flags-A5_BASE,a5),d2	| 01A778
+	jsr	(Pads_ReadActive).l	| 01A77C
 	andi.b	#0xF0,d0	| 01A782
-	bne.w	loc_01A5B2	| 01A786
+	bne.w	State_LaunchEnd	| 01A786
 	tst.w	0x42(a4)	| 01A78A
 	bne.w	loc_01A800	| 01A78E
 	movea.l	#loc_01AA80,a0	| 01A792
 	move.w	#0x1000,d0	| 01A798
-	jsr	(sub_00B342).l	| 01A79C
+	jsr	(Object_CreateAtSelf).l	| 01A79C
 	move.l	#0x30000,0x38(a1)	| 01A7A2
 	move.l	#0x0,0x10(a1)	| 01A7AA
 	move.w	#0x0,0x50(a1)	| 01A7B2
@@ -24230,7 +24437,7 @@ loc_01A778:
 	move.w	#0x1000,d0	| 01A7BE
 	move.l	#0x4274A,0xC(a1)	| 01A7C2
 	movea.l	#loc_01AA80,a0	| 01A7CA
-	jsr	(sub_00B342).l	| 01A7D0
+	jsr	(Object_CreateAtSelf).l	| 01A7D0
 	move.l	#0xFFFEB6DC,0x38(a1)	| 01A7D6
 	move.w	#0xFFFF,0x50(a1)	| 01A7DE
 	move.l	#0x1400000,0x10(a1)	| 01A7E4
@@ -24241,29 +24448,29 @@ loc_01A800:
 	rts	| 01A800
 loc_01A802:
 	move.w	#0x188E,d0	| 01A802
-	jsr	(sub_00BECA).l	| 01A806
+	jsr	(Sound_Queue).l	| 01A806
 	move.l	a4,-(a7)	| 01A80C
-	movea.l	#ram_104104,a4	| 01A80E
+	movea.l	#GameState,a4	| 01A80E
 	move.l	#0x1A81C,(a4)	| 01A814
 	movea.l	(a7)+,a4	| 01A81A
-	move.b	(ram_108029-A5_BASE,a5),d2	| 01A81C
-	jsr	(sub_0366A8).l	| 01A820
+	move.b	(Players_Flags-A5_BASE,a5),d2	| 01A81C
+	jsr	(Pads_ReadActive).l	| 01A820
 	andi.b	#0xF0,d0	| 01A826
-	bne.w	loc_01A5B2	| 01A82A
-	bset.b	#0x7,(ram_108020-A5_BASE,a5)	| 01A82E
-	bset.b	#0x6,(ram_108020-A5_BASE,a5)	| 01A834
-	move.w	(ram_105394).l,(ram_10539A).l	| 01A83A
-	move.w	(ram_10539C).l,(ram_1053A2).l	| 01A844
-	move.w	(ram_1063A4).l,(ram_1063AA).l	| 01A84E
-	move.w	(ram_1063AC).l,(ram_1063B2).l	| 01A858
-	move.w	(ram_1073B4).l,(ram_1073BA).l	| 01A862
-	move.w	(ram_1073BC).l,(ram_1073C2).l	| 01A86C
+	bne.w	State_LaunchEnd	| 01A82A
+	bset.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 01A82E
+	bset.b	#0x6,(Scroll_ShowFlags-A5_BASE,a5)	| 01A834
+	move.w	(Scroll1_X).l,(Scroll1_OldX).l	| 01A83A
+	move.w	(Scroll1_Y).l,(Scroll1_OldY).l	| 01A844
+	move.w	(Scroll2_X).l,(Scroll2_OldX).l	| 01A84E
+	move.w	(Scroll2_Y).l,(Scroll2_OldY).l	| 01A858
+	move.w	(Scroll3_X).l,(Scroll3_OldX).l	| 01A862
+	move.w	(Scroll3_Y).l,(Scroll3_OldY).l	| 01A86C
 	move.l	0x40(a4),d0	| 01A876
-	add.l	d0,(ram_10539C-A5_BASE,a5)	| 01A87A
-	cmpi.w	#0xFF60,(ram_10539C-A5_BASE,a5)	| 01A87E
+	add.l	d0,(Scroll1_Y-A5_BASE,a5)	| 01A87A
+	cmpi.w	#0xFF60,(Scroll1_Y-A5_BASE,a5)	| 01A87E
 	bgt.w	loc_01A894	| 01A884
-	move.w	#0xFF60,(ram_10539C-A5_BASE,a5)	| 01A888
-	bclr.b	#0x7,(ram_108020-A5_BASE,a5)	| 01A88E
+	move.w	#0xFF60,(Scroll1_Y-A5_BASE,a5)	| 01A888
+	bclr.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 01A88E
 loc_01A894:
 	asr.l	#0x1,d0	| 01A894
 	add.l	d0,0x14(a4)	| 01A896
@@ -24272,49 +24479,49 @@ loc_01A894:
 	move.w	#0xFF10,0x14(a4)	| 01A8A4
 loc_01A8AA:
 	move.l	d0,-(a7)	| 01A8AA
-	jsr	(sub_00B43E).l	| 01A8AC
+	jsr	(Sprite_Queue).l	| 01A8AC
 	move.l	(a7)+,d0	| 01A8B2
 	asr.l	#0x1,d0	| 01A8B4
-	add.l	d0,(ram_1063AC-A5_BASE,a5)	| 01A8B6
-	cmpi.w	#0xFFC0,(ram_1063AC-A5_BASE,a5)	| 01A8BA
+	add.l	d0,(Scroll2_Y-A5_BASE,a5)	| 01A8B6
+	cmpi.w	#0xFFC0,(Scroll2_Y-A5_BASE,a5)	| 01A8BA
 	bgt.w	loc_01A8DA	| 01A8C0
 	move.w	#0x40,0x40(a4)	| 01A8C4
 	move.l	a4,-(a7)	| 01A8CA
-	movea.l	#ram_104104,a4	| 01A8CC
+	movea.l	#GameState,a4	| 01A8CC
 	move.l	#loc_01A950,(a4)	| 01A8D2
 	movea.l	(a7)+,a4	| 01A8D8
 loc_01A8DA:
 	addi.l	#0xFFFFE000,0x40(a4)	| 01A8DA
-	move.w	(ram_10539A).l,d0	| 01A8E2
-	sub.w	(ram_105394).l,d0	| 01A8E8
-	move.w	d0,(ram_105398).l	| 01A8EE
-	move.w	(ram_1053A2).l,d0	| 01A8F4
-	sub.w	(ram_10539C).l,d0	| 01A8FA
-	move.w	d0,(ram_1053A0).l	| 01A900
-	move.w	(ram_1063AA).l,d0	| 01A906
-	sub.w	(ram_1063A4).l,d0	| 01A90C
-	move.w	d0,(ram_1063A8).l	| 01A912
-	move.w	(ram_1063B2).l,d0	| 01A918
-	sub.w	(ram_1063AC).l,d0	| 01A91E
-	move.w	d0,(ram_1063B0).l	| 01A924
-	move.w	(ram_1073BA).l,d0	| 01A92A
-	sub.w	(ram_1073B4).l,d0	| 01A930
-	move.w	d0,(ram_1073B8).l	| 01A936
-	move.w	(ram_1073C2).l,d0	| 01A93C
-	sub.w	(ram_1073BC).l,d0	| 01A942
-	move.w	d0,(ram_1073C0).l	| 01A948
+	move.w	(Scroll1_OldX).l,d0	| 01A8E2
+	sub.w	(Scroll1_X).l,d0	| 01A8E8
+	move.w	d0,(Scroll1_DeltaX).l	| 01A8EE
+	move.w	(Scroll1_OldY).l,d0	| 01A8F4
+	sub.w	(Scroll1_Y).l,d0	| 01A8FA
+	move.w	d0,(Scroll1_DeltaY).l	| 01A900
+	move.w	(Scroll2_OldX).l,d0	| 01A906
+	sub.w	(Scroll2_X).l,d0	| 01A90C
+	move.w	d0,(Scroll2_DeltaX).l	| 01A912
+	move.w	(Scroll2_OldY).l,d0	| 01A918
+	sub.w	(Scroll2_Y).l,d0	| 01A91E
+	move.w	d0,(Scroll2_DeltaY).l	| 01A924
+	move.w	(Scroll3_OldX).l,d0	| 01A92A
+	sub.w	(Scroll3_X).l,d0	| 01A930
+	move.w	d0,(Scroll3_DeltaX).l	| 01A936
+	move.w	(Scroll3_OldY).l,d0	| 01A93C
+	sub.w	(Scroll3_Y).l,d0	| 01A942
+	move.w	d0,(Scroll3_DeltaY).l	| 01A948
 	rts	| 01A94E
 loc_01A950:
-	move.b	(ram_108029-A5_BASE,a5),d2	| 01A950
-	jsr	(sub_0366A8).l	| 01A954
+	move.b	(Players_Flags-A5_BASE,a5),d2	| 01A950
+	jsr	(Pads_ReadActive).l	| 01A954
 	andi.b	#0xF0,d0	| 01A95A
-	bne.w	loc_01A5B2	| 01A95E
+	bne.w	State_LaunchEnd	| 01A95E
 	subq.w	#0x1,0x40(a4)	| 01A962
 	bne.w	loc_01A980	| 01A966
-	jsr	(sub_00B2BA).l	| 01A96A
+	jsr	(Objects_Init).l	| 01A96A
 	move.l	a4,-(a7)	| 01A970
-	movea.l	#ram_104104,a4	| 01A972
-	move.l	#loc_002BBA,(a4)	| 01A978
+	movea.l	#GameState,a4	| 01A972
+	move.l	#State_StageLoad,(a4)	| 01A978
 	movea.l	(a7)+,a4	| 01A97E
 loc_01A980:
 	rts	| 01A980
@@ -24335,22 +24542,22 @@ loc_01A9AA:
 	move.w	#0x1B8,0x14(a4)	| 01A9C4
 	move.l	#0x0,0x38(a4)	| 01A9CA
 	move.w	#0xE4,d0	| 01A9D2
-	jsr	(sub_00BECA).l	| 01A9D6
+	jsr	(Sound_Queue).l	| 01A9D6
 	move.w	#0x16,d0	| 01A9DC
 	move.w	#0x16,d2	| 01A9E0
 	move.w	#0x5,d1	| 01A9E4
-	jsr	(sub_00BE22).l	| 01A9E8
+	jsr	(Palette_FadeTo).l	| 01A9E8
 loc_01A9EE:
 	rts	| 01A9EE
 loc_01A9F0:
 	move.w	#0xE5,d0	| 01A9F0
-	jsr	(sub_00BECA).l	| 01A9F4
+	jsr	(Sound_Queue).l	| 01A9F4
 	move.l	#0x1AA00,(a4)	| 01A9FA
 	addi.w	#0x404,0x18(a4)	| 01AA00
 	bcc.w	loc_01AA10	| 01AA06
 	move.w	#0xFFFF,0x18(a4)	| 01AA0A
 loc_01AA10:
-	jsr	(sub_00A950).l	| 01AA10
+	jsr	(Object_MoveX).l	| 01AA10
 	move.l	#0xC00000,d0	| 01AA16
 	cmp.l	0x10(a4),d0	| 01AA1C
 	bcs.w	loc_01AA28	| 01AA20
@@ -24359,7 +24566,7 @@ loc_01AA28:
 	subi.l	#0xC00,0x38(a4)	| 01AA28
 	move.l	0x10(a4),-(a7)	| 01AA30
 	move.l	0x14(a4),-(a7)	| 01AA34
-	jsr	(sub_00A71C).l	| 01AA38
+	jsr	(Random_Next).l	| 01AA38
 	move.w	d0,d1	| 01AA3E
 	andi.w	#0x1,d0	| 01AA40
 	andi.l	#0x1,d1	| 01AA44
@@ -24367,7 +24574,7 @@ loc_01AA28:
 	subx.l	d1,d1	| 01AA4C
 	eor.w	d1,d0	| 01AA4E
 	add.w	d0,0x10(a4)	| 01AA50
-	jsr	(sub_00A71C).l	| 01AA54
+	jsr	(Random_Next).l	| 01AA54
 	move.w	d0,d1	| 01AA5A
 	andi.w	#0x1,d0	| 01AA5C
 	andi.l	#0x1,d1	| 01AA60
@@ -24375,7 +24582,7 @@ loc_01AA28:
 	subx.l	d1,d1	| 01AA68
 	eor.w	d1,d0	| 01AA6A
 	add.w	d0,0x14(a4)	| 01AA6C
-	jsr	(sub_00B43E).l	| 01AA70
+	jsr	(Sprite_Queue).l	| 01AA70
 	move.l	(a7)+,0x14(a4)	| 01AA76
 	move.l	(a7)+,0x10(a4)	| 01AA7A
 	rts	| 01AA7E
@@ -24384,11 +24591,11 @@ loc_01AA80:
 	move.w	#0x0,0x18(a4)	| 01AA86
 	move.w	#0x5A00,0x1A(a4)	| 01AA8C
 	move.l	#0x1AA98,(a4)	| 01AA92
-	jsr	(sub_00A492).l	| 01AA98
-	jsr	(sub_00A950).l	| 01AA9E
+	jsr	(Object_ScrollLayer1).l	| 01AA98
+	jsr	(Object_MoveX).l	| 01AA9E
 	move.w	0x50(a4),d0	| 01AAA4
 	andi.l	#0x1,d0	| 01AAA8
-	move.w	(ram_107DD4-A5_BASE,a5),d1	| 01AAAE
+	move.w	(Frame_Counter-A5_BASE,a5),d1	| 01AAAE
 	andi.l	#0x1,d1	| 01AAB2
 	eor.w	d1,d0	| 01AAB8
 	beq.w	loc_01AAF6	| 01AABA
@@ -24406,20 +24613,20 @@ loc_01AA80:
 	lsl.w	#0x8,d1	| 01AAE8
 	or.w	d1,d0	| 01AAEA
 	move.w	d0,0x18(a4)	| 01AAEC
-	jsr	(sub_00B43E).l	| 01AAF0
+	jsr	(Sprite_Queue).l	| 01AAF0
 loc_01AAF6:
 	rts	| 01AAF6
 loc_01AAF8:
 	movea.l	0x28(a4),a0	| 01AAF8
 	subq.w	#0x1,0x42(a0)	| 01AAFC
-	jsr	(loc_00B3EE).l	| 01AB00
+	jsr	(Object_Delete).l	| 01AB00
 	rts	| 01AB06
 loc_01AB08:
 	move.w	#0xFFFF,0x18(a4)	| 01AB08
 	move.w	#0xB000,0xA(a4)	| 01AB0E
 	move.w	#0x6800,0x1A(a4)	| 01AB14
 	movea.l	#0x422DA,a0	| 01AB1A
-	jsr	(sub_00AA10).l	| 01AB20
+	jsr	(Anim_Start).l	| 01AB20
 	move.l	#0x42232,0x40(a4)	| 01AB26
 	move.w	#0x10,0x50(a4)	| 01AB2E
 	move.l	#loc_01AB3C,(a4)	| 01AB34
@@ -24428,118 +24635,121 @@ loc_01AB3C:
 	subq.w	#0x1,0x50(a4)	| 01AB3C
 	bne.w	loc_01AB64	| 01AB40
 	move.l	#0x1AB4A,(a4)	| 01AB44
-	btst.b	#0x7,(ram_108020-A5_BASE,a5)	| 01AB4A
+	btst.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 01AB4A
 	bne.w	loc_01AB64	| 01AB50
 	move.w	#0x188F,d0	| 01AB54
-	jsr	(sub_00BECA).l	| 01AB58
+	jsr	(Sound_Queue).l	| 01AB58
 	move.l	#loc_01AB66,(a4)	| 01AB5E
 loc_01AB64:
 	rts	| 01AB64
 loc_01AB66:
 	move.w	#0x189E,d0	| 01AB66
-	jsr	(sub_00BECA).l	| 01AB6A
+	jsr	(Sound_Queue).l	| 01AB6A
 	move.l	#0x1AB76,(a4)	| 01AB70
-	jsr	(sub_00A93E).l	| 01AB76
+	jsr	(Object_CopyParentPos).l	| 01AB76
 	addq.w	#0x8,0x10(a4)	| 01AB7C
 	addi.w	#0xFFE8,0x14(a4)	| 01AB80
 	movea.l	0x40(a4),a0	| 01AB86
-	jsr	(sub_00AAA8).l	| 01AB8A
+	jsr	(Anim_DrawAndStep).l	| 01AB8A
 	bcc.w	loc_01ABA8	| 01AB90
 	movea.l	#0x422DE,a0	| 01AB94
-	jsr	(sub_00AA10).l	| 01AB9A
+	jsr	(Anim_Start).l	| 01AB9A
 	move.l	#0x422C2,0x40(a4)	| 01ABA0
 loc_01ABA8:
 	rts	| 01ABA8
-loc_01ABAA:
+| State_Ready [C] game state: READY
+State_Ready:
 	move.w	#0xA40,d0	| 01ABAA
-	jsr	(sub_00BECA).l	| 01ABAE
+	jsr	(Sound_Queue).l	| 01ABAE
 	move.w	#0x6,d0	| 01ABB4
-	jsr	(sub_00BECA).l	| 01ABB8
+	jsr	(Sound_Queue).l	| 01ABB8
 	movea.l	#0x4222C,a0	| 01ABBE
 	move.w	#0xF,d0	| 01ABC4
 	move.w	#0xC,d1	| 01ABC8
 	move.w	#0xEB00,d5	| 01ABCC
-	jsr	(sub_01CD98).l	| 01ABD0
+	jsr	(Text_DrawLarge).l	| 01ABD0
 	move.w	#0x3C,0x70(a4)	| 01ABD6
 	move.l	a4,-(a7)	| 01ABDC
-	movea.l	#ram_104104,a4	| 01ABDE
+	movea.l	#GameState,a4	| 01ABDE
 	move.l	#0x1ABEC,(a4)	| 01ABE4
 	movea.l	(a7)+,a4	| 01ABEA
 	subq.w	#0x1,0x70(a4)	| 01ABEC
 	bne.w	loc_01AC18	| 01ABF0
 	move.w	#0x35,d0	| 01ABF4
-	jsr	(sub_00BD42).l	| 01ABF8
+	jsr	(Palette_FreeSlot).l	| 01ABF8
 	move.w	#0x9,d0	| 01ABFE
-	jsr	(sub_00BECA).l	| 01AC02
+	jsr	(Sound_Queue).l	| 01AC02
 	move.l	a4,-(a7)	| 01AC08
-	movea.l	#ram_104104,a4	| 01AC0A
-	move.l	#loc_01A5B2,(a4)	| 01AC10
+	movea.l	#GameState,a4	| 01AC0A
+	move.l	#State_LaunchEnd,(a4)	| 01AC10
 	movea.l	(a7)+,a4	| 01AC16
 loc_01AC18:
 	rts	| 01AC18
-loc_01AC1A:
-	move.b	#0x0,(ram_108020-A5_BASE,a5)	| 01AC1A
-	jsr	(sub_00B296).l	| 01AC20
+| State_RankingSetup [C] game state: ranking (RANK, SCORE, NAME)
+State_RankingSetup:
+	move.b	#0x0,(Scroll_ShowFlags-A5_BASE,a5)	| 01AC1A
+	jsr	(Objects_InitAll).l	| 01AC20
 	movea.l	#0x4DCDC,a0	| 01AC26
-	jsr	(sub_00366E).l	| 01AC2C
+	jsr	(Palette_RequestCopy).l	| 01AC2C
 	move.l	a4,-(a7)	| 01AC32
-	movea.l	#ram_104104,a4	| 01AC34
-	move.l	#loc_01AC44,(a4)	| 01AC3A
+	movea.l	#GameState,a4	| 01AC34
+	move.l	#State_Ranking,(a4)	| 01AC3A
 	movea.l	(a7)+,a4	| 01AC40
 	rts	| 01AC42
-loc_01AC44:
+| State_Ranking [C] game state: ranking picture and texts
+State_Ranking:
 	movea.w	#0x7002,a0	| 01AC44
 	move.w	#0xFF,d0	| 01AC48
 	move.w	#0x26,d1	| 01AC4C
 	move.w	#0x1B,d2	| 01AC50
-	jsr	(sub_00B828).l	| 01AC54
-	move.l	#0x0,(ram_105394-A5_BASE,a5)	| 01AC5A
-	move.l	#0x0,(ram_1063A4-A5_BASE,a5)	| 01AC62
-	move.l	#0x0,(ram_1073B4-A5_BASE,a5)	| 01AC6A
-	move.l	#0x0,(ram_10539C-A5_BASE,a5)	| 01AC72
-	move.l	#0x0,(ram_1063AC-A5_BASE,a5)	| 01AC7A
-	move.l	#0x0,(ram_1063AC-A5_BASE,a5)	| 01AC82
+	jsr	(Fix_Fill).l	| 01AC54
+	move.l	#0x0,(Scroll1_X-A5_BASE,a5)	| 01AC5A
+	move.l	#0x0,(Scroll2_X-A5_BASE,a5)	| 01AC62
+	move.l	#0x0,(Scroll3_X-A5_BASE,a5)	| 01AC6A
+	move.l	#0x0,(Scroll1_Y-A5_BASE,a5)	| 01AC72
+	move.l	#0x0,(Scroll2_Y-A5_BASE,a5)	| 01AC7A
+	move.l	#0x0,(Scroll2_Y-A5_BASE,a5)	| 01AC82
 	moveq	#0x0,d1	| 01AC8A
 	movea.l	#0x42880,a1	| 01AC8C
-	jsr	(sub_000BC0).l	| 01AC92
+	jsr	(Scroll_FillLayer1).l	| 01AC92
 	moveq	#0x0,d1	| 01AC98
 	movea.l	#0x43080,a1	| 01AC9A
-	jsr	(sub_000BCA).l	| 01ACA0
+	jsr	(Scroll_FillLayer2).l	| 01ACA0
 	moveq	#0x0,d1	| 01ACA6
 	movea.l	#0x43880,a1	| 01ACA8
-	jsr	(sub_000BD4).l	| 01ACAE
-	move.b	#0xE0,(ram_108020-A5_BASE,a5)	| 01ACB4
+	jsr	(Scroll_FillLayer3).l	| 01ACAE
+	move.b	#0xE0,(Scroll_ShowFlags-A5_BASE,a5)	| 01ACB4
 	movea.l	#0x4275A,a0	| 01ACBA
 	move.w	#0x6800,d5	| 01ACC0
-	jsr	(sub_036432).l	| 01ACC4
+	jsr	(Text_Draw).l	| 01ACC4
 	movea.l	#0x42819,a0	| 01ACCA
 	move.w	#0x7900,d5	| 01ACD0
-	jsr	(sub_036432).l	| 01ACD4
+	jsr	(Text_Draw).l	| 01ACD4
 	move.w	#0x0,0x60(a4)	| 01ACDA
-	btst.b	#0x0,(ram_10802A-A5_BASE,a5)	| 01ACE0
+	btst.b	#0x0,(Players_RankFlags-A5_BASE,a5)	| 01ACE0
 	beq.w	loc_01AD1E	| 01ACE6
 	movea.l	#loc_01AE22,a0	| 01ACEA
 	move.w	#0x1000,d0	| 01ACF0
-	jsr	(sub_00B342).l	| 01ACF4
+	jsr	(Object_CreateAtSelf).l	| 01ACF4
 	move.b	#0xFF,0x60(a4)	| 01ACFA
 	move.w	#0x1D,0x10(a1)	| 01AD00
 	moveq	#0x0,d0	| 01AD06
-	move.b	(ram_108038).l,d0	| 01AD08
+	move.b	(Player1_RankPlace).l,d0	| 01AD08
 	lsr.w	#0x2,d0	| 01AD0E
 	lsl.w	#0x1,d0	| 01AD10
 	addq.w	#0x6,d0	| 01AD12
 	move.w	d0,0x14(a1)	| 01AD14
 	move.w	#0x0,0x6A(a1)	| 01AD18
 loc_01AD1E:
-	btst.b	#0x1,(ram_10802A-A5_BASE,a5)	| 01AD1E
+	btst.b	#0x1,(Players_RankFlags-A5_BASE,a5)	| 01AD1E
 	beq.w	loc_01AD5C	| 01AD24
 	movea.l	#loc_01AE22,a0	| 01AD28
 	move.w	#0x1000,d0	| 01AD2E
-	jsr	(sub_00B342).l	| 01AD32
+	jsr	(Object_CreateAtSelf).l	| 01AD32
 	move.b	#0xFF,0x61(a4)	| 01AD38
 	move.w	#0x1D,0x10(a1)	| 01AD3E
 	moveq	#0x0,d0	| 01AD44
-	move.b	(ram_108039).l,d0	| 01AD46
+	move.b	(Player2_RankPlace).l,d0	| 01AD46
 	lsr.w	#0x2,d0	| 01AD4C
 	lsl.w	#0x1,d0	| 01AD4E
 	addq.w	#0x6,d0	| 01AD50
@@ -24557,36 +24767,36 @@ loc_01AD60:
 	lsl.w	#0x8,d5	| 01AD74
 	ori.w	#0x8000,d5	| 01AD76
 	addq.l	#0x1,a0	| 01AD7A
-	jsr	(sub_036432).l	| 01AD7C
+	jsr	(Text_Draw).l	| 01AD7C
 	btst.b	#0x0,d6	| 01AD82
 	bne.w	loc_01ADD2	| 01AD86
 	move.w	d6,d0	| 01AD8A
 	lsl.w	#0x1,d0	| 01AD8C
-	movea.l	#ram_108042,a0	| 01AD8E
+	movea.l	#HiScore_Scores,a0	| 01AD8E
 	move.l	(a0,d0.w),d2	| 01AD94
 	move.w	#0x16,d0	| 01AD98
 	move.w	#0x6,d3	| 01AD9C
 	move.w	#0x7500,d5	| 01ADA0
 	move.w	d6,d1	| 01ADA4
 	addq.w	#0x6,d1	| 01ADA6
-	jsr	(sub_00ABCA).l	| 01ADA8
+	jsr	(Text_DrawNumber).l	| 01ADA8
 	moveq	#0x0,d0	| 01ADAE
 	move.w	d6,d0	| 01ADB0
 	lsl.w	#0x1,d0	| 01ADB2
-	addi.l	#ram_10806A,d0	| 01ADB4
+	addi.l	#HiScore_Names,d0	| 01ADB4
 	movea.l	d0,a0	| 01ADBA
 	move.w	#0x1D,d0	| 01ADBC
 	move.w	#0x3,d2	| 01ADC0
 	move.w	#0xF500,d5	| 01ADC4
 	move.w	d6,d1	| 01ADC8
 	addq.w	#0x6,d1	| 01ADCA
-	jsr	(sub_00AC2A).l	| 01ADCC
+	jsr	(Text_DrawChars).l	| 01ADCC
 loc_01ADD2:
 	dbra	d6,loc_01AD60	| 01ADD2
 	move.w	#0x100,0x40(a4)	| 01ADD6
 	move.w	#0x300,0x42(a4)	| 01ADDC
 	move.l	a4,-(a7)	| 01ADE2
-	movea.l	#ram_104104,a4	| 01ADE4
+	movea.l	#GameState,a4	| 01ADE4
 	move.l	#0x1ADF2,(a4)	| 01ADEA
 	movea.l	(a7)+,a4	| 01ADF0
 	subq.w	#0x1,0x42(a4)	| 01ADF2
@@ -24596,17 +24806,17 @@ loc_01ADD2:
 	subq.w	#0x1,0x40(a4)	| 01AE02
 	bne.w	loc_01AE20	| 01AE06
 loc_01AE0A:
-	bclr.b	#0x0,(ram_10870E-A5_BASE,a5)	| 01AE0A
+	bclr.b	#0x0,(Sound_Flags-A5_BASE,a5)	| 01AE0A
 	move.l	a4,-(a7)	| 01AE10
-	movea.l	#ram_104104,a4	| 01AE12
+	movea.l	#GameState,a4	| 01AE12
 	move.l	#SYSTEM_RETURN,(a4)	| 01AE18
 	movea.l	(a7)+,a4	| 01AE1E
 loc_01AE20:
 	rts	| 01AE20
 loc_01AE22:
-	movea.l	#loc_0364FC,a0	| 01AE22
+	movea.l	#NameEntry_Start,a0	| 01AE22
 	move.w	#0xFF00,d0	| 01AE28
-	jsr	(sub_00B362).l	| 01AE2C
+	jsr	(Object_Create).l	| 01AE2C
 	move.w	0x10(a4),0x10(a1)	| 01AE32
 	move.w	0x14(a4),0x14(a1)	| 01AE38
 	move.w	0x6A(a4),0x6A(a1)	| 01AE3E
@@ -24618,56 +24828,57 @@ loc_01AE22:
 	move.w	0x6A(a4),d0	| 01AE5C
 	movea.l	0x28(a4),a0	| 01AE60
 	move.b	#0x0,0x60(a0,d0.w)	| 01AE64
-	jsr	(loc_00B3EE).l	| 01AE6A
+	jsr	(Object_Delete).l	| 01AE6A
 loc_01AE70:
 	rts	| 01AE70
 loc_01AE72:
 	move.w	#0x3,0x40(a4)	| 01AE72
 	move.l	a4,-(a7)	| 01AE78
-	movea.l	#ram_104104,a4	| 01AE7A
+	movea.l	#GameState,a4	| 01AE7A
 	move.l	#0x1AE88,(a4)	| 01AE80
 	movea.l	(a7)+,a4	| 01AE86
 	subq.w	#0x1,0x40(a4)	| 01AE88
 	bne.w	loc_01AEA0	| 01AE8C
 	move.l	a4,-(a7)	| 01AE90
-	movea.l	#ram_104104,a4	| 01AE92
-	move.l	#loc_01B032,(a4)	| 01AE98
+	movea.l	#GameState,a4	| 01AE92
+	move.l	#State_EndingTrue,(a4)	| 01AE98
 	movea.l	(a7)+,a4	| 01AE9E
 loc_01AEA0:
 	rts	| 01AEA0
-loc_01AEA2:
-	bclr.b	#0x6,(ram_108028-A5_BASE,a5)	| 01AEA2
+| State_Ending [C] game state: after stage 5; the first loop goes on, the second loop goes to State_EndingTrue
+State_Ending:
+	bclr.b	#0x6,(Play_Flags-A5_BASE,a5)	| 01AEA2
 	movea.l	#0x4DCDC,a0	| 01AEA8
-	jsr	(sub_00366E).l	| 01AEAE
-	tst.w	(ram_107DFA-A5_BASE,a5)	| 01AEB4
+	jsr	(Palette_RequestCopy).l	| 01AEAE
+	tst.w	(Loop_Number-A5_BASE,a5)	| 01AEB4
 	bne.b	loc_01AE72	| 01AEB8
 	move.w	#0x0,(ram_108006-A5_BASE,a5)	| 01AEBA
 	move.w	#0x0,(ram_108008-A5_BASE,a5)	| 01AEC0
-	move.l	#0x0,(ram_105394-A5_BASE,a5)	| 01AEC6
-	move.l	#0x0,(ram_1063A4-A5_BASE,a5)	| 01AECE
-	move.l	#0x10,(ram_1073B4-A5_BASE,a5)	| 01AED6
-	move.l	#0x10,(ram_10539C-A5_BASE,a5)	| 01AEDE
-	move.l	#0x20,(ram_1063AC-A5_BASE,a5)	| 01AEE6
-	move.l	#0x20,(ram_1073BC-A5_BASE,a5)	| 01AEEE
+	move.l	#0x0,(Scroll1_X-A5_BASE,a5)	| 01AEC6
+	move.l	#0x0,(Scroll2_X-A5_BASE,a5)	| 01AECE
+	move.l	#0x10,(Scroll3_X-A5_BASE,a5)	| 01AED6
+	move.l	#0x10,(Scroll1_Y-A5_BASE,a5)	| 01AEDE
+	move.l	#0x20,(Scroll2_Y-A5_BASE,a5)	| 01AEE6
+	move.l	#0x20,(Scroll3_Y-A5_BASE,a5)	| 01AEEE
 	moveq	#0x0,d1	| 01AEF6
 	movea.l	#0x44ED2,a1	| 01AEF8
-	jsr	(sub_000BC0).l	| 01AEFE
+	jsr	(Scroll_FillLayer1).l	| 01AEFE
 	moveq	#0x0,d1	| 01AF04
 	movea.l	#0x44ED2,a1	| 01AF06
-	jsr	(sub_000BCA).l	| 01AF0C
+	jsr	(Scroll_FillLayer2).l	| 01AF0C
 	moveq	#0x0,d1	| 01AF12
 	movea.l	#0x44ED2,a1	| 01AF14
-	jsr	(sub_000BD4).l	| 01AF1A
-	bset.b	#0x7,(ram_108020-A5_BASE,a5)	| 01AF20
-	bset.b	#0x6,(ram_108020-A5_BASE,a5)	| 01AF26
-	bset.b	#0x5,(ram_108020-A5_BASE,a5)	| 01AF2C
-	bclr.b	#0x7,(ram_108022-A5_BASE,a5)	| 01AF32
-	bclr.b	#0x6,(ram_108022-A5_BASE,a5)	| 01AF38
-	bclr.b	#0x5,(ram_108022-A5_BASE,a5)	| 01AF3E
+	jsr	(Scroll_FillLayer3).l	| 01AF1A
+	bset.b	#0x7,(Scroll_ShowFlags-A5_BASE,a5)	| 01AF20
+	bset.b	#0x6,(Scroll_ShowFlags-A5_BASE,a5)	| 01AF26
+	bset.b	#0x5,(Scroll_ShowFlags-A5_BASE,a5)	| 01AF2C
+	bclr.b	#0x7,(Scroll_StopFlags-A5_BASE,a5)	| 01AF32
+	bclr.b	#0x6,(Scroll_StopFlags-A5_BASE,a5)	| 01AF38
+	bclr.b	#0x5,(Scroll_StopFlags-A5_BASE,a5)	| 01AF3E
 	move.b	#0x0,0x27(a4)	| 01AF44
 	movea.l	#loc_01BA80,a0	| 01AF4A
 	move.w	#0x2000,d0	| 01AF50
-	jsr	(sub_00B362).l	| 01AF54
+	jsr	(Object_Create).l	| 01AF54
 	move.l	#0x44152,0x60(a1)	| 01AF5A
 	move.w	#0xF500,0x1A(a1)	| 01AF62
 	move.w	#0x0,0x40(a1)	| 01AF68
@@ -24675,7 +24886,7 @@ loc_01AEA2:
 	move.w	#0x0,0x10(a1)	| 01AF74
 	move.w	#0x5,0x14(a1)	| 01AF7A
 	move.l	a4,-(a7)	| 01AF80
-	movea.l	#ram_104104,a4	| 01AF82
+	movea.l	#GameState,a4	| 01AF82
 	move.l	#0x1AF90,(a4)	| 01AF88
 	movea.l	(a7)+,a4	| 01AF8E
 	tst.b	0x27(a4)	| 01AF90
@@ -24686,14 +24897,14 @@ loc_01AEA2:
 loc_01AFA0:
 	move.w	#0x80,0x40(a4)	| 01AFA0
 	move.l	a4,-(a7)	| 01AFA6
-	movea.l	#ram_104104,a4	| 01AFA8
+	movea.l	#GameState,a4	| 01AFA8
 	move.l	#0x1AFB6,(a4)	| 01AFAE
 	movea.l	(a7)+,a4	| 01AFB4
 	subq.w	#0x1,0x40(a4)	| 01AFB6
 	bne.w	loc_01AFD4	| 01AFBA
 	move.l	#loc_01AFDC,(a4)	| 01AFBE
 	move.w	#0xA30,d0	| 01AFC4
-	jsr	(sub_00BECA).l	| 01AFC8
+	jsr	(Sound_Queue).l	| 01AFC8
 	move.w	#0x80,0x40(a4)	| 01AFCE
 loc_01AFD4:
 	jsr	(sub_01B018,pc)	| 01AFD4
@@ -24704,48 +24915,49 @@ loc_01AFDC:
 	nop	| 01AFE0
 	subq.w	#0x1,0x40(a4)	| 01AFE2
 	bne.w	loc_01B016	| 01AFE6
-	move.w	#0x0,(ram_107DF8-A5_BASE,a5)	| 01AFEA
-	move.w	#0x0,(ram_107DF6-A5_BASE,a5)	| 01AFF0
-	move.w	#0x0,(ram_107DDC-A5_BASE,a5)	| 01AFF6
-	bclr.b	#0x3,(ram_108027-A5_BASE,a5)	| 01AFFC
-	addq.w	#0x1,(ram_107DFA-A5_BASE,a5)	| 01B002
+	move.w	#0x0,(Area_Number-A5_BASE,a5)	| 01AFEA
+	move.w	#0x0,(Stage_Number-A5_BASE,a5)	| 01AFF0
+	move.w	#0x0,(Stage_ObjectIndex-A5_BASE,a5)	| 01AFF6
+	bclr.b	#0x3,(Game_Flags-A5_BASE,a5)	| 01AFFC
+	addq.w	#0x1,(Loop_Number-A5_BASE,a5)	| 01B002
 	move.l	a4,-(a7)	| 01B006
-	movea.l	#ram_104104,a4	| 01B008
-	move.l	#loc_002BBA,(a4)	| 01B00E
+	movea.l	#GameState,a4	| 01B008
+	move.l	#State_StageLoad,(a4)	| 01B00E
 	movea.l	(a7)+,a4	| 01B014
 loc_01B016:
 	rts	| 01B016
 sub_01B018:
-	addi.l	#0x40000,(ram_105394-A5_BASE,a5)	| 01B018
-	addi.l	#0x10000,(ram_1063A4-A5_BASE,a5)	| 01B020
-	addi.l	#0x4000,(ram_1073B4-A5_BASE,a5)	| 01B028
+	addi.l	#0x40000,(Scroll1_X-A5_BASE,a5)	| 01B018
+	addi.l	#0x10000,(Scroll2_X-A5_BASE,a5)	| 01B020
+	addi.l	#0x4000,(Scroll3_X-A5_BASE,a5)	| 01B028
 	rts	| 01B030
-loc_01B032:
-	move.w	#0x4,(ram_107DF6-A5_BASE,a5)	| 01B032
-	move.w	#0x1,(ram_107DFA-A5_BASE,a5)	| 01B038
-	move.w	#0x0,(ram_107DF8-A5_BASE,a5)	| 01B03E
-	bclr.b	#0x6,(ram_108028-A5_BASE,a5)	| 01B044
-	move.b	#0x0,(ram_108020-A5_BASE,a5)	| 01B04A
+| State_EndingTrue [I] game state: story texts and staff of the ending, sets stage 5 and loop 2
+State_EndingTrue:
+	move.w	#0x4,(Stage_Number-A5_BASE,a5)	| 01B032
+	move.w	#0x1,(Loop_Number-A5_BASE,a5)	| 01B038
+	move.w	#0x0,(Area_Number-A5_BASE,a5)	| 01B03E
+	bclr.b	#0x6,(Play_Flags-A5_BASE,a5)	| 01B044
+	move.b	#0x0,(Scroll_ShowFlags-A5_BASE,a5)	| 01B04A
 	move.w	#0xFE,d1	| 01B050
 	move.w	#0x0,d2	| 01B054
-	jsr	(sub_00BCF0).l	| 01B058
+	jsr	(Palette_LoadSlot).l	| 01B058
 	move.w	#0x16,d1	| 01B05E
 	move.w	#0x0,d2	| 01B062
-	jsr	(sub_00BCF0).l	| 01B066
+	jsr	(Palette_LoadSlot).l	| 01B066
 	move.w	#0x4,d1	| 01B06C
 	move.w	#0x4,d2	| 01B070
-	jsr	(sub_00BCF0).l	| 01B074
+	jsr	(Palette_LoadSlot).l	| 01B074
 	move.w	#0x3,d1	| 01B07A
 	move.w	#0x3,d2	| 01B07E
-	jsr	(sub_00BCF0).l	| 01B082
+	jsr	(Palette_LoadSlot).l	| 01B082
 	move.w	#0xF,d1	| 01B088
 	move.w	#0xF,d2	| 01B08C
-	jsr	(sub_00BCF0).l	| 01B090
-	move.b	#0x2,(ram_10803A-A5_BASE,a5)	| 01B096
-	move.b	#0x2,(ram_10803B-A5_BASE,a5)	| 01B09C
+	jsr	(Palette_LoadSlot).l	| 01B090
+	move.b	#0x2,(Player1_StartState-A5_BASE,a5)	| 01B096
+	move.b	#0x2,(Player2_StartState-A5_BASE,a5)	| 01B09C
 	move.w	#0x70,0x40(a4)	| 01B0A2
 	move.l	a4,-(a7)	| 01B0A8
-	movea.l	#ram_104104,a4	| 01B0AA
+	movea.l	#GameState,a4	| 01B0AA
 	move.l	#loc_01B0BA,(a4)	| 01B0B0
 	movea.l	(a7)+,a4	| 01B0B6
 	rts	| 01B0B8
@@ -24757,25 +24969,25 @@ loc_01B0BA:
 	move.b	#0x0,0x27(a4)	| 01B0CE
 	movea.l	#loc_01B954,a0	| 01B0D4
 	move.w	#0x1000,d0	| 01B0DA
-	jsr	(sub_00B362).l	| 01B0DE
+	jsr	(Object_Create).l	| 01B0DE
 	move.w	#0x0,0x10(a1)	| 01B0E4
 	move.w	#0x0,0x14(a1)	| 01B0EA
 	move.l	#0x447E2,0xC(a1)	| 01B0F0
 	move.w	#0x0,0x60(a1)	| 01B0F8
 	movea.l	#loc_01B954,a0	| 01B0FE
 	move.w	#0x1000,d0	| 01B104
-	jsr	(sub_00B362).l	| 01B108
+	jsr	(Object_Create).l	| 01B108
 	move.w	#0x140,0x10(a1)	| 01B10E
 	move.w	#0x0,0x14(a1)	| 01B114
 	move.l	#0x44A6A,0xC(a1)	| 01B11A
 	move.w	#0x1,0x60(a1)	| 01B122
 	movea.l	#loc_01B6D8,a0	| 01B128
 	move.w	#0x1000,d0	| 01B12E
-	jsr	(sub_00B362).l	| 01B132
+	jsr	(Object_Create).l	| 01B132
 	move.w	#0x1600,0x1A(a1)	| 01B138
 	movea.l	#loc_01BA80,a0	| 01B13E
 	move.w	#0x2000,d0	| 01B144
-	jsr	(sub_00B362).l	| 01B148
+	jsr	(Object_Create).l	| 01B148
 	move.l	#0x44276,0x60(a1)	| 01B14E
 	move.w	#0x4500,0x1A(a1)	| 01B156
 	move.w	#0x0,0x10(a1)	| 01B15C
@@ -24784,7 +24996,7 @@ loc_01B0BA:
 	move.w	#0x8,0x42(a1)	| 01B16E
 	move.b	#0x0,0x27(a4)	| 01B174
 	move.l	a4,-(a7)	| 01B17A
-	movea.l	#ram_104104,a4	| 01B17C
+	movea.l	#GameState,a4	| 01B17C
 	move.l	#loc_01B18C,(a4)	| 01B182
 	movea.l	(a7)+,a4	| 01B188
 loc_01B18A:
@@ -24795,10 +25007,10 @@ loc_01B18C:
 	move.w	#0x4,d0	| 01B194
 	move.w	#0x0,d2	| 01B198
 	move.w	#0x7,d1	| 01B19C
-	jsr	(sub_00BE22).l	| 01B1A0
+	jsr	(Palette_FadeTo).l	| 01B1A0
 	movea.l	#loc_01BA80,a0	| 01B1A6
 	move.w	#0x2000,d0	| 01B1AC
-	jsr	(sub_00B362).l	| 01B1B0
+	jsr	(Object_Create).l	| 01B1B0
 	move.l	#0x44394,0x60(a1)	| 01B1B6
 	move.w	#0xF500,0x1A(a1)	| 01B1BE
 	move.w	#0x0,0x10(a1)	| 01B1C4
@@ -24807,7 +25019,7 @@ loc_01B18C:
 	move.w	#0x8,0x42(a1)	| 01B1D6
 	move.b	#0x0,0x27(a4)	| 01B1DC
 	move.l	a4,-(a7)	| 01B1E2
-	movea.l	#ram_104104,a4	| 01B1E4
+	movea.l	#GameState,a4	| 01B1E4
 	move.l	#loc_01B1F4,(a4)	| 01B1EA
 	movea.l	(a7)+,a4	| 01B1F0
 loc_01B1F2:
@@ -24819,18 +25031,18 @@ loc_01B1F4:
 	move.w	#0xF,d0	| 01B202
 	move.w	#0x0,d2	| 01B206
 	move.w	#0x6,d1	| 01B20A
-	jsr	(sub_00BE22).l	| 01B20E
+	jsr	(Palette_FadeTo).l	| 01B20E
 	move.w	#0xFE,d0	| 01B214
 	move.w	#0xFE,d2	| 01B218
 	move.w	#0x7,d1	| 01B21C
-	jsr	(sub_00BE22).l	| 01B220
+	jsr	(Palette_FadeTo).l	| 01B220
 	move.w	#0x16,d0	| 01B226
 	move.w	#0x16,d2	| 01B22A
 	move.w	#0x7,d1	| 01B22E
-	jsr	(sub_00BE22).l	| 01B232
+	jsr	(Palette_FadeTo).l	| 01B232
 	move.w	#0x40,0x40(a4)	| 01B238
 	move.l	a4,-(a7)	| 01B23E
-	movea.l	#ram_104104,a4	| 01B240
+	movea.l	#GameState,a4	| 01B240
 	move.l	#loc_01B250,(a4)	| 01B246
 	movea.l	(a7)+,a4	| 01B24C
 loc_01B24E:
@@ -24842,22 +25054,23 @@ loc_01B250:
 	move.w	#0xFF,d0	| 01B25C
 	move.w	#0x26,d1	| 01B260
 	move.w	#0x1B,d2	| 01B264
-	jsr	(sub_00B828).l	| 01B268
+	jsr	(Fix_Fill).l	| 01B268
 	move.w	#0x4,d0	| 01B26E
 	move.w	#0x4,d2	| 01B272
 	move.w	#0x0,d1	| 01B276
-	jsr	(sub_00BE22).l	| 01B27A
-	move.b	#0xE0,(ram_108020-A5_BASE,a5)	| 01B280
+	jsr	(Palette_FadeTo).l	| 01B27A
+	move.b	#0xE0,(Scroll_ShowFlags-A5_BASE,a5)	| 01B280
 	move.l	a4,-(a7)	| 01B286
-	movea.l	#ram_104104,a4	| 01B288
-	move.l	#loc_01B298,(a4)	| 01B28E
+	movea.l	#GameState,a4	| 01B288
+	move.l	#State_EndingPage,(a4)	| 01B28E
 	movea.l	(a7)+,a4	| 01B294
 loc_01B296:
 	rts	| 01B296
-loc_01B298:
+| State_EndingPage [I] game state: one page of the ending
+State_EndingPage:
 	move.w	#0x0,0x60(a4)	| 01B298
 	move.l	a4,-(a7)	| 01B29E
-	movea.l	#ram_104104,a4	| 01B2A0
+	movea.l	#GameState,a4	| 01B2A0
 	move.l	#0x1B2AE,(a4)	| 01B2A6
 	movea.l	(a7)+,a4	| 01B2AC
 	tst.w	0x60(a4)	| 01B2AE
@@ -24869,15 +25082,15 @@ loc_01B298:
 	lsl.w	#0x2,d7	| 01B2C8
 	movea.l	#0x44080,a6	| 01B2CA
 	movea.l	(a6,d7.w),a6	| 01B2D0
-	move.l	#0x0,(ram_105394-A5_BASE,a5)	| 01B2D4
-	move.l	#0x20,(ram_10539C-A5_BASE,a5)	| 01B2DC
-	move.l	0x10(a6),(ram_1063A4-A5_BASE,a5)	| 01B2E4
-	move.l	0x14(a6),(ram_1063AC-A5_BASE,a5)	| 01B2EA
-	move.l	0x18(a6),(ram_1073B4-A5_BASE,a5)	| 01B2F0
-	move.l	0x1C(a6),(ram_1073BC-A5_BASE,a5)	| 01B2F6
+	move.l	#0x0,(Scroll1_X-A5_BASE,a5)	| 01B2D4
+	move.l	#0x20,(Scroll1_Y-A5_BASE,a5)	| 01B2DC
+	move.l	0x10(a6),(Scroll2_X-A5_BASE,a5)	| 01B2E4
+	move.l	0x14(a6),(Scroll2_Y-A5_BASE,a5)	| 01B2EA
+	move.l	0x18(a6),(Scroll3_X-A5_BASE,a5)	| 01B2F0
+	move.l	0x1C(a6),(Scroll3_Y-A5_BASE,a5)	| 01B2F6
 	movea.l	#loc_01B412,a0	| 01B2FC
 	move.w	#0x8000,d0	| 01B302
-	jsr	(sub_00B362).l	| 01B306
+	jsr	(Object_Create).l	| 01B306
 	move.w	0x40(a4),d7	| 01B30C
 	lsl.w	#0x2,d7	| 01B310
 	movea.l	#0x44080,a6	| 01B312
@@ -24888,18 +25101,18 @@ loc_01B298:
 	move.w	#0x1,0x50(a1)	| 01B32E
 	movea.l	#loc_01B412,a0	| 01B334
 	move.w	#0x8000,d0	| 01B33A
-	jsr	(sub_00B362).l	| 01B33E
+	jsr	(Object_Create).l	| 01B33E
 	move.w	0x40(a4),d7	| 01B344
 	lsl.w	#0x2,d7	| 01B348
 	movea.l	#0x44080,a6	| 01B34A
 	movea.l	(a6,d7.w),a6	| 01B350
 	move.l	0x4(a6),0x40(a1)	| 01B354
-	move.l	#sub_000BCA,0x44(a1)	| 01B35A
-	move.w	(ram_1063A4-A5_BASE,a5),0x48(a1)	| 01B362
+	move.l	#Scroll_FillLayer2,0x44(a1)	| 01B35A
+	move.w	(Scroll2_X-A5_BASE,a5),0x48(a1)	| 01B362
 	move.w	#0x2,0x50(a1)	| 01B368
 	movea.l	#loc_01B412,a0	| 01B36E
 	move.w	#0x8000,d0	| 01B374
-	jsr	(sub_00B362).l	| 01B378
+	jsr	(Object_Create).l	| 01B378
 	move.w	0x40(a4),d7	| 01B37E
 	lsl.w	#0x2,d7	| 01B382
 	movea.l	#0x44080,a6	| 01B384
@@ -24908,8 +25121,8 @@ loc_01B298:
 	cmpa.l	#0xFFFFFFFF,a2	| 01B392
 	beq.w	loc_01B3B4	| 01B398
 	move.l	a2,0x40(a1)	| 01B39C
-	move.w	(ram_1073B4-A5_BASE,a5),0x48(a1)	| 01B3A0
-	move.l	#sub_000BD4,0x44(a1)	| 01B3A6
+	move.w	(Scroll3_X-A5_BASE,a5),0x48(a1)	| 01B3A0
+	move.l	#Scroll_FillLayer3,0x44(a1)	| 01B3A6
 	move.w	#0x3,0x50(a1)	| 01B3AE
 loc_01B3B4:
 	move.w	0x40(a4),d7	| 01B3B4
@@ -24919,7 +25132,7 @@ loc_01B3B4:
 	movea.l	0xC(a6),a0	| 01B3C4
 	cmpa.l	#0xFFFFFFFF,a0	| 01B3C8
 	beq.w	loc_01B3D8	| 01B3CE
-	jsr	(sub_00366E).l	| 01B3D2
+	jsr	(Palette_RequestCopy).l	| 01B3D2
 loc_01B3D8:
 	move.w	0x40(a4),d7	| 01B3D8
 	lsl.w	#0x2,d7	| 01B3DC
@@ -24930,7 +25143,7 @@ loc_01B3D8:
 	bset.b	#0x0,0x26(a4)	| 01B3F4
 	move.w	#0x100,0x50(a4)	| 01B3FA
 	move.l	a4,-(a7)	| 01B400
-	movea.l	#ram_104104,a4	| 01B402
+	movea.l	#GameState,a4	| 01B402
 	move.l	#loc_01B438,(a4)	| 01B408
 	movea.l	(a7)+,a4	| 01B40E
 loc_01B410:
@@ -24946,13 +25159,13 @@ loc_01B422:
 	movea.l	0x40(a4),a1	| 01B426
 	movea.l	0x44(a4),a0	| 01B42A
 	jsr	(a0)	| 01B42E
-	jsr	(loc_00B3EE).l	| 01B430
+	jsr	(Object_Delete).l	| 01B430
 	rts	| 01B436
 loc_01B438:
 	btst.b	#0x0,0x26(a4)	| 01B438
 	bne.w	loc_01B452	| 01B43E
 	move.l	a4,-(a7)	| 01B442
-	movea.l	#ram_104104,a4	| 01B444
+	movea.l	#GameState,a4	| 01B444
 	move.l	#loc_01B454,(a4)	| 01B44A
 	movea.l	(a7)+,a4	| 01B450
 loc_01B452:
@@ -24961,7 +25174,7 @@ loc_01B454:
 	move.b	#0x0,0x27(a4)	| 01B454
 	movea.l	#loc_01BC2C,a0	| 01B45A
 	move.w	#0x2000,d0	| 01B460
-	jsr	(sub_00B362).l	| 01B464
+	jsr	(Object_Create).l	| 01B464
 	movea.l	#0x4476E,a0	| 01B46A
 	move.w	0x40(a4),d0	| 01B470
 	lsl.w	#0x3,d0	| 01B474
@@ -24972,21 +25185,21 @@ loc_01B454:
 	move.w	#0x8,0x42(a1)	| 01B48E
 	move.w	#0x4500,0x1A(a1)	| 01B494
 	move.l	a4,-(a7)	| 01B49A
-	movea.l	#ram_104104,a4	| 01B49C
+	movea.l	#GameState,a4	| 01B49C
 	move.l	#0x1B4AA,(a4)	| 01B4A2
 	movea.l	(a7)+,a4	| 01B4A8
 	tst.b	0x27(a4)	| 01B4AA
 	beq.w	loc_01B4E6	| 01B4AE
 	move.w	#0x80,0x50(a4)	| 01B4B2
 	move.l	a4,-(a7)	| 01B4B8
-	movea.l	#ram_104104,a4	| 01B4BA
+	movea.l	#GameState,a4	| 01B4BA
 	move.l	#0x1B4B8,(a4)	| 01B4C0
 	movea.l	(a7)+,a4	| 01B4C6
 	subq.w	#0x1,0x50(a4)	| 01B4C8
 	bne.w	loc_01B4E6	| 01B4CC
 	bset.b	#0x0,0x26(a4)	| 01B4D0
 	move.l	a4,-(a7)	| 01B4D6
-	movea.l	#ram_104104,a4	| 01B4D8
+	movea.l	#GameState,a4	| 01B4D8
 	move.l	#loc_01B4E8,(a4)	| 01B4DE
 	movea.l	(a7)+,a4	| 01B4E4
 loc_01B4E6:
@@ -24996,8 +25209,8 @@ loc_01B4E8:
 	bne.w	loc_01B506	| 01B4EE
 	addq.w	#0x1,0x40(a4)	| 01B4F2
 	move.l	a4,-(a7)	| 01B4F6
-	movea.l	#ram_104104,a4	| 01B4F8
-	move.l	#loc_01B298,(a4)	| 01B4FE
+	movea.l	#GameState,a4	| 01B4F8
+	move.l	#State_EndingPage,(a4)	| 01B4FE
 	movea.l	(a7)+,a4	| 01B504
 loc_01B506:
 	rts	| 01B506
@@ -25005,33 +25218,33 @@ loc_01B508:
 	move.w	#0xFE,d0	| 01B508
 	move.w	#0x0,d2	| 01B50C
 	move.w	#0x7,d1	| 01B510
-	jsr	(sub_00BE22).l	| 01B514
+	jsr	(Palette_FadeTo).l	| 01B514
 	move.w	#0x16,d0	| 01B51A
 	move.w	#0x0,d2	| 01B51E
 	move.w	#0x7,d1	| 01B522
-	jsr	(sub_00BE22).l	| 01B526
+	jsr	(Palette_FadeTo).l	| 01B526
 	move.w	#0x3,d0	| 01B52C
 	move.w	#0x0,d2	| 01B530
 	move.w	#0x0,d1	| 01B534
-	jsr	(sub_00BE22).l	| 01B538
+	jsr	(Palette_FadeTo).l	| 01B538
 	move.w	#0x4,d0	| 01B53E
 	move.w	#0x4,d2	| 01B542
 	move.w	#0x0,d1	| 01B546
-	jsr	(sub_00BE22).l	| 01B54A
+	jsr	(Palette_FadeTo).l	| 01B54A
 	move.w	#0xF,d0	| 01B550
 	move.w	#0xF,d2	| 01B554
 	move.w	#0x0,d1	| 01B558
-	jsr	(sub_00BE22).l	| 01B55C
+	jsr	(Palette_FadeTo).l	| 01B55C
 	move.w	#0x200,0x40(a4)	| 01B562
 	move.l	a4,-(a7)	| 01B568
-	movea.l	#ram_104104,a4	| 01B56A
+	movea.l	#GameState,a4	| 01B56A
 	move.l	#0x1B578,(a4)	| 01B570
 	movea.l	(a7)+,a4	| 01B576
 	subq.w	#0x1,0x40(a4)	| 01B578
 	bne.w	loc_01B6D6	| 01B57C
 	movea.l	#loc_01BA80,a0	| 01B580
 	move.w	#0x2000,d0	| 01B586
-	jsr	(sub_00B362).l	| 01B58A
+	jsr	(Object_Create).l	| 01B58A
 	move.l	#0x4471C,0x60(a1)	| 01B590
 	move.w	#0xF500,0x1A(a1)	| 01B598
 	move.w	#0x0,0x10(a1)	| 01B59E
@@ -25039,38 +25252,38 @@ loc_01B508:
 	move.w	#0x0,0x40(a1)	| 01B5AA
 	move.w	#0x8,0x42(a1)	| 01B5B0
 	move.b	#0x0,0x27(a4)	| 01B5B6
-	move.b	#0x0,(ram_108020-A5_BASE,a5)	| 01B5BC
+	move.b	#0x0,(Scroll_ShowFlags-A5_BASE,a5)	| 01B5BC
 	move.l	a4,-(a7)	| 01B5C2
-	movea.l	#ram_104104,a4	| 01B5C4
+	movea.l	#GameState,a4	| 01B5C4
 	move.l	#loc_01B5D4,(a4)	| 01B5CA
 	movea.l	(a7)+,a4	| 01B5D0
 	rts	| 01B5D2
 loc_01B5D4:
 	tst.b	0x27(a4)	| 01B5D4
 	beq.w	loc_01B6D6	| 01B5D8
-	bset.b	#0x6,(ram_108028-A5_BASE,a5)	| 01B5DC
+	bset.b	#0x6,(Play_Flags-A5_BASE,a5)	| 01B5DC
 	move.w	#0x20,0x40(a4)	| 01B5E2
 	movea.l	#0x375A6,a0	| 01B5E8
 	move.w	#0x10,d0	| 01B5EE
 	move.w	#0x15,d1	| 01B5F2
 	move.w	#0x3200,d5	| 01B5F6
-	jsr	(sub_00A3AA).l	| 01B5FA
+	jsr	(Text_DrawAt).l	| 01B5FA
 	movea.l	#0x375B2,a0	| 01B600
 	move.w	#0x10,d0	| 01B606
 	move.w	#0x16,d1	| 01B60A
 	move.w	#0x3200,d5	| 01B60E
-	jsr	(sub_00A3AA).l	| 01B612
+	jsr	(Text_DrawAt).l	| 01B612
 	movea.l	#0x375BE,a0	| 01B618
 	move.w	#0x10,d0	| 01B61E
 	move.w	#0x17,d1	| 01B622
 	move.w	#0x3200,d5	| 01B626
-	jsr	(sub_00A3AA).l	| 01B62A
+	jsr	(Text_DrawAt).l	| 01B62A
 	move.w	#0x3,d0	| 01B630
 	move.w	#0x5,d2	| 01B634
 	move.w	#0x3,d1	| 01B638
-	jsr	(sub_00BE22).l	| 01B63C
+	jsr	(Palette_FadeTo).l	| 01B63C
 	move.l	a4,-(a7)	| 01B642
-	movea.l	#ram_104104,a4	| 01B644
+	movea.l	#GameState,a4	| 01B644
 	move.l	#loc_01B654,(a4)	| 01B64A
 	movea.l	(a7)+,a4	| 01B650
 	rts	| 01B652
@@ -25081,9 +25294,9 @@ loc_01B654:
 	move.w	#0x3,d0	| 01B662
 	move.w	#0x3,d2	| 01B666
 	move.w	#0x7,d1	| 01B66A
-	jsr	(sub_00BE22).l	| 01B66E
+	jsr	(Palette_FadeTo).l	| 01B66E
 	move.l	a4,-(a7)	| 01B674
-	movea.l	#ram_104104,a4	| 01B676
+	movea.l	#GameState,a4	| 01B676
 	move.l	#loc_01B686,(a4)	| 01B67C
 	movea.l	(a7)+,a4	| 01B682
 loc_01B684:
@@ -25091,20 +25304,20 @@ loc_01B684:
 loc_01B686:
 	subq.w	#0x1,0x40(a4)	| 01B686
 	bne.w	loc_01B6D6	| 01B68A
-	bclr.b	#0x6,(ram_108028-A5_BASE,a5)	| 01B68E
+	bclr.b	#0x6,(Play_Flags-A5_BASE,a5)	| 01B68E
 	move.w	#0xFE,d0	| 01B694
-	jsr	(sub_00BD42).l	| 01B698
+	jsr	(Palette_FreeSlot).l	| 01B698
 	move.w	#0x16,d0	| 01B69E
-	jsr	(sub_00BD42).l	| 01B6A2
+	jsr	(Palette_FreeSlot).l	| 01B6A2
 	move.w	#0x3,d0	| 01B6A8
-	jsr	(sub_00BD42).l	| 01B6AC
+	jsr	(Palette_FreeSlot).l	| 01B6AC
 	move.w	#0x4,d0	| 01B6B2
-	jsr	(sub_00BD42).l	| 01B6B6
+	jsr	(Palette_FreeSlot).l	| 01B6B6
 	move.w	#0xF,d0	| 01B6BC
-	jsr	(sub_00BD42).l	| 01B6C0
+	jsr	(Palette_FreeSlot).l	| 01B6C0
 	move.l	a4,-(a7)	| 01B6C6
-	movea.l	#ram_104104,a4	| 01B6C8
-	move.l	#loc_01A126,(a4)	| 01B6CE
+	movea.l	#GameState,a4	| 01B6C8
+	move.l	#State_GameOver,(a4)	| 01B6CE
 	movea.l	(a7)+,a4	| 01B6D4
 loc_01B6D6:
 	rts	| 01B6D6
@@ -25119,14 +25332,14 @@ loc_01B6D8:
 	move.l	#loc_01B70C,(a4)	| 01B704
 	rts	| 01B70A
 loc_01B70C:
-	movea.l	#ram_104104,a0	| 01B70C
+	movea.l	#GameState,a0	| 01B70C
 	tst.w	0x62(a0)	| 01B712
 	beq.w	loc_01B720	| 01B716
 	move.l	#loc_01B722,(a4)	| 01B71A
 loc_01B720:
 	rts	| 01B720
 loc_01B722:
-	jsr	(sub_00A950).l	| 01B722
+	jsr	(Object_MoveX).l	| 01B722
 	move.w	0x64(a4),d0	| 01B728
 	lsr.w	#0x3,d0	| 01B72C
 	andi.w	#0x1F,d0	| 01B72E
@@ -25134,7 +25347,7 @@ loc_01B722:
 	movea.l	#0x4B140,a0	| 01B734
 	move.l	(a0,d0.w),0x38(a4)	| 01B73A
 	addq.w	#0x1,0x64(a4)	| 01B740
-	jsr	(sub_00A950).l	| 01B744
+	jsr	(Object_MoveX).l	| 01B744
 	jsr	(sub_01B8AA,pc)	| 01B74A
 	nop	| 01B74E
 	subq.w	#0x1,0x50(a4)	| 01B750
@@ -25161,7 +25374,7 @@ loc_01B79A:
 	beq.w	loc_01B7AA	| 01B7A0
 	move.l	#loc_01B7B8,(a4)	| 01B7A4
 loc_01B7AA:
-	jsr	(sub_00A950).l	| 01B7AA
+	jsr	(Object_MoveX).l	| 01B7AA
 	jsr	(sub_01B8AA,pc)	| 01B7B0
 	nop	| 01B7B4
 	rts	| 01B7B6
@@ -25170,15 +25383,15 @@ loc_01B7B8:
 	move.l	#0x0,0x38(a4)	| 01B7C0
 	movea.l	#loc_01B856,a0	| 01B7C8
 	move.w	#0x8000,d0	| 01B7CE
-	jsr	(sub_00B342).l	| 01B7D2
+	jsr	(Object_CreateAtSelf).l	| 01B7D2
 	move.l	#0x1B7DE,(a4)	| 01B7D8
-	jsr	(sub_00A95A).l	| 01B7DE
+	jsr	(Object_MoveY).l	| 01B7DE
 	addi.l	#0x1000,0x3C(a4)	| 01B7E4
 	jsr	(sub_01B8AA,pc)	| 01B7EC
 	nop	| 01B7F0
 	cmpi.w	#0x180,0x14(a4)	| 01B7F2
 	bcs.w	loc_01B818	| 01B7F8
-	movea.l	#ram_104104,a0	| 01B7FC
+	movea.l	#GameState,a0	| 01B7FC
 	move.w	#0xFFFF,0x60(a0)	| 01B802
 	cmpi.w	#0x1F0,0x14(a4)	| 01B808
 	bcs.w	loc_01B818	| 01B80E
@@ -25186,7 +25399,7 @@ loc_01B7B8:
 loc_01B818:
 	rts	| 01B818
 loc_01B81A:
-	movea.l	#ram_104104,a0	| 01B81A
+	movea.l	#GameState,a0	| 01B81A
 	tst.w	0x60(a0)	| 01B820
 	bne.w	loc_01B836	| 01B824
 	move.l	#0xFFFF0000,0x3C(a4)	| 01B828
@@ -25194,7 +25407,7 @@ loc_01B81A:
 loc_01B836:
 	rts	| 01B836
 loc_01B838:
-	jsr	(sub_00A95A).l	| 01B838
+	jsr	(Object_MoveY).l	| 01B838
 	cmpi.w	#0x140,0x14(a4)	| 01B83E
 	bcc.w	loc_01B84E	| 01B844
 	move.l	#loc_01B722,(a4)	| 01B848
@@ -25208,15 +25421,15 @@ loc_01B856:
 	move.w	#0xFFFF,0xA(a4)	| 01B864
 	move.w	#0xFC00,0x1A(a4)	| 01B86A
 	movea.l	#0x447B2,a0	| 01B870
-	jsr	(sub_00AA10).l	| 01B876
+	jsr	(Anim_Start).l	| 01B876
 	move.w	#0x182B,d0	| 01B87C
-	jsr	(sub_00BECA).l	| 01B880
+	jsr	(Sound_Queue).l	| 01B880
 	move.l	#0x1B88C,(a4)	| 01B886
-	jsr	(sub_00A93E).l	| 01B88C
+	jsr	(Object_CopyParentPos).l	| 01B88C
 	movea.l	#0x447B6,a0	| 01B892
-	jsr	(sub_00AAA8).l	| 01B898
+	jsr	(Anim_DrawAndStep).l	| 01B898
 	bcc.w	loc_01B8A8	| 01B89E
-	jmp	(loc_00B3EE).l	| 01B8A2
+	jmp	(Object_Delete).l	| 01B8A2
 loc_01B8A8:
 	rts	| 01B8A8
 sub_01B8AA:
@@ -25252,7 +25465,7 @@ loc_01B93A:
 	move.w	0x70(a4),d0	| 01B940
 	lsl.w	#0x2,d0	| 01B944
 	move.l	(a0,d0.w),0xC(a4)	| 01B946
-	jsr	(sub_00B43E).l	| 01B94C
+	jsr	(Sprite_Queue).l	| 01B94C
 	rts	| 01B952
 loc_01B954:
 	move.w	#0xFFFF,0x18(a4)	| 01B954
@@ -25264,39 +25477,39 @@ loc_01B954:
 	move.l	#loc_01B982,(a4)	| 01B97A
 	rts	| 01B980
 loc_01B982:
-	movea.l	#ram_104104,a0	| 01B982
+	movea.l	#GameState,a0	| 01B982
 	btst.b	#0x0,0x26(a0)	| 01B988
 	beq.w	loc_01B998	| 01B98E
 	move.l	#loc_01B9A6,(a4)	| 01B992
 loc_01B998:
-	jsr	(sub_00A95A).l	| 01B998
-	jsr	(sub_00B43E).l	| 01B99E
+	jsr	(Object_MoveY).l	| 01B998
+	jsr	(Sprite_Queue).l	| 01B99E
 	rts	| 01B9A4
 loc_01B9A6:
 	subi.w	#0x400,0x18(a4)	| 01B9A6
 	bcc.w	loc_01B9C8	| 01B9AC
 	move.w	#0xFF,0x18(a4)	| 01B9B0
-	movea.l	#ram_104104,a0	| 01B9B6
+	movea.l	#GameState,a0	| 01B9B6
 	bclr.b	#0x0,0x26(a0)	| 01B9BC
 	move.l	#loc_01B9D6,(a4)	| 01B9C2
 loc_01B9C8:
-	jsr	(sub_00A95A).l	| 01B9C8
-	jsr	(sub_00B43E).l	| 01B9CE
+	jsr	(Object_MoveY).l	| 01B9C8
+	jsr	(Sprite_Queue).l	| 01B9CE
 	rts	| 01B9D4
 loc_01B9D6:
-	movea.l	#ram_104104,a0	| 01B9D6
+	movea.l	#GameState,a0	| 01B9D6
 	btst.b	#0x0,0x26(a0)	| 01B9DC
 	beq.w	loc_01B9F2	| 01B9E2
 	move.w	#0x0,0x50(a4)	| 01B9E6
 	move.l	#loc_01B9FA,(a4)	| 01B9EC
 loc_01B9F2:
-	jsr	(sub_00A95A).l	| 01B9F2
+	jsr	(Object_MoveY).l	| 01B9F2
 	rts	| 01B9F8
 loc_01B9FA:
 	addi.w	#0x400,0x18(a4)	| 01B9FA
 	bcc.w	loc_01BA1C	| 01BA00
 	move.w	#0xFFFF,0x18(a4)	| 01BA04
-	movea.l	#ram_104104,a0	| 01BA0A
+	movea.l	#GameState,a0	| 01BA0A
 	bclr.b	#0x0,0x26(a0)	| 01BA10
 	move.l	#loc_01B982,(a4)	| 01BA16
 loc_01BA1C:
@@ -25307,8 +25520,8 @@ loc_01BA1C:
 	nop	| 01BA2C
 loc_01BA2E:
 	addq.w	#0x1,0x50(a4)	| 01BA2E
-	jsr	(sub_00A95A).l	| 01BA32
-	jsr	(sub_00B43E).l	| 01BA38
+	jsr	(Object_MoveY).l	| 01BA32
+	jsr	(Sprite_Queue).l	| 01BA38
 	rts	| 01BA3E
 sub_01BA40:
 	move.w	0x50(a4),d0	| 01BA40
@@ -25335,7 +25548,7 @@ loc_01BA62:
 loc_01BA80:
 	move.l	#0x1BA90,(a4)	| 01BA80
 	move.w	#0x62,d0	| 01BA86
-	jsr	(sub_00BECA).l	| 01BA8A
+	jsr	(Sound_Queue).l	| 01BA8A
 	subq.w	#0x1,0x42(a4)	| 01BA90
 	bne.w	loc_01BB3A	| 01BA94
 loc_01BA98:
@@ -25391,7 +25604,7 @@ loc_01BB3C:
 	tst.w	0x50(a4)	| 01BB56
 	bne.w	loc_01BB6C	| 01BB5A
 	move.w	#0x63,d0	| 01BB5E
-	jsr	(sub_00BECA).l	| 01BB62
+	jsr	(Sound_Queue).l	| 01BB62
 	move.w	#0x7F,d0	| 01BB68
 loc_01BB6C:
 	move.w	0x1A(a4),d1	| 01BB6C
@@ -25421,7 +25634,7 @@ loc_01BB92:
 	move.w	#0x0,0x10(a4)	| 01BBD2
 	move.w	#0x2,0x42(a4)	| 01BBD8
 	move.w	#0x62,d0	| 01BBDE
-	jsr	(sub_00BECA).l	| 01BBE2
+	jsr	(Sound_Queue).l	| 01BBE2
 	move.l	#loc_01BA80,(a4)	| 01BBE8
 loc_01BBEE:
 	rts	| 01BBEE
@@ -25433,11 +25646,11 @@ loc_01BBF0:
 	add.w	d1,d2	| 01BBFE
 	move.w	d2,(REG_VRAMADDR).l	| 01BC00
 	move.w	#0x4520,(REG_VRAMRW).l	| 01BC06
-	movea.l	#ram_104104,a0	| 01BC0E
+	movea.l	#GameState,a0	| 01BC0E
 	move.b	#0xFF,0x27(a0)	| 01BC14
 	move.w	#0x66,d0	| 01BC1A
-	jsr	(sub_00BECA).l	| 01BC1E
-	move.l	#loc_00B3EE,(a4)	| 01BC24
+	jsr	(Sound_Queue).l	| 01BC1E
+	move.l	#Object_Delete,(a4)	| 01BC24
 	rts	| 01BC2A
 loc_01BC2C:
 	move.l	#0x1BC32,(a4)	| 01BC2C
@@ -25534,173 +25747,179 @@ loc_01BD7E:
 	add.w	d1,d2	| 01BD8C
 	move.w	d2,(REG_VRAMADDR).l	| 01BD8E
 	move.w	#0x4520,(REG_VRAMRW).l	| 01BD94
-	movea.l	#ram_104104,a0	| 01BD9C
+	movea.l	#GameState,a0	| 01BD9C
 	move.b	#0xFF,0x27(a0)	| 01BDA2
-	move.l	#loc_00B3EE,(a4)	| 01BDA8
+	move.l	#Object_Delete,(a4)	| 01BDA8
 	rts	| 01BDAE
-loc_01BDB0:
-	bclr.b	#0x0,(ram_10870E-A5_BASE,a5)	| 01BDB0
-	bclr.b	#0x6,(ram_108028-A5_BASE,a5)	| 01BDB6
-	bclr.b	#0x5,(ram_108027-A5_BASE,a5)	| 01BDBC
+| State_ManualCheck [C] game state: pilot manual, skipped by the soft DIP how to play or when the game goes on
+State_ManualCheck:
+	bclr.b	#0x0,(Sound_Flags-A5_BASE,a5)	| 01BDB0
+	bclr.b	#0x6,(Play_Flags-A5_BASE,a5)	| 01BDB6
+	bclr.b	#0x5,(Game_Flags-A5_BASE,a5)	| 01BDBC
 	movea.l	#0x4DCDC,a0	| 01BDC2
-	jsr	(sub_00366E).l	| 01BDC8
+	jsr	(Palette_RequestCopy).l	| 01BDC8
 	move.w	#0xD,d0	| 01BDCE
-	jsr	(sub_00BECA).l	| 01BDD2
+	jsr	(Sound_Queue).l	| 01BDD2
 	move.w	#0x7,d0	| 01BDD8
-	jsr	(sub_00BECA).l	| 01BDDC
+	jsr	(Sound_Queue).l	| 01BDDC
 	move.l	a4,-(a7)	| 01BDE2
-	movea.l	#ram_104104,a4	| 01BDE4
-	move.l	#loc_003542,(a4)	| 01BDEA
+	movea.l	#GameState,a4	| 01BDE4
+	move.l	#State_ReadySetup,(a4)	| 01BDEA
 	movea.l	(a7)+,a4	| 01BDF0
-	btst.b	#0x7,(ram_108028-A5_BASE,a5)	| 01BDF2
+	btst.b	#0x7,(Play_Flags-A5_BASE,a5)	| 01BDF2
 	bne.w	loc_01BE16	| 01BDF8
-	tst.b	(ram_10FD8F).l	| 01BDFC
+	tst.b	(SoftDip_HowToPlay).l	| 01BDFC
 	beq.w	loc_01BE24	| 01BE02
 	move.l	a4,-(a7)	| 01BE06
-	movea.l	#ram_104104,a4	| 01BE08
-	move.l	#loc_01C778,(a4)	| 01BE0E
+	movea.l	#GameState,a4	| 01BE08
+	move.l	#State_CardLoad,(a4)	| 01BE0E
 	movea.l	(a7)+,a4	| 01BE14
 loc_01BE16:
-	move.b	#0x0,(ram_108035-A5_BASE,a5)	| 01BE16
-	move.b	#0x0,(ram_108037-A5_BASE,a5)	| 01BE1C
+	move.b	#0x0,(Pad2_Current-A5_BASE,a5)	| 01BE16
+	move.b	#0x0,(Pad2_Pressed-A5_BASE,a5)	| 01BE1C
 	rts	| 01BE22
 loc_01BE24:
 	movea.w	#0x7002,a0	| 01BE24
 	move.w	#0xFF,d0	| 01BE28
 	move.w	#0x26,d1	| 01BE2C
 	move.w	#0x1B,d2	| 01BE30
-	jsr	(sub_00B828).l	| 01BE34
-	move.b	#0x0,(ram_108020-A5_BASE,a5)	| 01BE3A
+	jsr	(Fix_Fill).l	| 01BE34
+	move.b	#0x0,(Scroll_ShowFlags-A5_BASE,a5)	| 01BE3A
 	move.w	#0x4,0x40(a4)	| 01BE40
 	move.l	a4,-(a7)	| 01BE46
-	movea.l	#ram_104104,a4	| 01BE48
-	move.l	#loc_01BE64,(a4)	| 01BE4E
+	movea.l	#GameState,a4	| 01BE48
+	move.l	#State_ManualSetup,(a4)	| 01BE4E
 	movea.l	(a7)+,a4	| 01BE54
-	move.b	#0x0,(ram_108035-A5_BASE,a5)	| 01BE56
-	move.b	#0x0,(ram_108037-A5_BASE,a5)	| 01BE5C
+	move.b	#0x0,(Pad2_Current-A5_BASE,a5)	| 01BE56
+	move.b	#0x0,(Pad2_Pressed-A5_BASE,a5)	| 01BE5C
 	rts	| 01BE62
-loc_01BE64:
+| State_ManualSetup [C] game state: picture of the pilot manual
+State_ManualSetup:
 	subq.w	#0x1,0x40(a4)	| 01BE64
 	beq.w	loc_01BE7A	| 01BE68
-	move.b	#0x0,(ram_108035-A5_BASE,a5)	| 01BE6C
-	move.b	#0x0,(ram_108037-A5_BASE,a5)	| 01BE72
+	move.b	#0x0,(Pad2_Current-A5_BASE,a5)	| 01BE6C
+	move.b	#0x0,(Pad2_Pressed-A5_BASE,a5)	| 01BE72
 	rts	| 01BE78
 loc_01BE7A:
 	moveq	#0x0,d1	| 01BE7A
 	movea.l	#0x48E78,a1	| 01BE7C
-	jsr	(sub_000BC0).l	| 01BE82
+	jsr	(Scroll_FillLayer1).l	| 01BE82
 	move.w	#0x25,d1	| 01BE88
 	move.w	#0x58,d2	| 01BE8C
-	jsr	(sub_00BCF0).l	| 01BE90
+	jsr	(Palette_LoadSlot).l	| 01BE90
 	move.w	#0x20,d1	| 01BE96
 	move.w	#0x58,d2	| 01BE9A
-	jsr	(sub_00BCF0).l	| 01BE9E
-	move.w	#0x0,(ram_105394-A5_BASE,a5)	| 01BEA4
-	move.w	#0x0,(ram_1063A4-A5_BASE,a5)	| 01BEAA
-	move.w	#0x0,(ram_1073B4-A5_BASE,a5)	| 01BEB0
-	move.w	#0x0,(ram_10539C-A5_BASE,a5)	| 01BEB6
-	move.w	#0x0,(ram_1063AC-A5_BASE,a5)	| 01BEBC
-	move.w	#0x0,(ram_1073BC-A5_BASE,a5)	| 01BEC2
+	jsr	(Palette_LoadSlot).l	| 01BE9E
+	move.w	#0x0,(Scroll1_X-A5_BASE,a5)	| 01BEA4
+	move.w	#0x0,(Scroll2_X-A5_BASE,a5)	| 01BEAA
+	move.w	#0x0,(Scroll3_X-A5_BASE,a5)	| 01BEB0
+	move.w	#0x0,(Scroll1_Y-A5_BASE,a5)	| 01BEB6
+	move.w	#0x0,(Scroll2_Y-A5_BASE,a5)	| 01BEBC
+	move.w	#0x0,(Scroll3_Y-A5_BASE,a5)	| 01BEC2
 	move.l	a4,-(a7)	| 01BEC8
-	movea.l	#ram_104104,a4	| 01BECA
-	move.l	#loc_01BEE6,(a4)	| 01BED0
+	movea.l	#GameState,a4	| 01BECA
+	move.l	#State_ManualObjects,(a4)	| 01BED0
 	movea.l	(a7)+,a4	| 01BED6
-	move.b	#0x0,(ram_108035-A5_BASE,a5)	| 01BED8
-	move.b	#0x0,(ram_108037-A5_BASE,a5)	| 01BEDE
+	move.b	#0x0,(Pad2_Current-A5_BASE,a5)	| 01BED8
+	move.b	#0x0,(Pad2_Pressed-A5_BASE,a5)	| 01BEDE
 	rts	| 01BEE4
-loc_01BEE6:
+| State_ManualObjects [C] game state: ship, unit and texts of the pilot manual
+State_ManualObjects:
 	movea.l	#loc_01C2BC,a0	| 01BEE6
 	move.w	#0x8000,d0	| 01BEEC
-	jsr	(sub_00B342).l	| 01BEF0
+	jsr	(Object_CreateAtSelf).l	| 01BEF0
 	movea.l	#loc_01C288,a0	| 01BEF6
 	move.w	#0x8000,d0	| 01BEFC
-	jsr	(sub_00B342).l	| 01BF00
+	jsr	(Object_CreateAtSelf).l	| 01BF00
 	movea.l	#loc_01C37A,a0	| 01BF06
 	move.w	#0x8000,d0	| 01BF0C
-	jsr	(sub_00B342).l	| 01BF10
+	jsr	(Object_CreateAtSelf).l	| 01BF10
 	move.b	#0x0,0x26(a1)	| 01BF16
 	movea.l	#loc_01C37A,a0	| 01BF1C
 	move.w	#0x8000,d0	| 01BF22
-	jsr	(sub_00B342).l	| 01BF26
+	jsr	(Object_CreateAtSelf).l	| 01BF26
 	move.b	#0x1,0x26(a1)	| 01BF2C
 	movea.l	#loc_01C3EC,a0	| 01BF32
 	move.w	#0x8000,d0	| 01BF38
-	jsr	(sub_00B342).l	| 01BF3C
+	jsr	(Object_CreateAtSelf).l	| 01BF3C
 	movea.l	#loc_01C4DC,a0	| 01BF42
 	move.w	#0x8000,d0	| 01BF48
-	jsr	(sub_00B342).l	| 01BF4C
+	jsr	(Object_CreateAtSelf).l	| 01BF4C
 	move.b	#0x0,0x26(a1)	| 01BF52
 	move.w	#0x7A00,0x1A(a1)	| 01BF58
 	movea.l	#loc_01C4DC,a0	| 01BF5E
 	move.w	#0x8000,d0	| 01BF64
-	jsr	(sub_00B342).l	| 01BF68
+	jsr	(Object_CreateAtSelf).l	| 01BF68
 	move.b	#0x1,0x26(a1)	| 01BF6E
 	move.w	#0x7C00,0x1A(a1)	| 01BF74
 	movea.l	#loc_01C6E2,a0	| 01BF7A
 	move.w	#0x8000,d0	| 01BF80
-	jsr	(sub_00B342).l	| 01BF84
+	jsr	(Object_CreateAtSelf).l	| 01BF84
 	movea.l	a1,a6	| 01BF8A
 	movea.l	#loc_01C652,a0	| 01BF8C
 	move.w	#0x8000,d0	| 01BF92
-	jsr	(sub_00B342).l	| 01BF96
+	jsr	(Object_CreateAtSelf).l	| 01BF96
 	move.l	a6,0x60(a1)	| 01BF9C
 	movea.l	#loc_01C5A0,a0	| 01BFA0
 	move.w	#0x8000,d0	| 01BFA6
-	jsr	(sub_00B342).l	| 01BFAA
-	move.b	#0x80,(ram_108020-A5_BASE,a5)	| 01BFB0
+	jsr	(Object_CreateAtSelf).l	| 01BFAA
+	move.b	#0x80,(Scroll_ShowFlags-A5_BASE,a5)	| 01BFB0
 	move.w	#0x0,0x40(a4)	| 01BFB6
 	move.w	#0x0,0x42(a4)	| 01BFBC
 	move.l	a4,-(a7)	| 01BFC2
-	movea.l	#ram_104104,a4	| 01BFC4
+	movea.l	#GameState,a4	| 01BFC4
 	move.l	#loc_01C044,(a4)	| 01BFCA
 	movea.l	(a7)+,a4	| 01BFD0
-	move.b	#0x0,(ram_108035-A5_BASE,a5)	| 01BFD2
-	move.b	#0x0,(ram_108037-A5_BASE,a5)	| 01BFD8
+	move.b	#0x0,(Pad2_Current-A5_BASE,a5)	| 01BFD2
+	move.b	#0x0,(Pad2_Pressed-A5_BASE,a5)	| 01BFD8
 	rts	| 01BFDE
-loc_01BFE0:
-	move.b	#0x0,(ram_108020-A5_BASE,a5)	| 01BFE0
+| State_ManualEnd [C] game state: end of the pilot manual
+State_ManualEnd:
+	move.b	#0x0,(Scroll_ShowFlags-A5_BASE,a5)	| 01BFE0
 	move.w	#0x25,d0	| 01BFE6
-	jsr	(sub_00BD42).l	| 01BFEA
+	jsr	(Palette_FreeSlot).l	| 01BFEA
 	move.w	#0x20,d0	| 01BFF0
-	jsr	(sub_00BD42).l	| 01BFF4
-	jsr	(sub_00B85A).l	| 01BFFA
-	bset.b	#0x6,(ram_108028-A5_BASE,a5)	| 01C000
+	jsr	(Palette_FreeSlot).l	| 01BFF4
+	jsr	(Scroll_ClearBuffers).l	| 01BFFA
+	bset.b	#0x6,(Play_Flags-A5_BASE,a5)	| 01C000
 	move.w	#0x6,d0	| 01C006
-	jsr	(sub_00BECA).l	| 01C00A
+	jsr	(Sound_Queue).l	| 01C00A
 	move.l	a4,-(a7)	| 01C010
-	movea.l	#ram_104104,a4	| 01C012
-	move.l	#loc_01C022,(a4)	| 01C018
+	movea.l	#GameState,a4	| 01C012
+	move.l	#State_ManualLeave,(a4)	| 01C018
 	movea.l	(a7)+,a4	| 01C01E
 	rts	| 01C020
-loc_01C022:
-	bclr.b	#0x6,(ram_108028-A5_BASE,a5)	| 01C022
+| State_ManualLeave [C] game state: goes to the memory card screen
+State_ManualLeave:
+	bclr.b	#0x6,(Play_Flags-A5_BASE,a5)	| 01C022
 	move.w	#0x9,d0	| 01C028
-	jsr	(sub_00BECA).l	| 01C02C
+	jsr	(Sound_Queue).l	| 01C02C
 	move.l	a4,-(a7)	| 01C032
-	movea.l	#ram_104104,a4	| 01C034
-	move.l	#loc_01C778,(a4)	| 01C03A
+	movea.l	#GameState,a4	| 01C034
+	move.l	#State_CardLoad,(a4)	| 01C03A
 	movea.l	(a7)+,a4	| 01C040
 	rts	| 01C042
 loc_01C044:
 	addq.w	#0x1,0x40(a4)	| 01C044
 	move.l	a4,-(a7)	| 01C048
-	movea.l	#ram_104104,a4	| 01C04A
-	move.l	#loc_01C078,(a4)	| 01C050
+	movea.l	#GameState,a4	| 01C04A
+	move.l	#State_ManualRun,(a4)	| 01C050
 	movea.l	(a7)+,a4	| 01C056
-	move.b	(ram_108029-A5_BASE,a5),d2	| 01C058
-	jsr	(sub_0366A8).l	| 01C05C
+	move.b	(Players_Flags-A5_BASE,a5),d2	| 01C058
+	jsr	(Pads_ReadActive).l	| 01C05C
 	andi.b	#0xF0,d0	| 01C062
-	bne.w	loc_01BFE0	| 01C066
-	move.b	#0x0,(ram_108035-A5_BASE,a5)	| 01C06A
-	move.b	#0x0,(ram_108037-A5_BASE,a5)	| 01C070
+	bne.w	State_ManualEnd	| 01C066
+	move.b	#0x0,(Pad2_Current-A5_BASE,a5)	| 01C06A
+	move.b	#0x0,(Pad2_Pressed-A5_BASE,a5)	| 01C070
 	rts	| 01C076
-loc_01C078:
-	move.b	(ram_108029-A5_BASE,a5),d2	| 01C078
-	jsr	(sub_0366A8).l	| 01C07C
+| State_ManualRun [C] game state: pilot manual, A B C D skip it
+State_ManualRun:
+	move.b	(Players_Flags-A5_BASE,a5),d2	| 01C078
+	jsr	(Pads_ReadActive).l	| 01C07C
 	andi.b	#0xF0,d0	| 01C082
-	bne.w	loc_01BFE0	| 01C086
-	move.b	#0x0,(ram_108035-A5_BASE,a5)	| 01C08A
-	move.b	#0x0,(ram_108037-A5_BASE,a5)	| 01C090
+	bne.w	State_ManualEnd	| 01C086
+	move.b	#0x0,(Pad2_Current-A5_BASE,a5)	| 01C08A
+	move.b	#0x0,(Pad2_Pressed-A5_BASE,a5)	| 01C090
 	move.w	0x40(a4),d0	| 01C096
 	lsl.w	#0x1,d0	| 01C09A
 	movea.l	#0x49678,a0	| 01C09C
@@ -25717,18 +25936,18 @@ loc_01C078:
 	movea.l	#0x4967E,a0	| 01C0D2
 	move.b	0x1(a0,d0.w),0x51(a4)	| 01C0D8
 	move.l	a4,-(a7)	| 01C0DE
-	movea.l	#ram_104104,a4	| 01C0E0
+	movea.l	#GameState,a4	| 01C0E0
 	move.l	#loc_01C0F0,(a4)	| 01C0E6
 	movea.l	(a7)+,a4	| 01C0EC
 loc_01C0EE:
 	rts	| 01C0EE
 loc_01C0F0:
-	move.b	(ram_108029-A5_BASE,a5),d2	| 01C0F0
-	jsr	(sub_0366A8).l	| 01C0F4
+	move.b	(Players_Flags-A5_BASE,a5),d2	| 01C0F0
+	jsr	(Pads_ReadActive).l	| 01C0F4
 	andi.b	#0xF0,d0	| 01C0FA
-	bne.w	loc_01BFE0	| 01C0FE
-	move.b	#0x0,(ram_108035-A5_BASE,a5)	| 01C102
-	move.b	#0x0,(ram_108037-A5_BASE,a5)	| 01C108
+	bne.w	State_ManualEnd	| 01C0FE
+	move.b	#0x0,(Pad2_Current-A5_BASE,a5)	| 01C102
+	move.b	#0x0,(Pad2_Pressed-A5_BASE,a5)	| 01C108
 	move.w	0x52(a4),d0	| 01C10E
 	lsl.w	#0x1,d0	| 01C112
 	movea.l	#0x4967E,a0	| 01C114
@@ -25736,19 +25955,19 @@ loc_01C0F0:
 	cmpi.b	#0xFF,d1	| 01C11E
 	beq.w	loc_01C142	| 01C122
 	move.b	(a0,d0.w),d3	| 01C126
-	move.b	d1,(ram_108035-A5_BASE,a5)	| 01C12A
+	move.b	d1,(Pad2_Current-A5_BASE,a5)	| 01C12A
 	move.b	0x50(a4),d2	| 01C12E
 	move.b	d1,0x50(a4)	| 01C132
 	eor.b	d2,d1	| 01C136
 	and.b	d3,d1	| 01C138
-	move.b	d1,(ram_108037-A5_BASE,a5)	| 01C13A
+	move.b	d1,(Pad2_Pressed-A5_BASE,a5)	| 01C13A
 	bra.w	loc_01C1F0	| 01C13E
 loc_01C142:
 	cmpi.b	#0xFF,0x51(a4)	| 01C142
 	beq.w	loc_01C210	| 01C148
 	movea.l	#loc_01BA80,a0	| 01C14C
 	move.w	#0xA000,d0	| 01C152
-	jsr	(sub_00B362).l	| 01C156
+	jsr	(Object_Create).l	| 01C156
 	movea.l	#0x4971E,a0	| 01C15C
 	tst.b	(BIOS_COUNTRY_CODE-A5_BASE,a5)	| 01C162
 	beq.w	loc_01C170	| 01C166
@@ -25763,18 +25982,18 @@ loc_01C170:
 	move.w	#0x0,0x10(a1)	| 01C18A
 	move.w	#0x12,0x14(a1)	| 01C190
 	move.w	#0x9C00,0x1A(a1)	| 01C196
-	move.b	#0x0,(ram_108035-A5_BASE,a5)	| 01C19C
-	move.b	#0x0,(ram_108037-A5_BASE,a5)	| 01C1A2
+	move.b	#0x0,(Pad2_Current-A5_BASE,a5)	| 01C19C
+	move.b	#0x0,(Pad2_Pressed-A5_BASE,a5)	| 01C1A2
 	movea.l	#0x49947,a0	| 01C1A8
 	move.w	#0x0,d0	| 01C1AE
 	move.w	#0x12,d1	| 01C1B2
 	move.w	#0xFF,d5	| 01C1B6
-	jsr	(sub_00A3AA).l	| 01C1BA
+	jsr	(Text_DrawAt).l	| 01C1BA
 	movea.l	#0x49947,a0	| 01C1C0
 	move.w	#0x0,d0	| 01C1C6
 	move.w	#0x14,d1	| 01C1CA
 	move.w	#0xFF,d5	| 01C1CE
-	jsr	(sub_00A3AA).l	| 01C1D2
+	jsr	(Text_DrawAt).l	| 01C1D2
 	addq.w	#0x1,0x52(a4)	| 01C1D8
 	move.w	0x52(a4),d0	| 01C1DC
 	lsl.w	#0x1,d0	| 01C1E0
@@ -25796,28 +26015,28 @@ loc_01C210:
 	move.w	#0x0,d0	| 01C216
 	move.w	#0x12,d1	| 01C21A
 	move.w	#0xFF,d5	| 01C21E
-	jsr	(sub_00A3AA).l	| 01C222
+	jsr	(Text_DrawAt).l	| 01C222
 	movea.l	#0x49947,a0	| 01C228
 	move.w	#0x0,d0	| 01C22E
 	move.w	#0x14,d1	| 01C232
 	move.w	#0xFF,d5	| 01C236
-	jsr	(sub_00A3AA).l	| 01C23A
+	jsr	(Text_DrawAt).l	| 01C23A
 	move.w	#0x3,0x40(a4)	| 01C240
 	move.w	#0x78,0x40(a4)	| 01C246
 	move.l	a4,-(a7)	| 01C24C
-	movea.l	#ram_104104,a4	| 01C24E
+	movea.l	#GameState,a4	| 01C24E
 	move.l	#0x1C25C,(a4)	| 01C254
 	movea.l	(a7)+,a4	| 01C25A
 	subq.w	#0x1,0x40(a4)	| 01C25C
 	bne.w	loc_01C27A	| 01C260
-	move.b	#0x0,(ram_108020-A5_BASE,a5)	| 01C264
+	move.b	#0x0,(Scroll_ShowFlags-A5_BASE,a5)	| 01C264
 	move.l	a4,-(a7)	| 01C26A
-	movea.l	#ram_104104,a4	| 01C26C
-	move.l	#loc_01BFE0,(a4)	| 01C272
+	movea.l	#GameState,a4	| 01C26C
+	move.l	#State_ManualEnd,(a4)	| 01C272
 	movea.l	(a7)+,a4	| 01C278
 loc_01C27A:
-	move.b	#0x0,(ram_108035-A5_BASE,a5)	| 01C27A
-	move.b	#0x0,(ram_108037-A5_BASE,a5)	| 01C280
+	move.b	#0x0,(Pad2_Current-A5_BASE,a5)	| 01C27A
+	move.b	#0x0,(Pad2_Pressed-A5_BASE,a5)	| 01C280
 	rts	| 01C286
 loc_01C288:
 	move.w	#0xFFFF,0x18(a4)	| 01C288
@@ -25827,7 +26046,7 @@ loc_01C288:
 	move.w	#0xFFB8,0x14(a4)	| 01C2A0
 	move.l	#0x48AB4,0xC(a4)	| 01C2A6
 	move.l	#0x1C2B4,(a4)	| 01C2AE
-	jsr	(sub_00B43E).l	| 01C2B4
+	jsr	(Sprite_Queue).l	| 01C2B4
 	rts	| 01C2BA
 loc_01C2BC:
 	move.w	#0xFFFF,0x18(a4)	| 01C2BC
@@ -25842,9 +26061,9 @@ loc_01C2E2:
 	tst.w	0x40(a0)	| 01C2E6
 	beq.w	loc_01C30A	| 01C2EA
 	movea.l	#0x47EE6,a0	| 01C2EE
-	jsr	(sub_00AA10).l	| 01C2F4
+	jsr	(Anim_Start).l	| 01C2F4
 	move.w	#0x18E3,d0	| 01C2FA
-	jsr	(sub_00BECA).l	| 01C2FE
+	jsr	(Sound_Queue).l	| 01C2FE
 	move.l	#loc_01C30C,(a4)	| 01C304
 loc_01C30A:
 	rts	| 01C30A
@@ -25852,16 +26071,16 @@ loc_01C30C:
 	cmpi.w	#0x4,0x70(a4)	| 01C30C
 	bne.w	loc_01C320	| 01C312
 	move.w	#0x18E2,d0	| 01C316
-	jsr	(sub_00BECA).l	| 01C31A
+	jsr	(Sound_Queue).l	| 01C31A
 loc_01C320:
 	movea.l	#0x47F6A,a0	| 01C320
-	jsr	(sub_00AAA8).l	| 01C326
+	jsr	(Anim_DrawAndStep).l	| 01C326
 	bcc.w	loc_01C354	| 01C32C
 	move.w	#0xFF00,0x18(a4)	| 01C330
 	move.l	#0x48B48,0xC(a4)	| 01C336
 	move.w	#0x7700,0x1A(a4)	| 01C33E
 	move.w	#0x18E4,d0	| 01C344
-	jsr	(sub_00BECA).l	| 01C348
+	jsr	(Sound_Queue).l	| 01C348
 	move.l	#loc_01C356,(a4)	| 01C34E
 loc_01C354:
 	rts	| 01C354
@@ -25873,7 +26092,7 @@ loc_01C356:
 	addq.w	#0x1,0x42(a0)	| 01C368
 	move.l	#0x1C372,(a4)	| 01C36C
 loc_01C372:
-	jsr	(sub_00B43E).l	| 01C372
+	jsr	(Sprite_Queue).l	| 01C372
 	rts	| 01C378
 loc_01C37A:
 	move.w	#0xFFFF,0x18(a4)	| 01C37A
@@ -25889,18 +26108,18 @@ loc_01C37A:
 	add.w	d0,0x10(a4)	| 01C3A6
 	move.l	#0x481B6,0xC(a4)	| 01C3AA
 	movea.l	#0x47EDA,a0	| 01C3B2
-	jsr	(sub_00AA10).l	| 01C3B8
+	jsr	(Anim_Start).l	| 01C3B8
 	move.l	#0x1C3C4,(a4)	| 01C3BE
 	movea.l	0x28(a4),a0	| 01C3C4
 	tst.w	0x40(a0)	| 01C3C8
 	beq.w	loc_01C3D6	| 01C3CC
 	move.l	#loc_01C3DE,(a4)	| 01C3D0
 loc_01C3D6:
-	jsr	(sub_00B43E).l	| 01C3D6
+	jsr	(Sprite_Queue).l	| 01C3D6
 	rts	| 01C3DC
 loc_01C3DE:
 	movea.l	#0x47F12,a0	| 01C3DE
-	jsr	(sub_00AAA8).l	| 01C3E4
+	jsr	(Anim_DrawAndStep).l	| 01C3E4
 	rts	| 01C3EA
 loc_01C3EC:
 	move.w	#0xFFFF,0x18(a4)	| 01C3EC
@@ -25914,7 +26133,7 @@ loc_01C3EC:
 loc_01C41C:
 	movea.l	#loc_01C47E,a0	| 01C41C
 	move.w	#0x9000,d0	| 01C422
-	jsr	(sub_00B342).l	| 01C426
+	jsr	(Object_CreateAtSelf).l	| 01C426
 	move.w	d6,d0	| 01C42C
 	movea.l	#0x47EEA,a0	| 01C42E
 	move.b	(a0,d0.w),0x26(a1)	| 01C434
@@ -25930,31 +26149,31 @@ loc_01C41C:
 	move.l	(a0,d0.w),0x40(a1)	| 01C464
 	dbra	d6,loc_01C41C	| 01C46A
 	move.l	#0x481A2,0xC(a4)	| 01C46E
-	jsr	(sub_00B43E).l	| 01C476
+	jsr	(Sprite_Queue).l	| 01C476
 	rts	| 01C47C
 loc_01C47E:
 	move.w	#0xFFFF,0x18(a4)	| 01C47E
 	move.w	#0x7A00,0x1A(a4)	| 01C484
 	move.w	#0x9000,0xA(a4)	| 01C48A
 	move.l	#0x1C496,(a4)	| 01C490
-	move.b	(ram_108035-A5_BASE,a5),d0	| 01C496
+	move.b	(Pad2_Current-A5_BASE,a5),d0	| 01C496
 	andi.b	#0xF,d0	| 01C49A
 	cmp.b	0x26(a4),d0	| 01C49E
 	bne.w	loc_01C4B8	| 01C4A2
 	movea.l	#0x47EE2,a0	| 01C4A6
-	jsr	(sub_00AA10).l	| 01C4AC
+	jsr	(Anim_Start).l	| 01C4AC
 	move.l	#loc_01C4BA,(a4)	| 01C4B2
 loc_01C4B8:
 	rts	| 01C4B8
 loc_01C4BA:
-	move.b	(ram_108035-A5_BASE,a5),d0	| 01C4BA
+	move.b	(Pad2_Current-A5_BASE,a5),d0	| 01C4BA
 	andi.b	#0xF,d0	| 01C4BE
 	cmp.b	0x26(a4),d0	| 01C4C2
 	beq.w	loc_01C4D0	| 01C4C6
 	move.l	#0x1C496,(a4)	| 01C4CA
 loc_01C4D0:
 	movea.l	0x40(a4),a0	| 01C4D0
-	jsr	(sub_00AAA8).l	| 01C4D4
+	jsr	(Anim_DrawAndStep).l	| 01C4D4
 	rts	| 01C4DA
 loc_01C4DC:
 	move.w	#0xFFFF,0x18(a4)	| 01C4DC
@@ -25969,25 +26188,25 @@ loc_01C4DC:
 	sub.w	d0,0x10(a4)	| 01C502
 	move.l	#0x1C50C,(a4)	| 01C506
 	move.l	#0x48BB8,0xC(a4)	| 01C50C
-	jsr	(sub_00B43E).l	| 01C514
+	jsr	(Sprite_Queue).l	| 01C514
 	move.b	0x26(a4),d0	| 01C51A
 	addq.b	#0x4,d0	| 01C51E
-	btst.l	d0,(ram_108035-A5_BASE,a5)	| 01C520
+	btst.l	d0,(Pad2_Current-A5_BASE,a5)	| 01C520
 	beq.w	loc_01C53A	| 01C524
 	movea.l	#0x47EDE,a0	| 01C528
-	jsr	(sub_00AA10).l	| 01C52E
+	jsr	(Anim_Start).l	| 01C52E
 	move.l	#loc_01C53C,(a4)	| 01C534
 loc_01C53A:
 	rts	| 01C53A
 loc_01C53C:
 	movea.l	#0x47F9A,a0	| 01C53C
-	jsr	(sub_00AAA8).l	| 01C542
+	jsr	(Anim_DrawAndStep).l	| 01C542
 	bcs.w	loc_01C56C	| 01C548
 	cmpi.w	#0x4,0x70(a4)	| 01C54C
 	bne.w	loc_01C56A	| 01C552
 	move.b	0x26(a4),d0	| 01C556
 	addq.b	#0x4,d0	| 01C55A
-	btst.l	d0,(ram_108035-A5_BASE,a5)	| 01C55C
+	btst.l	d0,(Pad2_Current-A5_BASE,a5)	| 01C55C
 	beq.w	loc_01C56A	| 01C560
 	move.l	#loc_01C574,(a4)	| 01C564
 loc_01C56A:
@@ -25996,17 +26215,17 @@ loc_01C56C:
 	move.l	#0x1C50C,(a4)	| 01C56C
 	rts	| 01C572
 loc_01C574:
-	jsr	(sub_00B43E).l	| 01C574
+	jsr	(Sprite_Queue).l	| 01C574
 	move.b	0x26(a4),d0	| 01C57A
 	addq.b	#0x4,d0	| 01C57E
-	btst.l	d0,(ram_108035-A5_BASE,a5)	| 01C580
+	btst.l	d0,(Pad2_Current-A5_BASE,a5)	| 01C580
 	bne.w	loc_01C58E	| 01C584
 	move.l	#loc_01C590,(a4)	| 01C588
 loc_01C58E:
 	rts	| 01C58E
 loc_01C590:
 	movea.l	#0x47F9A,a0	| 01C590
-	jsr	(sub_00AAA8).l	| 01C596
+	jsr	(Anim_DrawAndStep).l	| 01C596
 	bcs.b	loc_01C56C	| 01C59C
 	rts	| 01C59E
 loc_01C5A0:
@@ -26034,18 +26253,18 @@ loc_01C600:
 	subx.w	d0,d0	| 01C604
 	or.w	d0,0x18(a4)	| 01C606
 	move.w	#0x2E00,0x1A(a4)	| 01C60A
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 01C610
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 01C610
 	andi.w	#0x1,(a7)+	| 01C614
 	bne.w	loc_01C622	| 01C618
 	move.w	#0x2D00,0x1A(a4)	| 01C61C
 loc_01C622:
-	jsr	(sub_00B43E).l	| 01C622
+	jsr	(Sprite_Queue).l	| 01C622
 	subq.w	#0x1,0x40(a4)	| 01C628
 	bne.w	loc_01C650	| 01C62C
 	movea.l	0x28(a4),a0	| 01C630
 	cmpi.w	#0x3,0x40(a0)	| 01C634
 	bne.w	loc_01C644	| 01C63A
-	jmp	(loc_00B3EE).l	| 01C63E
+	jmp	(Object_Delete).l	| 01C63E
 loc_01C644:
 	move.w	#0x40,0x40(a4)	| 01C644
 	move.l	#0x1C5CA,(a4)	| 01C64A
@@ -26097,7 +26316,7 @@ loc_01C6E2:
 	bne.w	loc_01C750	| 01C718
 	movea.l	#0x9432,a0	| 01C71C
 	move.w	#0x9000,d0	| 01C722
-	jsr	(sub_00B342).l	| 01C726
+	jsr	(Object_CreateAtSelf).l	| 01C726
 	move.w	#0x1800,0xA(a1)	| 01C72C
 	move.l	a1,0x64(a4)	| 01C732
 	bset.b	#0x1,0x26(a4)	| 01C736
@@ -26107,27 +26326,28 @@ loc_01C6E2:
 loc_01C750:
 	rts	| 01C750
 loc_01C752:
-	jsr	(sub_0012CE).l	| 01C752
+	jsr	(Player_Move).l	| 01C752
 	move.w	#0xA0,0x10(a4)	| 01C758
 	move.w	#0x1B0,0x14(a4)	| 01C75E
-	jsr	(sub_0013B6).l	| 01C764
-	jsr	(sub_0016EA).l	| 01C76A
-	jsr	(sub_00120A).l	| 01C770
+	jsr	(Player_RotateUnit).l	| 01C764
+	jsr	(Player_Shoot).l	| 01C76A
+	jsr	(Player_Draw).l	| 01C770
 	rts	| 01C776
-loc_01C778:
-	move.b	#0x0,(ram_108020-A5_BASE,a5)	| 01C778
+| State_CardLoad [C] game state: LOAD OK? with the round and the stage of the memory card
+State_CardLoad:
+	move.b	#0x0,(Scroll_ShowFlags-A5_BASE,a5)	| 01C778
 	movea.w	#0x7002,a0	| 01C77E
 	move.w	#0xFF,d0	| 01C782
 	move.w	#0x26,d1	| 01C786
 	move.w	#0x1B,d2	| 01C78A
-	jsr	(sub_00B828).l	| 01C78E
+	jsr	(Fix_Fill).l	| 01C78E
 	tst.b	(BIOS_MVS_FLAG-A5_BASE,a5)	| 01C794
 	beq.w	loc_01C7AE	| 01C798
-	move.w	#0x0,(ram_107DFA-A5_BASE,a5)	| 01C79C
-	move.w	#0x0,(ram_107DF6-A5_BASE,a5)	| 01C7A2
-	move.w	#0x0,(ram_107DF8-A5_BASE,a5)	| 01C7A8
+	move.w	#0x0,(Loop_Number-A5_BASE,a5)	| 01C79C
+	move.w	#0x0,(Stage_Number-A5_BASE,a5)	| 01C7A2
+	move.w	#0x0,(Area_Number-A5_BASE,a5)	| 01C7A8
 loc_01C7AE:
-	jsr	(sub_01CC88,pc)	| 01C7AE
+	jsr	(Card_ReadSave,pc)	| 01C7AE
 	nop	| 01C7B2
 	bcs.w	loc_01C992	| 01C7B4
 	move.w	#0x0,0x40(a4)	| 01C7B8
@@ -26135,26 +26355,26 @@ loc_01C7AE:
 	move.w	#0x10,d0	| 01C7C4
 	move.w	#0x4,d1	| 01C7C8
 	move.w	#0xEB00,d5	| 01C7CC
-	jsr	(sub_01CD98,pc)	| 01C7D0
+	jsr	(Text_DrawLarge,pc)	| 01C7D0
 	nop	| 01C7D4
 	movea.l	#0x4997C,a0	| 01C7D6
 	move.w	#0xB,d0	| 01C7DC
 	move.w	#0xE,d1	| 01C7E0
 	move.w	#0xEB00,d5	| 01C7E4
-	jsr	(sub_01CD98,pc)	| 01C7E8
+	jsr	(Text_DrawLarge,pc)	| 01C7E8
 	nop	| 01C7EC
 	movea.l	#0x49980,a0	| 01C7EE
 	move.w	#0x19,d0	| 01C7F4
 	move.w	#0xE,d1	| 01C7F8
 	move.w	#0xEB00,d5	| 01C7FC
-	jsr	(sub_01CD98,pc)	| 01C800
+	jsr	(Text_DrawLarge,pc)	| 01C800
 	nop	| 01C804
 	movea.l	#0x49984,a0	| 01C806
 	move.w	#0xD,d0	| 01C80C
 	move.w	#0x14,d1	| 01C810
 	move.w	#0xF500,d5	| 01C814
-	jsr	(sub_00A3AA).l	| 01C818
-	move.w	(ram_107DFA-A5_BASE,a5),d0	| 01C81E
+	jsr	(Text_DrawAt).l	| 01C818
+	move.w	(Loop_Number-A5_BASE,a5),d0	| 01C81E
 	addq.w	#0x1,d0	| 01C822
 	lsl.w	#0x2,d0	| 01C824
 	movea.l	#0x49A64,a0	| 01C826
@@ -26162,9 +26382,9 @@ loc_01C7AE:
 	move.w	#0x8,d0	| 01C830
 	move.w	#0x8,d1	| 01C834
 	move.w	#0xE600,d5	| 01C838
-	jsr	(sub_01CD98,pc)	| 01C83C
+	jsr	(Text_DrawLarge,pc)	| 01C83C
 	nop	| 01C840
-	move.w	(ram_107DF6-A5_BASE,a5),d0	| 01C842
+	move.w	(Stage_Number-A5_BASE,a5),d0	| 01C842
 	addq.w	#0x1,d0	| 01C846
 	lsl.w	#0x2,d0	| 01C848
 	movea.l	#0x49A64,a0	| 01C84A
@@ -26172,24 +26392,24 @@ loc_01C7AE:
 	move.w	#0xE,d0	| 01C854
 	move.w	#0x8,d1	| 01C858
 	move.w	#0xE600,d5	| 01C85C
-	jsr	(sub_01CD98,pc)	| 01C860
+	jsr	(Text_DrawLarge,pc)	| 01C860
 	nop	| 01C864
 	movea.l	#0x49976,a0	| 01C866
 	move.w	#0x13,d0	| 01C86C
 	move.w	#0x8,d1	| 01C870
 	move.w	#0xEB00,d5	| 01C874
-	jsr	(sub_01CD98,pc)	| 01C878
+	jsr	(Text_DrawLarge,pc)	| 01C878
 	nop	| 01C87C
 	movea.l	#0x49996,a0	| 01C87E
 	move.w	#0xD,d0	| 01C884
 	move.w	#0x8,d1	| 01C888
 	move.w	#0xEB00,d5	| 01C88C
-	jsr	(sub_01CD98,pc)	| 01C890
+	jsr	(Text_DrawLarge,pc)	| 01C890
 	nop	| 01C894
 	move.w	#0xA,0x50(a4)	| 01C896
 	move.w	#0x3C,0x52(a4)	| 01C89C
 	move.l	a4,-(a7)	| 01C8A2
-	movea.l	#ram_104104,a4	| 01C8A4
+	movea.l	#GameState,a4	| 01C8A4
 	move.l	#0x1C8B2,(a4)	| 01C8AA
 	movea.l	(a7)+,a4	| 01C8B0
 	movea.l	#0x49992,a0	| 01C8B2
@@ -26202,16 +26422,16 @@ loc_01C8D2:
 	move.w	#0x12,d0	| 01C8D2
 	move.w	#0xE,d1	| 01C8D6
 	move.w	#0xEB00,d5	| 01C8DA
-	jsr	(sub_01CD98,pc)	| 01C8DE
+	jsr	(Text_DrawLarge,pc)	| 01C8DE
 	nop	| 01C8E2
 	movea.l	a6,a0	| 01C8E4
 	move.w	#0x16,d0	| 01C8E6
 	move.w	#0xE,d1	| 01C8EA
 	move.w	#0xEB00,d5	| 01C8EE
-	jsr	(sub_01CD98,pc)	| 01C8F2
+	jsr	(Text_DrawLarge,pc)	| 01C8F2
 	nop	| 01C8F6
 	move.l	a4,-(a7)	| 01C8F8
-	movea.l	#ram_104104,a4	| 01C8FA
+	movea.l	#GameState,a4	| 01C8FA
 	move.l	#0x1C908,(a4)	| 01C900
 	movea.l	(a7)+,a4	| 01C906
 	subq.w	#0x1,0x52(a4)	| 01C908
@@ -26227,17 +26447,17 @@ loc_01C91E:
 	move.w	#0x12,d0	| 01C92E
 	move.w	#0x16,d1	| 01C932
 	move.w	#0xE600,d5	| 01C936
-	jsr	(sub_01CD98,pc)	| 01C93A
+	jsr	(Text_DrawLarge,pc)	| 01C93A
 	nop	| 01C93E
-	move.b	(ram_108036-A5_BASE,a5),d0	| 01C940
-	move.b	(ram_108037-A5_BASE,a5),d1	| 01C944
+	move.b	(Pad1_Pressed-A5_BASE,a5),d0	| 01C940
+	move.b	(Pad2_Pressed-A5_BASE,a5),d1	| 01C944
 	or.b	d1,d0	| 01C948
 	andi.b	#0x1C,d0	| 01C94A
 	beq.w	loc_01C9DC	| 01C94E
 	btst.b	#0x4,d0	| 01C952
 	bne.w	loc_01C972	| 01C956
 	move.l	a4,-(a7)	| 01C95A
-	movea.l	#ram_104104,a4	| 01C95C
+	movea.l	#GameState,a4	| 01C95C
 	move.l	#0x1C8B2,(a4)	| 01C962
 	movea.l	(a7)+,a4	| 01C968
 	eori.w	#0x1,0x40(a4)	| 01C96A
@@ -26250,8 +26470,8 @@ loc_01C972:
 	btst.b	#0x5,(REG_STATUS_B).l	| 01C986
 	beq.w	loc_01C9A8	| 01C98E
 loc_01C992:
-	move.w	#0x0,(ram_107DFA-A5_BASE,a5)	| 01C992
-	move.w	#0x0,(ram_107DF6-A5_BASE,a5)	| 01C998
+	move.w	#0x0,(Loop_Number-A5_BASE,a5)	| 01C992
+	move.w	#0x0,(Stage_Number-A5_BASE,a5)	| 01C998
 	move.w	#0x1,0x40(a4)	| 01C99E
 	bra.w	loc_01C9C6	| 01C9A4
 loc_01C9A8:
@@ -26259,13 +26479,13 @@ loc_01C9A8:
 	move.w	#0xA,d0	| 01C9AE
 	move.w	#0xE,d1	| 01C9B2
 	move.w	#0xEB00,d5	| 01C9B6
-	jsr	(sub_01CD98,pc)	| 01C9BA
+	jsr	(Text_DrawLarge,pc)	| 01C9BA
 	nop	| 01C9BE
 	move.w	#0x3C,0x40(a4)	| 01C9C0
 loc_01C9C6:
-	move.w	#0x0,(ram_107DF8-A5_BASE,a5)	| 01C9C6
+	move.w	#0x0,(Area_Number-A5_BASE,a5)	| 01C9C6
 	move.l	a4,-(a7)	| 01C9CC
-	movea.l	#ram_104104,a4	| 01C9CE
+	movea.l	#GameState,a4	| 01C9CE
 	move.l	#loc_01C9DE,(a4)	| 01C9D4
 	movea.l	(a7)+,a4	| 01C9DA
 loc_01C9DC:
@@ -26274,18 +26494,19 @@ loc_01C9DE:
 	subq.w	#0x1,0x40(a4)	| 01C9DE
 	bne.w	loc_01C9F6	| 01C9E2
 	move.l	a4,-(a7)	| 01C9E6
-	movea.l	#ram_104104,a4	| 01C9E8
-	move.l	#loc_003542,(a4)	| 01C9EE
+	movea.l	#GameState,a4	| 01C9E8
+	move.l	#State_ReadySetup,(a4)	| 01C9EE
 	movea.l	(a7)+,a4	| 01C9F4
 loc_01C9F6:
 	rts	| 01C9F6
-loc_01C9F8:
-	move.b	#0x0,(ram_108020-A5_BASE,a5)	| 01C9F8
+| State_CardSave [C] game state: SAVE OK? after the game over
+State_CardSave:
+	move.b	#0x0,(Scroll_ShowFlags-A5_BASE,a5)	| 01C9F8
 	movea.w	#0x7002,a0	| 01C9FE
 	move.w	#0xFF,d0	| 01CA02
 	move.w	#0x26,d1	| 01CA06
 	move.w	#0x1B,d2	| 01CA0A
-	jsr	(sub_00B828).l	| 01CA0E
+	jsr	(Fix_Fill).l	| 01CA0E
 	btst.b	#0x4,(REG_STATUS_B).l	| 01CA14
 	bne.w	loc_01CC5A	| 01CA1C
 	btst.b	#0x5,(REG_STATUS_B).l	| 01CA20
@@ -26295,26 +26516,26 @@ loc_01C9F8:
 	move.w	#0x10,d0	| 01CA38
 	move.w	#0x4,d1	| 01CA3C
 	move.w	#0xEB00,d5	| 01CA40
-	jsr	(sub_01CD98,pc)	| 01CA44
+	jsr	(Text_DrawLarge,pc)	| 01CA44
 	nop	| 01CA48
 	movea.l	#0x4997C,a0	| 01CA4A
 	move.w	#0xB,d0	| 01CA50
 	move.w	#0xE,d1	| 01CA54
 	move.w	#0xEB00,d5	| 01CA58
-	jsr	(sub_01CD98,pc)	| 01CA5C
+	jsr	(Text_DrawLarge,pc)	| 01CA5C
 	nop	| 01CA60
 	movea.l	#0x49980,a0	| 01CA62
 	move.w	#0x19,d0	| 01CA68
 	move.w	#0xE,d1	| 01CA6C
 	move.w	#0xEB00,d5	| 01CA70
-	jsr	(sub_01CD98,pc)	| 01CA74
+	jsr	(Text_DrawLarge,pc)	| 01CA74
 	nop	| 01CA78
 	movea.l	#0x49984,a0	| 01CA7A
 	move.w	#0xD,d0	| 01CA80
 	move.w	#0x14,d1	| 01CA84
 	move.w	#0xF500,d5	| 01CA88
-	jsr	(sub_00A3AA).l	| 01CA8C
-	move.w	(ram_107DFA-A5_BASE,a5),d0	| 01CA92
+	jsr	(Text_DrawAt).l	| 01CA8C
+	move.w	(Loop_Number-A5_BASE,a5),d0	| 01CA92
 	addq.w	#0x1,d0	| 01CA96
 	lsl.w	#0x2,d0	| 01CA98
 	movea.l	#0x49A64,a0	| 01CA9A
@@ -26322,9 +26543,9 @@ loc_01C9F8:
 	move.w	#0x8,d0	| 01CAA4
 	move.w	#0x8,d1	| 01CAA8
 	move.w	#0xE600,d5	| 01CAAC
-	jsr	(sub_01CD98,pc)	| 01CAB0
+	jsr	(Text_DrawLarge,pc)	| 01CAB0
 	nop	| 01CAB4
-	move.w	(ram_107DF6-A5_BASE,a5),d0	| 01CAB6
+	move.w	(Stage_Number-A5_BASE,a5),d0	| 01CAB6
 	addq.w	#0x1,d0	| 01CABA
 	lsl.w	#0x2,d0	| 01CABC
 	movea.l	#0x49A64,a0	| 01CABE
@@ -26332,24 +26553,24 @@ loc_01C9F8:
 	move.w	#0xE,d0	| 01CAC8
 	move.w	#0x8,d1	| 01CACC
 	move.w	#0xE600,d5	| 01CAD0
-	jsr	(sub_01CD98,pc)	| 01CAD4
+	jsr	(Text_DrawLarge,pc)	| 01CAD4
 	nop	| 01CAD8
 	movea.l	#0x49976,a0	| 01CADA
 	move.w	#0x13,d0	| 01CAE0
 	move.w	#0x8,d1	| 01CAE4
 	move.w	#0xEB00,d5	| 01CAE8
-	jsr	(sub_01CD98,pc)	| 01CAEC
+	jsr	(Text_DrawLarge,pc)	| 01CAEC
 	nop	| 01CAF0
 	movea.l	#0x49996,a0	| 01CAF2
 	move.w	#0xD,d0	| 01CAF8
 	move.w	#0x8,d1	| 01CAFC
 	move.w	#0xEB00,d5	| 01CB00
-	jsr	(sub_01CD98,pc)	| 01CB04
+	jsr	(Text_DrawLarge,pc)	| 01CB04
 	nop	| 01CB08
 	move.w	#0xA,0x50(a4)	| 01CB0A
 	move.w	#0x3C,0x52(a4)	| 01CB10
 	move.l	a4,-(a7)	| 01CB16
-	movea.l	#ram_104104,a4	| 01CB18
+	movea.l	#GameState,a4	| 01CB18
 	move.l	#0x1CB26,(a4)	| 01CB1E
 	movea.l	(a7)+,a4	| 01CB24
 	movea.l	#0x49992,a0	| 01CB26
@@ -26362,16 +26583,16 @@ loc_01CB46:
 	move.w	#0x12,d0	| 01CB46
 	move.w	#0xE,d1	| 01CB4A
 	move.w	#0xEB00,d5	| 01CB4E
-	jsr	(sub_01CD98,pc)	| 01CB52
+	jsr	(Text_DrawLarge,pc)	| 01CB52
 	nop	| 01CB56
 	movea.l	a6,a0	| 01CB58
 	move.w	#0x16,d0	| 01CB5A
 	move.w	#0xE,d1	| 01CB5E
 	move.w	#0xEB00,d5	| 01CB62
-	jsr	(sub_01CD98,pc)	| 01CB66
+	jsr	(Text_DrawLarge,pc)	| 01CB66
 	nop	| 01CB6A
 	move.l	a4,-(a7)	| 01CB6C
-	movea.l	#ram_104104,a4	| 01CB6E
+	movea.l	#GameState,a4	| 01CB6E
 	move.l	#0x1CB7C,(a4)	| 01CB74
 	movea.l	(a7)+,a4	| 01CB7A
 	subq.w	#0x1,0x52(a4)	| 01CB7C
@@ -26387,17 +26608,17 @@ loc_01CB92:
 	move.w	#0x12,d0	| 01CBA2
 	move.w	#0x16,d1	| 01CBA6
 	move.w	#0xE600,d5	| 01CBAA
-	jsr	(sub_01CD98,pc)	| 01CBAE
+	jsr	(Text_DrawLarge,pc)	| 01CBAE
 	nop	| 01CBB2
-	move.b	(ram_108036-A5_BASE,a5),d0	| 01CBB4
-	move.b	(ram_108037-A5_BASE,a5),d1	| 01CBB8
+	move.b	(Pad1_Pressed-A5_BASE,a5),d0	| 01CBB4
+	move.b	(Pad2_Pressed-A5_BASE,a5),d1	| 01CBB8
 	or.b	d1,d0	| 01CBBC
 	andi.b	#0x1C,d0	| 01CBBE
 	beq.w	loc_01CBE4	| 01CBC2
 	btst.b	#0x4,d0	| 01CBC6
 	bne.w	loc_01CBE6	| 01CBCA
 	move.l	a4,-(a7)	| 01CBCE
-	movea.l	#ram_104104,a4	| 01CBD0
+	movea.l	#GameState,a4	| 01CBD0
 	move.l	#0x1CB26,(a4)	| 01CBD6
 	movea.l	(a7)+,a4	| 01CBDC
 	eori.w	#0x1,0x40(a4)	| 01CBDE
@@ -26407,7 +26628,7 @@ loc_01CBE6:
 	tst.w	0x40(a4)	| 01CBE6
 	bne.w	loc_01CC5A	| 01CBEA
 	move.l	a4,-(a7)	| 01CBEE
-	movea.l	#ram_104104,a4	| 01CBF0
+	movea.l	#GameState,a4	| 01CBF0
 	move.l	#0x1CC52,(a4)	| 01CBF6
 	movea.l	(a7)+,a4	| 01CBFC
 	move.w	#0x3C,0x40(a4)	| 01CBFE
@@ -26415,7 +26636,7 @@ loc_01CBE6:
 	move.w	#0xA,d0	| 01CC0A
 	move.w	#0xE,d1	| 01CC0E
 	move.w	#0xEB00,d5	| 01CC12
-	jsr	(sub_01CD98,pc)	| 01CC16
+	jsr	(Text_DrawLarge,pc)	| 01CC16
 	nop	| 01CC1A
 	move.w	#0x3C,0x40(a4)	| 01CC1C
 	move.b	#0x0,(REG_CRDUNLOCK1).l	| 01CC22
@@ -26430,23 +26651,24 @@ loc_01CBE6:
 	subq.w	#0x1,0x40(a4)	| 01CC52
 	bne.w	loc_01CC86	| 01CC56
 loc_01CC5A:
-	move.w	#0x0,(ram_107DFA-A5_BASE,a5)	| 01CC5A
-	move.w	#0x0,(ram_107DF6-A5_BASE,a5)	| 01CC60
-	move.w	#0x0,(ram_107DF8-A5_BASE,a5)	| 01CC66
+	move.w	#0x0,(Loop_Number-A5_BASE,a5)	| 01CC5A
+	move.w	#0x0,(Stage_Number-A5_BASE,a5)	| 01CC60
+	move.w	#0x0,(Area_Number-A5_BASE,a5)	| 01CC66
 	move.w	#0x55,d0	| 01CC6C
-	jsr	(sub_00BECA).l	| 01CC70
+	jsr	(Sound_Queue).l	| 01CC70
 	move.l	a4,-(a7)	| 01CC76
-	movea.l	#ram_104104,a4	| 01CC78
-	move.l	#loc_01AC1A,(a4)	| 01CC7E
+	movea.l	#GameState,a4	| 01CC78
+	move.l	#State_RankingSetup,(a4)	| 01CC7E
 	movea.l	(a7)+,a4	| 01CC84
 loc_01CC86:
 	rts	| 01CC86
-sub_01CC88:
+| Card_ReadSave [C] reads the save of the memory card (system ROM CARD); carry when there is none
+Card_ReadSave:
 	movem.l	d0-d7/a0-a6,-(a7)	| 01CC88
 	move.b	#0x2,(BIOS_CRDF-A5_BASE,a5)	| 01CC8C
 	move.w	#0x24,(BIOS_CRDNGH-A5_BASE,a5)	| 01CC92
 	move.b	#0x0,(BIOS_CRDFILE-A5_BASE,a5)	| 01CC98
-	move.l	#ram_107DE2,(BIOS_CRDPTR-A5_BASE,a5)	| 01CC9E
+	move.l	#Card_Buffer,(BIOS_CRDPTR-A5_BASE,a5)	| 01CC9E
 	move.w	#0x1A,(BIOS_CRDSIZE-A5_BASE,a5)	| 01CCA6
 	move.l	a5,-(a7)	| 01CCAC
 	jsr	(CARD).l	| 01CCAE
@@ -26465,12 +26687,12 @@ sub_01CCD2:
 	move.b	#0x3,(BIOS_CRDF-A5_BASE,a5)	| 01CCD6
 	move.w	#0x24,(BIOS_CRDNGH-A5_BASE,a5)	| 01CCDC
 	move.b	#0x0,(BIOS_CRDFILE-A5_BASE,a5)	| 01CCE2
-	move.l	#0x4C415354,(ram_107DE2).l	| 01CCE8
+	move.l	#0x4C415354,(Card_Buffer).l	| 01CCE8
 	move.l	#0x20524553,(ram_107DE6).l	| 01CCF2
 	move.l	#0x4F525420,(ram_107DEA).l	| 01CCFC
 	move.l	#0x20202020,(ram_107DEE).l	| 01CD06
 	move.l	#0x20202020,(ram_107DF2).l	| 01CD10
-	move.l	#ram_107DE2,(BIOS_CRDPTR-A5_BASE,a5)	| 01CD1A
+	move.l	#Card_Buffer,(BIOS_CRDPTR-A5_BASE,a5)	| 01CD1A
 	move.w	#0x1A,(BIOS_CRDSIZE-A5_BASE,a5)	| 01CD22
 	move.l	a5,-(a7)	| 01CD28
 	jsr	(CARD).l	| 01CD2A
@@ -26481,7 +26703,7 @@ sub_01CCD2:
 	move.w	#0xFF,d0	| 01CD3E
 	move.w	#0x26,d1	| 01CD42
 	move.w	#0x1B,d2	| 01CD46
-	jsr	(sub_00B828).l	| 01CD4A
+	jsr	(Fix_Fill).l	| 01CD4A
 	move.l	a5,-(a7)	| 01CD50
 	jsr	(CARD_ERROR).l	| 01CD52
 	movea.l	(a7)+,a5	| 01CD58
@@ -26502,7 +26724,8 @@ sub_01CD76:
 	jsr	(CARD).l	| 01CD8C
 	movem.l	(a7)+,d0-d7/a0-a6	| 01CD92
 	rts	| 01CD96
-sub_01CD98:
+| Text_DrawLarge [C] large letters, four fix tiles each
+Text_DrawLarge:
 	movea.l	#0x499B8,a1	| 01CD98
 	subq.w	#0x1,d0	| 01CD9E
 	lsl.w	#0x5,d0	| 01CDA0
@@ -26548,7 +26771,7 @@ loc_01CE68:
 	move.w	#0xFB00,0x1A(a4)	| 01CE74
 	move.w	#0x1F00,0x34(a4)	| 01CE7A
 	move.w	#0x0,0x70(a4)	| 01CE80
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01CE86
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01CE86
 	lsl.w	#0x1,d0	| 01CE8A
 	movea.l	#0x1CE10,a0	| 01CE8C
 	move.w	(a0,d0.w),0x50(a4)	| 01CE92
@@ -26561,7 +26784,7 @@ loc_01CE68:
 	move.w	#0x5,0x22(a4)	| 01CEBE
 	move.w	#0x10,0x40(a4)	| 01CEC4
 	move.l	#0x1CED0,(a4)	| 01CECA
-	jsr	(sub_00A3A0).l	| 01CED0
+	jsr	(Direction32_ToPlayer).l	| 01CED0
 	move.w	d0,0x40(a4)	| 01CED6
 	movea.l	#0x1D08A,a0	| 01CEDA
 	move.w	0x40(a4),d0	| 01CEE0
@@ -26588,66 +26811,66 @@ loc_01CF1A:
 loc_01CF46:
 	move.l	#0x14000,0x3C(a4)	| 01CF46
 loc_01CF4E:
-	jsr	(sub_00A950).l	| 01CF4E
-	jsr	(sub_00A95A).l	| 01CF54
+	jsr	(Object_MoveX).l	| 01CF4E
+	jsr	(Object_MoveY).l	| 01CF54
 	jsr	(sub_01D05C,pc)	| 01CF5A
 	nop	| 01CF5E
 	subq.w	#0x1,0x50(a4)	| 01CF60
 	bne.w	loc_01CF90	| 01CF64
 	move.w	0x52(a4),0x50(a4)	| 01CF68
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01CF6E
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01CF6E
 	movea.l	#0x1CE50,a0	| 01CF72
 	move.b	(a0,d0.w),d0	| 01CF78
 	andi.w	#0xFF,d0	| 01CF7C
 	movea.l	#0x4B000,a0	| 01CF80
 	movea.l	(a0,d0.w),a6	| 01CF86
-	jsr	(sub_00B202).l	| 01CF8A
+	jsr	(EnemyShot_Create).l	| 01CF8A
 loc_01CF90:
 	subq.w	#0x1,0x54(a4)	| 01CF90
 	bne.w	loc_01CFC4	| 01CF94
 	movea.l	#loc_01D04C,a0	| 01CF98
 	move.w	#0xFFF0,d0	| 01CF9E
-	jsr	(sub_00B342).l	| 01CFA2
+	jsr	(Object_CreateAtSelf).l	| 01CFA2
 	move.l	#0xFFF00000,0x10(a1)	| 01CFA8
 	move.l	#0x1800000,0x14(a1)	| 01CFB0
 	move.b	#0x0,0x26(a1)	| 01CFB8
 	move.l	#loc_01CFDA,(a4)	| 01CFBE
 loc_01CFC4:
-	jsr	(sub_00A5CA).l	| 01CFC4
-	jsr	(sub_00A4EA).l	| 01CFCA
+	jsr	(Collision_WithPlayers).l	| 01CFC4
+	jsr	(Collision_WithShots).l	| 01CFCA
 	tst.w	0x20(a4)	| 01CFD0
 	beq.w	loc_01D038	| 01CFD4
 	rts	| 01CFD8
 loc_01CFDA:
 	movea.l	0x2C(a4),a0	| 01CFDA
-	jsr	(sub_00A150).l	| 01CFDE
-	jsr	(sub_00AB82).l	| 01CFE4
+	jsr	(Direction32_To).l	| 01CFDE
+	jsr	(Object_TurnToward).l	| 01CFE4
 	movea.l	#0x4B440,a0	| 01CFEA
-	jsr	(sub_00B090).l	| 01CFF0
-	jsr	(sub_00A950).l	| 01CFF6
-	jsr	(sub_00A95A).l	| 01CFFC
+	jsr	(Object_SetVelocity).l	| 01CFF0
+	jsr	(Object_MoveX).l	| 01CFF6
+	jsr	(Object_MoveY).l	| 01CFFC
 	jsr	(sub_01D05C,pc)	| 01D002
 	nop	| 01D006
-	jsr	(sub_00A44E).l	| 01D008
+	jsr	(Object_CheckOffscreen).l	| 01D008
 	bcc.w	loc_01D022	| 01D00E
 	movea.l	0x2C(a4),a0	| 01D012
 	move.b	#0xFF,0x26(a0)	| 01D016
-	jsr	(loc_00B3EE).l	| 01D01C
+	jsr	(Object_Delete).l	| 01D01C
 loc_01D022:
-	jsr	(sub_00A5CA).l	| 01D022
-	jsr	(sub_00A4EA).l	| 01D028
+	jsr	(Collision_WithPlayers).l	| 01D022
+	jsr	(Collision_WithShots).l	| 01D028
 	tst.w	0x20(a4)	| 01D02E
 	beq.w	loc_01D038	| 01D032
 	rts	| 01D036
 loc_01D038:
 	move.l	#0x300,d0	| 01D038
-	jsr	(sub_00A738).l	| 01D03E
-	move.l	#loc_00AD10,(a4)	| 01D044
+	jsr	(Score_Add).l	| 01D03E
+	move.l	#Explosion_Start,(a4)	| 01D044
 	rts	| 01D04A
 loc_01D04C:
 	tst.b	0x26(a4)	| 01D04C
 	beq.w	loc_01D05A	| 01D050
-	jmp	(loc_00B3EE).l	| 01D054
+	jmp	(Object_Delete).l	| 01D054
 loc_01D05A:
 	rts	| 01D05A
 sub_01D05C:
@@ -26655,13 +26878,13 @@ sub_01D05C:
 	lsr.w	#0x1,d0	| 01D060
 	lsl.w	#0x2,d0	| 01D062
 	movea.l	#0x38C5C,a0	| 01D064
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 01D06A
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 01D06A
 	andi.w	#0x1,(a7)+	| 01D06E
 	bne.w	loc_01D07C	| 01D072
 	movea.l	#0x38C9C,a0	| 01D076
 loc_01D07C:
 	move.l	(a0,d0.w),0xC(a4)	| 01D07C
-	jsr	(sub_00B43E).l	| 01D082
+	jsr	(Sprite_Queue).l	| 01D082
 	rts	| 01D088
 	dc.b	0x00,0x00,0x10,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x0F,0xB1,0x00,0x00,0x03,0x2F
 	dc.b	0x00,0x00,0x0E,0xD8,0x00,0x00,0x06,0x2F,0x00,0x00,0x0D,0x5D,0x00,0x00,0x08,0xE3
@@ -26686,7 +26909,7 @@ loc_01D19A:
 	move.w	#0x1F00,0x34(a4)	| 01D1A6
 	move.w	#0x8000,0xA(a4)	| 01D1AC
 	movea.l	#0x49ACC,a0	| 01D1B2
-	jsr	(sub_00AA10).l	| 01D1B8
+	jsr	(Anim_Start).l	| 01D1B8
 	move.b	0x26(a4),d0	| 01D1BE
 	andi.w	#0xF,d0	| 01D1C2
 	move.b	0x27(a4),d1	| 01D1C6
@@ -26709,40 +26932,40 @@ loc_01D19A:
 	lsl.w	#0x3,d0	| 01D21A
 	movea.l	0x60(a4),a0	| 01D21C
 	move.l	(a0,d0.w),0x3C(a4)	| 01D220
-	jsr	(sub_00A950).l	| 01D226
-	jsr	(sub_00A95A).l	| 01D22C
+	jsr	(Object_MoveX).l	| 01D226
+	jsr	(Object_MoveY).l	| 01D22C
 	addi.l	#0x4000,0x40(a4)	| 01D232
 	move.w	0x50(a4),d0	| 01D23A
 	andi.w	#0x1,d0	| 01D23E
 	lsl.w	#0x2,d0	| 01D242
 	movea.l	#0x49ABC,a0	| 01D244
 	movea.l	(a0,d0.w),a0	| 01D24A
-	jsr	(sub_00AAD8).l	| 01D24E
+	jsr	(Anim_DrawUntilEnd).l	| 01D24E
 	bcc.w	loc_01D272	| 01D254
 	tst.l	0x3C(a4)	| 01D258
 	bne.w	loc_01D272	| 01D25C
 	eori.w	#0xFFFF,0x50(a4)	| 01D260
 	movea.l	#0x49ACC,a0	| 01D266
-	jsr	(sub_00AA10).l	| 01D26C
+	jsr	(Anim_Start).l	| 01D26C
 loc_01D272:
-	jsr	(sub_00A4EA).l	| 01D272
-	jsr	(sub_00A5CA).l	| 01D278
+	jsr	(Collision_WithShots).l	| 01D272
+	jsr	(Collision_WithPlayers).l	| 01D278
 	tst.w	0x20(a4)	| 01D27E
 	beq.w	loc_01D298	| 01D282
-	jsr	(sub_00A44E).l	| 01D286
+	jsr	(Object_CheckOffscreen).l	| 01D286
 	bcc.w	loc_01D296	| 01D28C
-	jmp	(loc_00B3EE).l	| 01D290
+	jmp	(Object_Delete).l	| 01D290
 loc_01D296:
 	rts	| 01D296
 loc_01D298:
-	movea.l	#loc_00B236,a0	| 01D298
+	movea.l	#ScoreItem_Popup,a0	| 01D298
 	move.w	#0xFF00,d0	| 01D29E
-	jsr	(sub_00B342).l	| 01D2A2
+	jsr	(Object_CreateAtSelf).l	| 01D2A2
 	move.l	#0x300,d0	| 01D2A8
-	jsr	(sub_00A738).l	| 01D2AE
+	jsr	(Score_Add).l	| 01D2AE
 	move.w	#0x10,0x40(a4)	| 01D2B4
 	move.w	#0x0,0x42(a4)	| 01D2BA
-	move.l	#loc_00AE18,(a4)	| 01D2C0
+	move.l	#Explosion_Series,(a4)	| 01D2C0
 	rts	| 01D2C6
 	dc.b	0x00,0xB4,0x00,0xB4,0x00,0xB4,0x00,0xB4,0x00,0xB4,0x00,0x78,0x00,0x78,0x00,0x78
 	dc.b	0x00,0x30,0x00,0x30,0x00,0x30,0x00,0x30,0x00,0x30,0x00,0x30,0x00,0x30,0x00,0x30
@@ -26762,7 +26985,7 @@ loc_01D320:
 	bne.w	loc_01D366	| 01D348
 	movea.l	#loc_01D368,a0	| 01D34C
 	move.w	#0xF000,d0	| 01D352
-	jsr	(sub_00B342).l	| 01D356
+	jsr	(Object_CreateAtSelf).l	| 01D356
 	addq.w	#0x1,0x40(a4)	| 01D35C
 	move.l	#0x1D32C,(a4)	| 01D360
 loc_01D366:
@@ -26777,11 +27000,11 @@ loc_01D368:
 	move.w	#0xA,0x20(a4)	| 01D38E
 	move.w	#0x8,0x22(a4)	| 01D394
 	movea.l	#0x49C24,a0	| 01D39A
-	jsr	(sub_00AA10).l	| 01D3A0
-	jsr	(sub_00A3A0).l	| 01D3A6
+	jsr	(Anim_Start).l	| 01D3A0
+	jsr	(Direction32_ToPlayer).l	| 01D3A6
 	move.w	d0,0x40(a4)	| 01D3AC
 	move.l	#0x1D3B6,(a4)	| 01D3B0
-	jsr	(sub_00A3A0).l	| 01D3B6
+	jsr	(Direction32_ToPlayer).l	| 01D3B6
 	move.w	d0,d1	| 01D3BC
 	move.w	0x40(a4),d2	| 01D3BE
 	addq.w	#0x8,d1	| 01D3C2
@@ -26818,66 +27041,66 @@ loc_01D41E:
 loc_01D44A:
 	move.l	#0x14000,0x3C(a4)	| 01D44A
 loc_01D452:
-	jsr	(sub_00A950).l	| 01D452
-	jsr	(sub_00A95A).l	| 01D458
+	jsr	(Object_MoveX).l	| 01D452
+	jsr	(Object_MoveY).l	| 01D458
 	jsr	(sub_01D560,pc)	| 01D45E
 	nop	| 01D462
 	subq.w	#0x1,0x50(a4)	| 01D464
 	bne.w	loc_01D494	| 01D468
 	move.w	0x52(a4),0x50(a4)	| 01D46C
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01D472
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01D472
 	movea.l	#0x1D308,a0	| 01D476
 	move.b	(a0,d0.w),d0	| 01D47C
 	andi.w	#0xFF,d0	| 01D480
 	movea.l	#0x4B000,a0	| 01D484
 	movea.l	(a0,d0.w),a6	| 01D48A
-	jsr	(sub_00B202).l	| 01D48E
+	jsr	(EnemyShot_Create).l	| 01D48E
 loc_01D494:
 	subq.w	#0x1,0x54(a4)	| 01D494
 	bne.w	loc_01D4C8	| 01D498
 	movea.l	#loc_01D550,a0	| 01D49C
 	move.w	#0xFFF0,d0	| 01D4A2
-	jsr	(sub_00B342).l	| 01D4A6
+	jsr	(Object_CreateAtSelf).l	| 01D4A6
 	move.l	#0xFFF00000,0x10(a1)	| 01D4AC
 	move.l	#0x1800000,0x14(a1)	| 01D4B4
 	move.b	#0x0,0x26(a1)	| 01D4BC
 	move.l	#loc_01D4DE,(a4)	| 01D4C2
 loc_01D4C8:
-	jsr	(sub_00A5CA).l	| 01D4C8
-	jsr	(sub_00A4EA).l	| 01D4CE
+	jsr	(Collision_WithPlayers).l	| 01D4C8
+	jsr	(Collision_WithShots).l	| 01D4CE
 	tst.w	0x20(a4)	| 01D4D4
 	beq.w	loc_01D53C	| 01D4D8
 	rts	| 01D4DC
 loc_01D4DE:
 	movea.l	0x2C(a4),a0	| 01D4DE
-	jsr	(sub_00A150).l	| 01D4E2
-	jsr	(sub_00AB82).l	| 01D4E8
+	jsr	(Direction32_To).l	| 01D4E2
+	jsr	(Object_TurnToward).l	| 01D4E8
 	movea.l	#0x4B440,a0	| 01D4EE
-	jsr	(sub_00B090).l	| 01D4F4
-	jsr	(sub_00A950).l	| 01D4FA
-	jsr	(sub_00A95A).l	| 01D500
+	jsr	(Object_SetVelocity).l	| 01D4F4
+	jsr	(Object_MoveX).l	| 01D4FA
+	jsr	(Object_MoveY).l	| 01D500
 	jsr	(sub_01D560,pc)	| 01D506
 	nop	| 01D50A
-	jsr	(sub_00A44E).l	| 01D50C
+	jsr	(Object_CheckOffscreen).l	| 01D50C
 	bcc.w	loc_01D526	| 01D512
 	movea.l	0x2C(a4),a0	| 01D516
 	move.b	#0xFF,0x26(a0)	| 01D51A
-	jsr	(loc_00B3EE).l	| 01D520
+	jsr	(Object_Delete).l	| 01D520
 loc_01D526:
-	jsr	(sub_00A5CA).l	| 01D526
-	jsr	(sub_00A4EA).l	| 01D52C
+	jsr	(Collision_WithPlayers).l	| 01D526
+	jsr	(Collision_WithShots).l	| 01D52C
 	tst.w	0x20(a4)	| 01D532
 	beq.w	loc_01D53C	| 01D536
 	rts	| 01D53A
 loc_01D53C:
 	move.l	#0x300,d0	| 01D53C
-	jsr	(sub_00A738).l	| 01D542
-	move.l	#loc_00AD10,(a4)	| 01D548
+	jsr	(Score_Add).l	| 01D542
+	move.l	#Explosion_Start,(a4)	| 01D548
 	rts	| 01D54E
 loc_01D550:
 	tst.b	0x26(a4)	| 01D550
 	beq.w	loc_01D55E	| 01D554
-	jmp	(loc_00B3EE).l	| 01D558
+	jmp	(Object_Delete).l	| 01D558
 loc_01D55E:
 	rts	| 01D55E
 sub_01D560:
@@ -26890,11 +27113,11 @@ sub_01D560:
 	bne.w	loc_01D582	| 01D578
 	movea.l	#0x2FF00,a0	| 01D57C
 loc_01D582:
-	jsr	(sub_00AAA8).l	| 01D582
+	jsr	(Anim_DrawAndStep).l	| 01D582
 	rts	| 01D588
 loc_01D58A:
 	move.l	#0x30140,0xC(a4)	| 01D58A
-	jsr	(sub_00B43E).l	| 01D592
+	jsr	(Sprite_Queue).l	| 01D592
 	subq.w	#0x1,0x60(a4)	| 01D598
 	rts	| 01D59C
 	dc.b	0x01,0xE0,0x01,0xE0,0x01,0xE0,0x01,0xE0,0x01,0xE0,0x01,0xE0,0x01,0xE0,0x01,0xE0
@@ -26911,7 +27134,7 @@ loc_01D5FE:
 loc_01D60E:
 	movea.l	#loc_01D6B4,a0	| 01D60E
 	move.w	#0x9000,d0	| 01D614
-	jsr	(sub_00B342).l	| 01D618
+	jsr	(Object_CreateAtSelf).l	| 01D618
 	bcs.w	loc_01D646	| 01D61E
 	move.w	0x40(a4),d0	| 01D622
 	lsl.w	#0x2,d0	| 01D626
@@ -26928,14 +27151,14 @@ loc_01D646:
 	subq.w	#0x3,d0	| 01D64E
 	subx.w	d0,d0	| 01D650
 	and.w	d0,0x40(a4)	| 01D652
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01D656
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01D656
 	lsl.w	#0x1,d0	| 01D65A
 	movea.l	#0x1D59E,a0	| 01D65C
 	move.w	(a0,d0.w),0x50(a4)	| 01D662
 	move.w	#0xED,d0	| 01D668
-	jsr	(sub_00BECA).l	| 01D66C
+	jsr	(Sound_Queue).l	| 01D66C
 	move.w	#0xEE,d0	| 01D672
-	jsr	(sub_00BECA).l	| 01D676
+	jsr	(Sound_Queue).l	| 01D676
 	move.l	#loc_01D68A,(a4)	| 01D67C
 	jsr	(sub_01D6A0,pc)	| 01D682
 	nop	| 01D686
@@ -26949,10 +27172,10 @@ loc_01D698:
 	nop	| 01D69C
 	rts	| 01D69E
 sub_01D6A0:
-	move.w	(ram_105394-A5_BASE,a5),d0	| 01D6A0
+	move.w	(Scroll1_X-A5_BASE,a5),d0	| 01D6A0
 	cmp.w	0x22(a4),d0	| 01D6A4
 	bcs.w	loc_01D6B2	| 01D6A8
-	jsr	(loc_00B3EE).l	| 01D6AC
+	jsr	(Object_Delete).l	| 01D6AC
 loc_01D6B2:
 	rts	| 01D6B2
 loc_01D6B4:
@@ -26968,33 +27191,33 @@ loc_01D6B4:
 	move.w	#0x1,0x22(a4)	| 01D6EC
 	move.l	#0x2FEE0,0x1C(a4)	| 01D6F2
 	movea.l	#0x2FE94,a0	| 01D6FA
-	jsr	(sub_00AA10).l	| 01D700
+	jsr	(Anim_Start).l	| 01D700
 	move.l	#0x1D712,(a4)	| 01D706
 	jsr	(sub_01D8D2,pc)	| 01D70C
 	nop	| 01D710
 	move.w	#0xF600,0x1A(a4)	| 01D712
 	movea.l	0x50(a4),a0	| 01D718
-	jsr	(sub_00AAA8).l	| 01D71C
+	jsr	(Anim_DrawAndStep).l	| 01D71C
 	bcc.w	loc_01D73E	| 01D722
 	move.w	#0x40,0x42(a4)	| 01D726
 	movea.l	#0x2FE90,a0	| 01D72C
-	jsr	(sub_00AA10).l	| 01D732
+	jsr	(Anim_Start).l	| 01D732
 	move.l	#loc_01D740,(a4)	| 01D738
 loc_01D73E:
 	rts	| 01D73E
 loc_01D740:
-	jsr	(sub_00A4EA).l	| 01D740
-	jsr	(sub_00A5CA).l	| 01D746
+	jsr	(Collision_WithShots).l	| 01D740
+	jsr	(Collision_WithPlayers).l	| 01D746
 	tst.w	0x20(a4)	| 01D74C
 	bne.w	loc_01D76E	| 01D750
 	move.l	#0x100,d0	| 01D754
-	jsr	(sub_00A738).l	| 01D75A
+	jsr	(Score_Add).l	| 01D75A
 	movea.l	0x28(a4),a0	| 01D760
 	subq.w	#0x1,0x50(a0)	| 01D764
-	jmp	(loc_00AD10).l	| 01D768
+	jmp	(Explosion_Start).l	| 01D768
 loc_01D76E:
 	move.w	#0xF800,0x1A(a4)	| 01D76E
-	jsr	(sub_00A3A0).l	| 01D774
+	jsr	(Direction32_ToPlayer).l	| 01D774
 	movea.l	a0,a6	| 01D77A
 	move.w	d0,0x40(a4)	| 01D77C
 	move.l	#0x2FEF0,0x50(a4)	| 01D780
@@ -27004,12 +27227,12 @@ loc_01D76E:
 	move.l	#0x2FF00,0x50(a4)	| 01D792
 loc_01D79A:
 	movea.l	0x50(a4),a0	| 01D79A
-	jsr	(sub_00AAA8).l	| 01D79E
+	jsr	(Anim_DrawAndStep).l	| 01D79E
 	subq.w	#0x1,0x42(a4)	| 01D7A4
 	bne.w	loc_01D7F4	| 01D7A8
 	movea.l	#loc_004F7E,a0	| 01D7AC
 	move.w	#0x7000,d0	| 01D7B2
-	jsr	(sub_00B342).l	| 01D7B6
+	jsr	(Object_CreateAtSelf).l	| 01D7B6
 	bcs.w	loc_01D7F4	| 01D7BC
 	move.l	a1,0x60(a4)	| 01D7C0
 	movea.l	a6,a0	| 01D7C4
@@ -27025,15 +27248,15 @@ loc_01D7F4:
 	rts	| 01D7F4
 loc_01D7F6:
 	movea.l	0x60(a4),a0	| 01D7F6
-	jsr	(sub_00A646).l	| 01D7FA
+	jsr	(Collision_BoxOverlap).l	| 01D7FA
 	bcc.w	loc_01D848	| 01D800
 	movea.l	0x60(a4),a0	| 01D804
 	move.w	#0xFFFF,0x40(a0)	| 01D808
 	movea.l	#0x2FE98,a0	| 01D80E
-	jsr	(sub_00AA10).l	| 01D814
+	jsr	(Anim_Start).l	| 01D814
 	move.w	#0xF600,0x1A(a4)	| 01D81A
 	move.l	#0x30090,0x54(a4)	| 01D820
-	jsr	(sub_00A3A0).l	| 01D828
+	jsr	(Direction32_ToPlayer).l	| 01D828
 	addq.w	#0x8,d0	| 01D82E
 	andi.w	#0x10,d0	| 01D830
 	beq.w	loc_01D840	| 01D834
@@ -27043,40 +27266,40 @@ loc_01D840:
 	rts	| 01D846
 loc_01D848:
 	movea.l	0x60(a4),a0	| 01D848
-	jsr	(sub_00A150).l	| 01D84C
+	jsr	(Direction32_To).l	| 01D84C
 	move.w	d0,0x40(a4)	| 01D852
 	movea.l	#0x1D5BE,a0	| 01D856
-	move.w	(ram_107DFC-A5_BASE,a5),d0	| 01D85C
+	move.w	(Difficulty_Rank-A5_BASE,a5),d0	| 01D85C
 	lsl.w	#0x2,d0	| 01D860
 	movea.l	(a0,d0.w),a0	| 01D862
-	jsr	(sub_00B090).l	| 01D866
-	jsr	(sub_00A950).l	| 01D86C
-	jsr	(sub_00A95A).l	| 01D872
-	jsr	(sub_00A4EA).l	| 01D878
-	jsr	(sub_00A5CA).l	| 01D87E
+	jsr	(Object_SetVelocity).l	| 01D866
+	jsr	(Object_MoveX).l	| 01D86C
+	jsr	(Object_MoveY).l	| 01D872
+	jsr	(Collision_WithShots).l	| 01D878
+	jsr	(Collision_WithPlayers).l	| 01D87E
 	tst.w	0x20(a4)	| 01D884
 	bne.w	loc_01D8B0	| 01D888
 	move.l	#0x100,d0	| 01D88C
-	jsr	(sub_00A738).l	| 01D892
+	jsr	(Score_Add).l	| 01D892
 	movea.l	0x28(a4),a0	| 01D898
 	subq.w	#0x1,0x50(a0)	| 01D89C
 	movea.l	0x60(a4),a0	| 01D8A0
 	move.w	#0xFFFF,0x40(a0)	| 01D8A4
-	jmp	(loc_00AD10).l	| 01D8AA
+	jmp	(Explosion_Start).l	| 01D8AA
 loc_01D8B0:
 	movea.l	0x50(a4),a0	| 01D8B0
-	jsr	(sub_00AAA8).l	| 01D8B4
+	jsr	(Anim_DrawAndStep).l	| 01D8B4
 	rts	| 01D8BA
 loc_01D8BC:
 	movea.l	0x54(a4),a0	| 01D8BC
-	jsr	(sub_00AAA8).l	| 01D8C0
+	jsr	(Anim_DrawAndStep).l	| 01D8C0
 	bcc.w	loc_01D8D0	| 01D8C6
-	jsr	(loc_00B3EE).l	| 01D8CA
+	jsr	(Object_Delete).l	| 01D8CA
 loc_01D8D0:
 	rts	| 01D8D0
 sub_01D8D2:
 	move.l	#0x2FF90,0x50(a4)	| 01D8D2
-	jsr	(sub_00A3A0).l	| 01D8DA
+	jsr	(Direction32_ToPlayer).l	| 01D8DA
 	addq.w	#0x8,d0	| 01D8E0
 	andi.w	#0x10,d0	| 01D8E2
 	beq.w	loc_01D8F2	| 01D8E6
@@ -31513,11 +31736,11 @@ loc_01D8F2:
 	dc.b	0x00,0x00,0x14,0x00,0xFF,0xFE,0xE0,0x00,0x00,0x03,0x30,0x00,0x00,0x00,0x2C,0x00
 	dc.b	0xFF,0xFD,0x00,0x00,0x00,0x04,0x00,0x00,0x00,0x00,0x2B,0x00,0xFF,0xFE,0xA0,0x00
 	dc.b	0x00,0x03,0xC0,0x00
-	dc.l	loc_002900
+	dc.l	State_OptionSetup
 	dc.b	0xFF,0xFF,0x00,0x00,0x00,0x03,0xC0,0x00
-	dc.l	loc_002900
+	dc.l	State_OptionSetup
 	dc.b	0xFF,0xFF,0x00,0x00,0x00,0x03,0xC0,0x00
-	dc.l	loc_002900
+	dc.l	State_OptionSetup
 	dc.b	0xFF,0xFE,0x10,0x00,0x00,0x03,0xC0,0x00,0x00,0x00,0x21,0x00,0xFF,0xFD,0x00,0x00
 	dc.b	0x00,0x04,0x00,0x00,0x00,0x00,0x2D,0x00,0xFF,0xFE,0xE0,0x00,0x00,0x03,0xA0,0x00
 	dc.b	0x00,0x00,0x2A,0x00,0xFF,0xFD,0x80,0x00,0x00,0x03,0x00,0x00,0x00,0x00,0x20,0x00
@@ -31958,11 +32181,11 @@ loc_01D8F2:
 	dc.b	0x00,0x08,0x00,0x08,0x00,0x08,0x00,0x08,0x00,0x10,0x00,0x10,0x00,0x20,0x00,0x00
 	dc.b	0x80,0x00,0x00,0x03,0x20,0x00,0x00,0x03,0x20,0x00,0x00,0x03,0x20,0x00,0x00,0x03
 	dc.b	0x1D,0x00,0x1C,0x00
-	dc.l	loc_0090EA
-	dc.l	loc_009146
-	dc.l	loc_0091A2
-	dc.l	loc_0091FE
-	dc.l	loc_009292
+	dc.l	Item_Laser
+	dc.l	Item_Missile
+	dc.l	Item_Bomb
+	dc.l	Item_SpeedUp
+	dc.l	Item_SpeedDown
 	dc.b	0x00,0x03,0x2A,0xE2,0x00,0x03,0x2A,0xF2,0x00,0x03,0x2B,0x02,0x00,0x03,0x2B,0x12
 	dc.b	0x00,0x03,0x2A,0x72,0x00,0x03,0x2A,0x82,0x00,0x03,0x2A,0x72,0x00,0x03,0x2A,0x92
 	dc.b	0x00,0x03,0x2A,0xA2,0x00,0x03,0x2A,0xB2,0x00,0x03,0x2A,0xC2,0x00,0x03,0x2A,0xD2
@@ -32137,7 +32360,7 @@ loc_01D8F2:
 	dc.b	0x06,0x60,0xFF,0xF0,0x01,0x88,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_0050E4
 	dc.b	0x06,0x70,0xFF,0xF0,0x01,0xA8,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x06,0x71,0x01,0x50,0x01,0x50,0x80,0x00,0x02,0x00,0x00,0x00
 	dc.l	loc_005070
 	dc.b	0x06,0x80,0xFF,0xF0,0x01,0xA8,0x80,0x00,0x03,0x00,0x00,0x00
@@ -32203,7 +32426,7 @@ loc_01D8F2:
 	dc.b	0x0D,0x26,0x01,0x50,0x01,0x80,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_01CE68
 	dc.b	0x0D,0x66,0x01,0x50,0x01,0x80,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x0D,0xDE,0x01,0x50,0x01,0xA8,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_01CE68
 	dc.b	0x0D,0xEE,0x00,0xB0,0x02,0x10,0x80,0x00,0x00,0x00,0x00,0x00
@@ -32244,17 +32467,17 @@ loc_01D8F2:
 	dc.b	0x00,0x00,0x01,0x50,0x01,0x90,0x80,0x00,0x00,0x04,0x00,0x00
 	dc.l	loc_00546A
 	dc.b	0x00,0x60,0x01,0x50,0x01,0x90,0x80,0x00,0x00,0x04,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x00,0x90,0x01,0x50,0x01,0xC0,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x00,0xA0,0x01,0x50,0x01,0x60,0x80,0x00,0x01,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x00,0xA1,0x01,0x50,0x01,0x80,0x80,0x00,0x03,0x00,0x00,0x00
 	dc.l	loc_015132
 	dc.b	0x00,0xC9,0x01,0x50,0x01,0x40,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_014860
 	dc.b	0x02,0x10,0x01,0x10,0x01,0x10,0x80,0x00,0x00,0x00,0x04,0xB0
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x02,0x90,0x01,0x50,0x01,0x90,0x80,0x00,0x01,0x00,0x00,0x00
 	dc.l	loc_01CE68
 	dc.b	0x02,0xD0,0x01,0x50,0x01,0x80,0x80,0x00,0x00,0x00,0x00,0x00
@@ -32262,7 +32485,7 @@ loc_01D8F2:
 	dc.b	0x03,0x70,0xFF,0xF0,0x01,0x80,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_01CE68
 	dc.b	0x03,0xF0,0x01,0x50,0x02,0x10,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x04,0xC0,0x01,0x50,0x01,0x70,0x80,0x00,0x01,0x00,0x00,0x00
 	dc.l	loc_0100D4
 	dc.b	0x04,0xE0,0x01,0x50,0x01,0xC8,0x80,0x00,0x00,0x00,0x00,0x00
@@ -32298,7 +32521,7 @@ loc_01D8F2:
 	dc.b	0x05,0xAA,0x01,0x50,0x01,0x60,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_005070
 	dc.b	0x06,0x31,0xFF,0xF0,0x01,0x98,0x80,0x00,0x02,0x04,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x06,0x50,0x01,0x50,0x01,0x80,0x80,0x00,0x03,0x00,0x00,0x00
 	dc.l	loc_015132
 	dc.b	0x06,0x69,0x01,0x50,0x01,0x40,0x80,0x00,0x00,0x00,0x00,0x00
@@ -32306,7 +32529,7 @@ loc_01D8F2:
 	dc.b	0x06,0xF9,0x01,0x50,0x01,0xE0,0x80,0x00,0xFF,0x00,0x00,0x00
 	dc.l	loc_015132
 	dc.b	0x07,0xCA,0x01,0x50,0x01,0x40,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x07,0xD0,0x01,0x50,0x01,0x88,0x80,0x00,0x01,0x00,0x00,0x00
 	dc.l	loc_00546A
 	dc.b	0x08,0x14,0x01,0x50,0x01,0x90,0x80,0x00,0x00,0x04,0x00,0x00
@@ -32374,11 +32597,11 @@ loc_01D8F2:
 	dc.b	0x0B,0x55,0x01,0x50,0x01,0xB0,0x80,0x00,0xFF,0x00,0x00,0x00
 	dc.l	loc_01073A
 	dc.b	0x0C,0x74,0x01,0x50,0x01,0xE0,0x80,0x00,0xFF,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x0C,0x76,0x01,0x50,0x01,0xA0,0x80,0x00,0x02,0x00,0x00,0x00
 	dc.l	loc_01D19A
 	dc.b	0x0C,0xD0,0x01,0x50,0x01,0x80,0x80,0x00,0x03,0x06,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x0C,0xD4,0x01,0x50,0x01,0x60,0x80,0x00,0x03,0x00,0x00,0x00
 	dc.l	loc_01D19A
 	dc.b	0x0D,0x10,0x01,0x50,0x01,0x78,0x80,0x00,0x03,0x06,0x00,0x00
@@ -32394,7 +32617,7 @@ loc_01D8F2:
 	dc.b	0x0D,0xB0,0x01,0x50,0x01,0xE0,0x80,0x00,0xFF,0x00,0x00,0x00
 	dc.l	loc_01D19A
 	dc.b	0x0D,0xCF,0x01,0x50,0x01,0x78,0x80,0x00,0x03,0x06,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x0D,0xD0,0x01,0x50,0x01,0x70,0x80,0x00,0x04,0x00,0x00,0x00
 	dc.l	loc_01073A
 	dc.b	0x0D,0xE0,0x01,0x50,0x01,0x30,0x80,0x00,0x00,0x00,0x00,0x00
@@ -32411,7 +32634,7 @@ loc_01D8F2:
 	dc.l	loc_01D320
 	dc.b	0x0F,0xB1,0x01,0x50,0x01,0x80,0x80,0x00,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF
 	dc.b	0xFF,0xEF,0x01,0x5F,0x02,0x70,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x00,0xE0,0x01,0x50,0x01,0x80,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_006D72
 	dc.b	0x16,0x08,0x01,0x50,0x01,0x30,0x80,0x00,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF
@@ -32426,7 +32649,7 @@ loc_01D8F2:
 	dc.b	0x00,0xC0,0x01,0x50,0x01,0xC0,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_006BFA
 	dc.b	0x01,0xC0,0x01,0x50,0x01,0x90,0x80,0x00,0x03,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x05,0xCC,0x01,0x50,0x01,0x90,0x80,0x00,0x02,0x00,0x00,0x00
 	dc.l	loc_01CE68
 	dc.b	0x05,0xE4,0x01,0x50,0x01,0xB0,0x80,0x00,0x00,0x00,0x00,0x00
@@ -32444,7 +32667,7 @@ loc_01D8F2:
 	dc.b	0x08,0x84,0x01,0x50,0x01,0x70,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_01718E
 	dc.b	0x08,0xB4,0x01,0x50,0x01,0x70,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x08,0xD0,0x01,0x50,0x01,0x90,0x80,0x00,0x03,0x00,0x00,0x00
 	dc.l	loc_01718E
 	dc.b	0x08,0xD4,0x01,0x50,0x01,0x60,0x80,0x00,0x00,0x00,0x00,0x00
@@ -32494,7 +32717,7 @@ loc_01D8F2:
 	dc.b	0x0A,0x94,0x01,0x50,0x01,0x70,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_01718E
 	dc.b	0x0A,0xA4,0x01,0x50,0x01,0x70,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x0A,0xAA,0x01,0x50,0x01,0xC0,0x80,0x00,0x04,0x00,0x00,0x00
 	dc.l	loc_01718E
 	dc.b	0x0A,0xC4,0x01,0x50,0x01,0x40,0x80,0x00,0x00,0x00,0x00,0x00
@@ -32546,7 +32769,7 @@ loc_01D8F2:
 	dc.b	0x0C,0xB4,0x01,0x50,0x01,0x80,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_01718E
 	dc.b	0x0C,0xD4,0x01,0x50,0x01,0x70,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x0C,0xDA,0x01,0x50,0x01,0x98,0x80,0x00,0x03,0x00,0x00,0x00
 	dc.l	loc_01718E
 	dc.b	0x0C,0xE8,0x01,0x50,0x01,0x70,0x80,0x00,0x00,0x00,0x00,0x00
@@ -32572,7 +32795,7 @@ loc_01D8F2:
 	dc.b	0x0E,0x00,0x01,0x50,0x01,0x40,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_01718E
 	dc.b	0x0E,0x28,0x01,0x50,0x01,0x40,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x0E,0x50,0x01,0x50,0x01,0xA0,0x80,0x00,0x01,0x00,0x00,0x00
 	dc.l	loc_01718E
 	dc.b	0x0E,0x51,0x01,0x50,0x01,0x40,0x80,0x00,0x00,0x00,0x00,0x00
@@ -32635,11 +32858,11 @@ loc_01D8F2:
 	dc.l	loc_01718E
 	dc.b	0x12,0xD4,0x01,0x50,0x01,0x40,0x80,0x00,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF
 	dc.b	0xFF,0xEF,0x01,0x5F,0x02,0x70,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x00,0x00,0x01,0x50,0x01,0x30,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x00,0x28,0x01,0x50,0x01,0x30,0x80,0x00,0x03,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x00,0x48,0x01,0x50,0x01,0x30,0x80,0x00,0x01,0x00,0x00,0x00
 	dc.l	loc_00DFD6
 	dc.b	0x00,0x70,0x01,0x50,0x01,0xD0,0x80,0x00,0x02,0x00,0x00,0x00
@@ -32647,17 +32870,17 @@ loc_01D8F2:
 	dc.b	0x00,0x81,0x01,0x50,0x01,0x30,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_00DFD6
 	dc.b	0x00,0x90,0x01,0x50,0x01,0xD0,0x80,0x00,0x02,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x00,0xA2,0x01,0x50,0x01,0xB0,0x80,0x00,0x02,0x00,0x00,0x00
 	dc.l	loc_00DFD6
 	dc.b	0x00,0xB1,0x01,0x50,0x01,0x30,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x00,0xC8,0x01,0x50,0x01,0x30,0x80,0x00,0x04,0x00,0x00,0x00
 	dc.l	loc_00DFD6
 	dc.b	0x00,0xD1,0x01,0x50,0x01,0x30,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_00DFD6
 	dc.b	0x00,0xE0,0x01,0x50,0x01,0xD0,0x80,0x00,0x02,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x00,0xF2,0x01,0x50,0x01,0x60,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_00DFD6
 	dc.b	0x01,0x20,0x01,0x50,0x01,0xD0,0x80,0x00,0x02,0x00,0x00,0x00
@@ -32711,7 +32934,7 @@ loc_01D8F2:
 	dc.b	0x04,0x32,0x01,0x50,0x01,0xD0,0x80,0x00,0x02,0x00,0x00,0x00
 	dc.l	loc_00E8CA
 	dc.b	0x05,0x00,0x01,0x80,0x01,0x80,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x05,0x90,0x01,0x50,0x01,0x30,0x80,0x00,0x02,0x00,0x00,0x00
 	dc.l	loc_006BFA
 	dc.b	0x05,0xC0,0x01,0x50,0x01,0xB0,0x80,0x00,0x01,0x00,0x00,0x00
@@ -32745,9 +32968,9 @@ loc_01D8F2:
 	dc.b	0x07,0x01,0x01,0x50,0x01,0xEC,0x80,0x00,0x00,0x00,0x00,0x54
 	dc.l	loc_00EC62
 	dc.b	0x07,0x10,0x01,0x50,0x01,0x20,0x80,0x00,0x00,0x00,0x00,0x68
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x07,0x50,0x01,0x50,0x01,0xB0,0x80,0x00,0x02,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x07,0x52,0x01,0x50,0x01,0x50,0x80,0x00,0x03,0x00,0x00,0x00
 	dc.l	loc_00EF06
 	dc.b	0x07,0x61,0x01,0x50,0x01,0xEC,0x80,0x00,0x00,0x00,0x00,0x38
@@ -32757,11 +32980,11 @@ loc_01D8F2:
 	dc.b	0x07,0xA1,0x01,0x50,0x01,0xEC,0x80,0x00,0x00,0x00,0x00,0xB8
 	dc.l	loc_00EC62
 	dc.b	0x07,0xC0,0x01,0x50,0x01,0x20,0x80,0x00,0x00,0x00,0x00,0xC0
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x08,0x20,0x01,0x50,0x01,0x30,0x80,0x00,0x03,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x08,0x40,0x01,0x50,0x01,0x30,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x08,0x60,0x01,0x50,0x01,0x30,0x80,0x00,0x04,0x00,0x00,0x00
 	dc.l	loc_00E8CA
 	dc.b	0x08,0x90,0x01,0x80,0x01,0x80,0x80,0x00,0x00,0x00,0x00,0x00
@@ -32811,7 +33034,7 @@ loc_01D8F2:
 	dc.b	0x0D,0x40,0x00,0xC0,0x02,0x00,0x80,0x00,0x02,0x03,0x00,0x02
 	dc.l	loc_01D5FE
 	dc.b	0x0D,0xD8,0x00,0x10,0x01,0x10,0x80,0x00,0x00,0x00,0x0E,0x68
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x0E,0x00,0x01,0x50,0x01,0x50,0x80,0x00,0x02,0x00,0x00,0x00
 	dc.l	loc_01D19A
 	dc.b	0x0E,0x50,0x01,0x50,0x01,0x80,0x80,0x00,0x04,0x00,0x00,0x00
@@ -32821,22 +33044,22 @@ loc_01D8F2:
 	dc.b	0x0E,0xE4,0x01,0xA0,0x01,0xD8,0x80,0x00,0xFF,0x00,0x00,0x00
 	dc.l	loc_01D19A
 	dc.b	0x0F,0x14,0x01,0x50,0x01,0x80,0x80,0x00,0x04,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x0F,0x94,0x01,0x50,0x01,0x80,0x80,0x00,0x04,0x00,0x00,0x00
 	dc.l	loc_01D19A
 	dc.b	0x0F,0xE4,0x01,0x50,0x01,0x80,0x80,0x00,0x04,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x10,0x64,0x01,0x50,0x01,0x80,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_01D19A
 	dc.b	0x10,0xB4,0x01,0x50,0x01,0x80,0x80,0x00,0x04,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x11,0x34,0x01,0x50,0x01,0x80,0x80,0x00,0x03,0x00,0x00,0x00
 	dc.l	loc_01D19A
 	dc.b	0x11,0x84,0x01,0x50,0x01,0x80,0x80,0x00,0x04,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF
 	dc.b	0xFF,0xEF,0x01,0x5F,0x02,0x70,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x00,0x30,0x01,0x50,0x01,0xC0,0x80,0x00,0x01,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x00,0xA0,0x01,0x50,0x01,0x40,0x80,0x00,0x03,0x00,0x00,0x00
 	dc.l	loc_006BFA
 	dc.b	0x01,0x00,0x01,0x50,0x01,0x60,0x80,0x00,0x02,0x00,0x00,0x00
@@ -32844,7 +33067,7 @@ loc_01D8F2:
 	dc.b	0x01,0x50,0x01,0x50,0x01,0xA0,0x80,0x00,0x03,0x00,0x00,0x00
 	dc.l	loc_006BFA
 	dc.b	0x01,0xA0,0x01,0x50,0x01,0xD0,0x80,0x00,0x02,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x02,0x50,0x01,0x50,0x01,0x90,0x80,0x00,0x04,0x00,0x00,0x00
 	dc.l	loc_006BFA
 	dc.b	0x06,0x50,0x01,0x50,0x01,0xA0,0x80,0x00,0x02,0x00,0x00,0x00
@@ -32860,7 +33083,7 @@ loc_01D8F2:
 	dc.b	0x07,0x0C,0x01,0x50,0x01,0x90,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_0068CE
 	dc.b	0x07,0x50,0x01,0x20,0x02,0x00,0x80,0x00,0x13,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x07,0xB0,0x01,0x50,0x01,0x90,0x80,0x00,0x03,0x00,0x00,0x00
 	dc.l	loc_0068CE
 	dc.b	0x07,0xB6,0x01,0x20,0x02,0x00,0x80,0x00,0x15,0x00,0x00,0x00
@@ -32872,7 +33095,7 @@ loc_01D8F2:
 	dc.b	0x07,0xE6,0x01,0x20,0x02,0x00,0x80,0x00,0x17,0x00,0x00,0x00
 	dc.l	loc_01D19A
 	dc.b	0x07,0xF6,0x01,0x50,0x01,0x80,0x80,0x00,0x03,0x08,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x08,0x00,0x01,0x50,0x01,0x50,0x80,0x00,0x03,0x00,0x00,0x00
 	dc.l	loc_0068CE
 	dc.b	0x08,0x16,0x01,0x20,0x02,0x00,0x80,0x00,0x13,0x00,0x00,0x00
@@ -32894,7 +33117,7 @@ loc_01D8F2:
 	dc.b	0x08,0x86,0x01,0x20,0x02,0x00,0x80,0x00,0x15,0x00,0x00,0x00
 	dc.l	loc_006A98
 	dc.b	0x08,0x91,0x01,0x50,0x01,0xC0,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x08,0xA0,0x01,0x50,0x01,0x40,0x80,0x00,0x03,0x00,0x00,0x00
 	dc.l	loc_0068CE
 	dc.b	0x08,0xA6,0x01,0x20,0x02,0x00,0x80,0x00,0x12,0x00,0x00,0x00
@@ -32908,7 +33131,7 @@ loc_01D8F2:
 	dc.b	0x08,0xD6,0x00,0x40,0x02,0x00,0x80,0x00,0x1C,0x00,0x00,0x00
 	dc.l	loc_006A54
 	dc.b	0x08,0xA8,0x01,0x80,0x01,0xA0,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x08,0xE1,0x01,0x50,0x01,0x40,0x80,0x00,0x04,0x00,0x00,0x00
 	dc.l	loc_006A98
 	dc.b	0x08,0xF1,0x01,0x50,0x01,0x30,0x80,0x00,0x00,0x00,0x00,0x00
@@ -33024,7 +33247,7 @@ loc_01D8F2:
 	dc.b	0x0A,0x2A,0x00,0x40,0x02,0x00,0x80,0x00,0x1D,0x00,0x00,0x00
 	dc.l	loc_01D5FE
 	dc.b	0x0A,0x3F,0x00,0x10,0x01,0x10,0x80,0x00,0x00,0x00,0x0A,0xCF
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x0A,0x5D,0x01,0x50,0x01,0x80,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_0068CE
 	dc.b	0x0A,0x70,0x00,0x40,0x02,0x00,0x80,0x00,0x1A,0x00,0x00,0x00
@@ -33062,13 +33285,13 @@ loc_01D8F2:
 	dc.b	0x0A,0x71,0x01,0x80,0x01,0x30,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_006A54
 	dc.b	0x0A,0x73,0x01,0x80,0x01,0xD0,0x80,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x0A,0xAC,0x01,0x50,0x01,0xC0,0x80,0x00,0x01,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x0A,0xAD,0x01,0x50,0x01,0xB0,0x80,0x00,0x01,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x0A,0xAE,0x01,0x50,0x01,0x40,0x80,0x00,0x02,0x00,0x00,0x00
-	dc.l	loc_008E44
+	dc.l	ItemCarrier
 	dc.b	0x0A,0xAF,0x01,0x50,0x01,0x50,0x80,0x00,0x02,0x00,0x00,0x00
 	dc.l	loc_0068CE
 	dc.b	0x0A,0xB0,0x00,0x40,0x02,0x00,0x80,0x00,0x1D,0x00,0x00,0x00
@@ -33110,7 +33333,7 @@ loc_01D8F2:
 	dc.b	0x0D,0xFA,0x01,0x50,0x01,0xD0,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_0135A8
 	dc.b	0x0E,0x1D,0x01,0x50,0x01,0x30,0x80,0x00,0xFF,0x00,0x00,0x00
-	dc.l	loc_013FE6
+	dc.l	Stage5Boss_Start
 	dc.b	0x0E,0x22,0x01,0x50,0x01,0x80,0x80,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_01D320
 	dc.b	0x0E,0x2C,0x01,0x50,0x01,0x80,0x80,0x00,0x00,0x00,0x00,0x00
@@ -33457,20 +33680,21 @@ loc_01D8F2:
 	dc.b	0x00,0x1F,0xFF,0xE0,0x00,0x3F,0xFF,0xC0,0x00,0x7F,0xFF,0x80,0x00,0xFF,0xFF,0x00
 	dc.b	0x01,0xFF,0xFE,0x00,0x03,0xFF,0xFC,0x00,0x07,0xFF,0xF8,0x00,0x0F,0xFF,0xF0,0x00
 	dc.b	0x1F,0xFF,0xE0,0x00,0x3F,0xFF,0xC0,0x00,0x7F,0xFF,0x80,0x00
-sub_0363A2:
+| Sound_QueueByX [C] d0 left, d1 middle or d2 right command, by the place of the object on the screen
+Sound_QueueByX:
 	cmpi.w	#0x58,0x10(a4)	| 0363A2
 	bcs.w	loc_0363BE	| 0363A8
 	cmpi.w	#0xD8,0x10(a4)	| 0363AC
 	bcc.w	loc_0363C8	| 0363B2
-	jsr	(sub_00BECA).l	| 0363B6
+	jsr	(Sound_Queue).l	| 0363B6
 	rts	| 0363BC
 loc_0363BE:
 	move.w	d1,d0	| 0363BE
-	jsr	(sub_00BECA).l	| 0363C0
+	jsr	(Sound_Queue).l	| 0363C0
 	rts	| 0363C6
 loc_0363C8:
 	move.w	d2,d0	| 0363C8
-	jsr	(sub_00BECA).l	| 0363CA
+	jsr	(Sound_Queue).l	| 0363CA
 	rts	| 0363D0
 	movea.l	#0x3C0000,a6	| 0363D2
 	move.w	#0x27,d1	| 0363D8
@@ -33498,19 +33722,21 @@ loc_036424:
 	addi.l	#0x200000,d0	| 036426
 	dbra	d1,loc_036424	| 03642C
 	rts	| 036430
-sub_036432:
+| Text_Draw [C] the same, the column and the line come first in the text
+Text_Draw:
 	move.b	(a0),d0	| 036432
 	move.b	0x1(a0),d1	| 036434
 	andi.w	#0xFF,d0	| 036438
 	andi.w	#0xFF,d1	| 03643C
 	adda.l	#0x2,a0	| 036440
-	jsr	(sub_00A3AA).l	| 036446
+	jsr	(Text_DrawAt).l	| 036446
 	rts	| 03644C
-sub_03644E:
-	movea.l	#ram_108038,a6	| 03644E
+| HiScore_Insert [C] puts the score d7 in the ranking; carry when it enters
+HiScore_Insert:
+	movea.l	#Player1_RankPlace,a6	| 03644E
 	move.b	#0x0,(a6,d0.w)	| 036454
 	moveq	#0x0,d6	| 03645A
-	movea.l	#ram_108042,a0	| 03645C
+	movea.l	#HiScore_Scores,a0	| 03645C
 loc_036462:
 	cmp.l	(a0,d6.w),d7	| 036462
 	bhi.w	loc_03647A	| 036466
@@ -33520,7 +33746,7 @@ loc_036462:
 	andi.b	#0xFE,ccr	| 036474
 	rts	| 036478
 loc_03647A:
-	movea.l	#ram_10806A,a1	| 03647A
+	movea.l	#HiScore_Names,a1	| 03647A
 	move.w	#0x24,d1	| 036480
 	cmp.w	d6,d1	| 036484
 	beq.w	loc_03649C	| 036486
@@ -33534,15 +33760,15 @@ loc_03649C:
 	move.l	d7,(a0,d6.w)	| 03649C
 	move.l	#0x40404040,(a1,d6.w)	| 0364A0
 	move.w	0x6A(a4),d0	| 0364A8
-	movea.l	#ram_108038,a6	| 0364AC
+	movea.l	#Player1_RankPlace,a6	| 0364AC
 	move.b	d6,(a6,d0.w)	| 0364B2
-	bset.b	d0,(ram_10802A-A5_BASE,a5)	| 0364B6
+	bset.b	d0,(Players_RankFlags-A5_BASE,a5)	| 0364B6
 	move.w	d0,d1	| 0364BA
 	addq.w	#0x1,d1	| 0364BC
 	andi.w	#0x1,d1	| 0364BE
-	btst.l	d1,(ram_10802A-A5_BASE,a5)	| 0364C2
+	btst.l	d1,(Players_RankFlags-A5_BASE,a5)	| 0364C2
 	beq.w	loc_0364EC	| 0364C6
-	movea.l	#ram_108038,a6	| 0364CA
+	movea.l	#Player1_RankPlace,a6	| 0364CA
 	move.b	d6,(a6,d0.w)	| 0364D0
 	move.b	(a6,d1.w),d2	| 0364D4
 	cmp.b	d6,d2	| 0364D8
@@ -33555,10 +33781,11 @@ loc_0364EC:
 	ori.b	#0x1,ccr	| 0364EC
 	rts	| 0364F0
 loc_0364F2:
-	bclr.b	d1,(ram_10802A-A5_BASE,a5)	| 0364F2
+	bclr.b	d1,(Players_RankFlags-A5_BASE,a5)	| 0364F2
 	andi.b	#0xFE,ccr	| 0364F6
 	rts	| 0364FA
-loc_0364FC:
+| NameEntry_Start [C] object: name entry of the ranking
+NameEntry_Start:
 	move.b	#0x1,0x50(a4)	| 0364FC
 	move.b	#0x0,0x51(a4)	| 036502
 	move.b	#0x0,0x52(a4)	| 036508
@@ -33573,7 +33800,7 @@ loc_036522:
 	movea.l	#BIOS_PLAYER_MOD1,a0	| 03652E
 	cmpi.b	#0x1,(a0,d0.w)	| 036534
 	beq.w	loc_0365C8	| 03653A
-	movea.l	#ram_108036,a0	| 03653E
+	movea.l	#Pad1_Pressed,a0	| 03653E
 	move.w	0x6A(a4),d0	| 036544
 	move.b	(a0,d0.w),d0	| 036548
 	beq.w	loc_036630	| 03654C
@@ -33589,7 +33816,7 @@ loc_036522:
 	andi.b	#0x1F,0x50(a4,d1.w)	| 03656C
 	movem.l	d0-d7/a0-a6,-(a7)	| 036572
 	move.w	#0x6A,d0	| 036576
-	jsr	(sub_00BECA).l	| 03657A
+	jsr	(Sound_Queue).l	| 03657A
 	movem.l	(a7)+,d0-d7/a0-a6	| 036580
 loc_036584:
 	andi.b	#0x30,d0	| 036584
@@ -33598,7 +33825,7 @@ loc_036584:
 	beq.w	loc_03661E	| 036590
 	movem.l	d0-d7/a0-a6,-(a7)	| 036594
 	move.w	#0x6B,d0	| 036598
-	jsr	(sub_00BECA).l	| 03659C
+	jsr	(Sound_Queue).l	| 03659C
 	movem.l	(a7)+,d0-d7/a0-a6	| 0365A2
 	cmpi.w	#0x2,0x40(a4)	| 0365A6
 	beq.w	loc_0365C8	| 0365AC
@@ -33619,13 +33846,13 @@ loc_0365D2:
 	movea.l	0x28(a4),a0	| 0365E4
 	move.b	#0xFF,0x26(a0)	| 0365E8
 	move.w	0x6A(a4),d0	| 0365EE
-	bclr.b	d0,(ram_10802A-A5_BASE,a5)	| 0365F2
-	movea.l	#ram_108038,a0	| 0365F6
+	bclr.b	d0,(Players_RankFlags-A5_BASE,a5)	| 0365F2
+	movea.l	#Player1_RankPlace,a0	| 0365F6
 	moveq	#0x0,d1	| 0365FC
 	move.b	(a0,d0.w),d1	| 0365FE
-	movea.l	#ram_10806A,a0	| 036602
+	movea.l	#HiScore_Names,a0	| 036602
 	move.l	0x60(a4),(a0,d1.w)	| 036608
-	jsr	(loc_00B3EE).l	| 03660E
+	jsr	(Object_Delete).l	| 03660E
 	move.w	#0xFFFF,0x40(a4)	| 036614
 	bra.w	loc_036630	| 03661A
 loc_03661E:
@@ -33642,7 +33869,7 @@ loc_03663A:
 	move.b	(a0,d0.w),0x60(a4,d6.w)	| 036642
 	cmp.w	0x40(a4),d6	| 036648
 	bne.w	loc_036662	| 03664C
-	move.w	(ram_107DD4-A5_BASE,a5),-(a7)	| 036650
+	move.w	(Frame_Counter-A5_BASE,a5),-(a7)	| 036650
 	andi.w	#0x1,(a7)+	| 036654
 	bne.w	loc_036662	| 036658
 	move.b	#0x20,0x60(a4,d6.w)	| 03665C
@@ -33655,17 +33882,18 @@ loc_036662:
 	move.w	0x14(a4),d1	| 036674
 	move.w	#0x3,d2	| 036678
 	move.w	#0xF500,d5	| 03667C
-	jsr	(sub_00AC2A).l	| 036680
+	jsr	(Text_DrawChars).l	| 036680
 	rts	| 036686
 	dc.b	0x20,0x41,0x42,0x43,0x44,0x45,0x46,0x47,0x48,0x49,0x4A,0x4B,0x4C,0x4D,0x4E,0x4F
 	dc.b	0x50,0x51,0x52,0x53,0x54,0x55,0x56,0x57,0x58,0x59,0x5A,0x2D,0x2E,0x2C,0x26,0x24
-sub_0366A8:
-	move.b	(ram_108036-A5_BASE,a5),d0	| 0366A8
-	move.b	(ram_108037-A5_BASE,a5),d1	| 0366AC
+| Pads_ReadActive [C] pads of the players in play (d2 = Players_Flags)
+Pads_ReadActive:
+	move.b	(Pad1_Pressed-A5_BASE,a5),d0	| 0366A8
+	move.b	(Pad2_Pressed-A5_BASE,a5),d1	| 0366AC
 	andi.b	#0x3,d2	| 0366B0
 	cmpi.b	#0x3,d2	| 0366B4
 	beq.w	loc_0366CC	| 0366B8
-	btst.b	#0x0,(ram_108029-A5_BASE,a5)	| 0366BC
+	btst.b	#0x0,(Players_Flags-A5_BASE,a5)	| 0366BC
 	bne.w	loc_0366CE	| 0366C2
 	move.b	d1,d0	| 0366C6
 	bra.w	loc_0366CE	| 0366C8
@@ -33673,7 +33901,8 @@ loc_0366CC:
 	or.b	d1,d0	| 0366CC
 loc_0366CE:
 	rts	| 0366CE
-sub_0366D0:
+| Bcd_ToBinary [I] four BCD digits d2 to the number d1
+Bcd_ToBinary:
 	clr.l	d1	| 0366D0
 	move.l	d2,d1	| 0366D2
 	andi.l	#0xF,d1	| 0366D4
@@ -34945,7 +35174,7 @@ sub_0366D0:
 	dc.b	0x02,0x02,0x00,0x00,0x00,0x00,0x16,0xE2,0x16,0xE4,0x16,0xE3,0x16,0xE5,0x00,0x01
 	dc.b	0x02,0x02,0x00,0x00,0x00,0x00,0x16,0xE6,0x16,0xE8,0x16,0xE7,0x16,0xE9,0x00,0x01
 	dc.b	0x02,0x02,0x00,0x00
-	dc.l	sub_0016EA
+	dc.l	Player_Shoot
 	dc.b	0x16,0xEC,0x16,0xEB,0x00,0x00,0x00,0x01,0x02,0x02,0x00,0x00,0x00,0x00,0x16,0xED
 	dc.b	0x16,0xEF,0x16,0xEE,0x00,0x00,0x00,0x01,0x02,0x02,0x00,0x00,0x00,0x00,0x16,0xF0
 	dc.b	0x16,0xF2,0x16,0xF1,0x00,0x00,0x00,0x01,0x04,0x03,0x00,0x00,0x00,0x00,0x19,0x42
@@ -36038,7 +36267,7 @@ sub_0366D0:
 	dc.b	0xFE,0x4A,0x00,0x00,0x03,0x67,0x00,0x03,0x01,0xB4,0x00,0x00,0x03,0x64,0x00,0x03
 	dc.b	0x05,0x1A,0x00,0x00,0x03,0x60,0x00,0x03,0x08,0x7C,0x00,0x00,0x03,0x5C,0x00,0x03
 	dc.b	0x0B,0xDA
-	dc.l	loc_000358
+	dc.l	Header_SecurityCode
 	dc.b	0x00,0x03,0x0F,0x35,0x00,0x00,0x03,0x55,0x00,0x03,0x12,0x8C,0x00,0x00,0x03,0x51
 	dc.b	0x00,0x03,0x15,0xE0,0x00,0x00,0x03,0x4E,0x00,0x03,0x19,0x2F,0x00,0x00,0x03,0x4A
 	dc.b	0x00,0x03,0x1C,0x7C,0x00,0x00,0x03,0x47,0x00,0x03,0x1F,0xC5,0x00,0x00,0x03,0x43
@@ -36881,7 +37110,7 @@ sub_0366D0:
 	dc.b	0x00,0x00,0x00,0x00,0x24,0xD3,0x24,0xDB,0x24,0xC7,0x24,0xCF,0x24,0xD7,0x24,0xDF
 	dc.b	0x25,0x13,0x25,0x1B,0x25,0x23,0x00,0x01,0x06,0x06,0xFF,0xD0,0x00,0x30,0x00,0x00
 	dc.b	0x2D,0x8A,0x2D,0x90,0x00,0x00,0x00,0x00
-	dc.l	loc_002D86
+	dc.l	State_DemoPlaySetup
 	dc.b	0x2D,0x8B,0x2D,0x91,0x00,0x00,0x00,0x00,0x2D,0xA0,0x2D,0x87,0x2D,0x8C,0x2D,0x92
 	dc.b	0x2D,0x98,0x2D,0x9C,0x2D,0xA1,0x2D,0x88,0x2D,0x8D,0x2D,0x93,0x2D,0x99,0x2D,0x9D
 	dc.b	0x2D,0xA2,0x2D,0x89,0x2D,0x8E,0x2D,0x94,0x2D,0x9A,0x2D,0x9E,0x2D,0xA3,0x00,0x00
@@ -38123,7 +38352,7 @@ sub_0366D0:
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00
 	dc.l	loc_000F80
 	dc.b	0x0F,0x88,0x0F,0x90,0x00,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_000F44
+	dc.l	Player_Control
 	dc.b	0x0F,0x4C,0x0F,0x54,0x00,0x00,0x00,0x00,0x15,0xC6,0x15,0xCE,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
@@ -38373,7 +38602,7 @@ sub_0366D0:
 	dc.b	0x14,0xDD,0x00,0x01,0x01,0x01,0x00,0x00,0x00,0x00,0x14,0xDE,0x00,0x01,0x01,0x01
 	dc.b	0x00,0x00,0x00,0x00,0x14,0xDF,0x00,0x01,0x01,0x01,0x00,0x00,0x00,0x00,0x14,0xE0
 	dc.b	0x00,0x01,0x01,0x01,0x00,0x00,0x00,0x00,0x14,0xE1,0x00,0x01,0x01,0x01,0x00,0x00
-	dc.l	sub_0014E8
+	dc.l	Player_CheckDeath
 	dc.b	0x00,0x01,0x01,0x01,0x00,0x00,0x00,0x00,0x14,0xE9,0x00,0x01,0x01,0x01,0x00,0x00
 	dc.b	0x00,0x00,0x14,0xEA,0x00,0x01,0x01,0x01,0x00,0x00,0x00,0x00,0x14,0xEB,0x00,0x01
 	dc.b	0x01,0x01,0x00,0x00,0x00,0x00,0x14,0xEC,0x00,0x01,0x01,0x01,0x00,0x00,0x00,0x00
@@ -39569,7 +39798,7 @@ dat_04DCDC:
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x7F,0xFF,0x5B,0xEF,0x2A,0xCF,0x28,0xAD,0x16,0x8A,0x25,0x69,0x54,0x57
 	dc.b	0x63,0x36,0x23,0x25,0x02,0x24,0x61,0x13,0x11,0x12,0x60,0x02,0x10,0x01,0x00,0x01
-	dc.l	sub_000700
+	dc.l	Scroll_InitSprites
 	.ascii	"y [R.tN"
 	dc.b	0xA6,0x7F,0xEA,0x7F,0xFF,0x7F,0xEA,0x4E,0xA6
 	.ascii	".t[Ry "
@@ -39601,7 +39830,7 @@ dat_04DCDC:
 	dc.b	0x88
 	.ascii	"Wv&U%DS2R!"
 	dc.b	0x00,0x00
-	dc.l	sub_000700
+	dc.l	Scroll_InitSprites
 	.ascii	"y [R.tN"
 	dc.b	0xA6,0x7F,0xEA,0x7F,0xFF,0x7F,0xEA,0x4E,0xA6
 	.ascii	".t[Ry "
@@ -40216,7 +40445,7 @@ dat_04DCDC:
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x7F,0xFF,0x5B
 	dc.b	0xEF,0x2A,0xCF,0x28,0xAD,0x16,0x8A,0x25,0x69,0x54,0x57,0x63,0x36,0x23,0x25,0x02
 	dc.b	0x24,0x61,0x13,0x11,0x12,0x60,0x02,0x10,0x01,0x00,0x01
-	dc.l	sub_000700
+	dc.l	Scroll_InitSprites
 	.ascii	"y [R.tN"
 	dc.b	0xA6,0x7F,0xEA,0x7F,0xFF,0x7F,0xEA,0x4E,0xA6
 	.ascii	".t[Ry "
@@ -40248,7 +40477,7 @@ dat_04DCDC:
 	dc.b	0x88
 	.ascii	"Wv&U%DS2R!"
 	dc.b	0x00,0x00
-	dc.l	sub_000700
+	dc.l	Scroll_InitSprites
 	.ascii	"y [R.tN"
 	dc.b	0xA6,0x7F,0xEA,0x7F,0xFF,0x7F,0xEA,0x4E,0xA6
 	.ascii	".t[Ry "
@@ -40533,7 +40762,7 @@ dat_04DCDC:
 	dc.b	0x4F,0xEB,0x7E,0xC8,0x0D,0xB7,0x0C,0xA6,0x6A,0x84
 	.ascii	"isO1O1"
 	dc.b	0x00,0x00,0x76,0x53,0x05,0x42,0x73,0x20,0x03,0x20,0x02,0x10,0x01,0x00
-	dc.l	sub_000700
+	dc.l	Scroll_InitSprites
 	dc.b	0x06,0x00,0x05,0x00,0x04,0x00,0x43,0x00,0x02,0x00,0x40,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x4F,0xFD,0x3B,0xA8
 	.ascii	"xuvSt1"
@@ -42656,7 +42885,7 @@ dat_04DCDC:
 	dc.b	0x00,0x00,0x27,0x05,0x27,0x0D,0x27,0x15,0x27,0x1D,0x27,0x25,0x27,0x2D,0x00,0x01
 	dc.b	0x03,0x06,0x00,0x00,0xFF,0xE0,0x27,0x06,0x27,0x0E,0x27,0x16,0x27,0x1E,0x27,0x26
 	dc.b	0x27,0x2E,0x27,0x07,0x27,0x0F,0x27,0x17,0x27,0x1F,0x27,0x27,0x00,0x00
-	dc.l	loc_002724
+	dc.l	SoundTest_NextDigit
 	dc.b	0x27,0x2C,0x27,0x2F,0x27,0x30,0x27,0x38,0x00,0x01,0x03,0x06,0x00,0x00,0xFF,0xE0
 	dc.b	0x27,0x37,0x27,0x31,0x27,0x39,0x27,0x34,0x27,0x3C,0x27,0x3F,0x00,0x00,0x27,0x32
 	dc.b	0x27,0x3A,0x27,0x35,0x27,0x3D,0x00,0x00,0x00,0x00,0x27,0x33,0x27,0x3B,0x27,0x36
@@ -42747,7 +42976,7 @@ dat_04DCDC:
 	dc.b	0x28,0xCA,0x28,0xD2,0x28,0xDA,0x28,0xE2,0x28,0xEA,0x28,0xF2,0x28,0xFA,0x28,0xC3
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x28,0xCB,0x28,0xD3,0x28,0xDB,0x28,0xE3,0x28,0xEB
 	dc.b	0x28,0xF3,0x28,0xFB,0x00,0x01,0x03,0x07,0x00,0x00,0xFF,0xF0
-	dc.l	loc_0028C4
+	dc.l	State_DemoOpen
 	dc.b	0x28,0xCC,0x28,0xD4,0x28,0xDC,0x28,0xE4,0x28,0xEC,0x28,0xF4,0x28,0xFC,0x28,0xC5
 	dc.b	0x28,0xCD,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x28,0xD5,0x28,0xDD,0x28,0xE5
 	dc.b	0x28,0xED,0x28,0xF5,0x00,0x00,0x00,0x01,0x03,0x07,0x00,0x00,0xFF,0xF0,0x00,0x00
@@ -42755,7 +42984,7 @@ dat_04DCDC:
 	dc.b	0x28,0xF6,0x28,0xFE,0x28,0xF7,0x00,0x00,0x00,0x00,0x00,0x00,0x28,0xC7,0x28,0xCF
 	dc.b	0x28,0xD7,0x28,0xDF,0x28,0xE7,0x28,0xEF,0x00,0x01,0x03,0x07,0x00,0x00,0xFF,0xF0
 	dc.b	0x00,0x00
-	dc.l	loc_002900
+	dc.l	State_OptionSetup
 	dc.b	0x29,0x08,0x29,0x10,0x29,0x18,0x29,0x20,0x28,0xFF,0x29,0x01,0x29,0x09,0x29,0x11
 	dc.b	0x29,0x19,0x00,0x00,0x00,0x00,0x00,0x00,0x29,0x02,0x29,0x0A,0x29,0x12,0x29,0x1A
 	dc.b	0x29,0x22,0x00,0x00,0x00,0x01,0x03,0x06,0x00,0x00,0xFF,0xE0,0x00,0x00,0x00,0x00
@@ -43772,7 +44001,7 @@ dat_04DCDC:
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00
-	dc.l	sub_000BC0
+	dc.l	Scroll_FillLayer1
 	dc.b	0x0A,0x64,0x0A,0x6C,0x0A,0x74,0x0A,0x7C,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
@@ -44965,7 +45194,7 @@ dat_04DCDC:
 	dc.b	0x0A,0x4C,0x0A,0x4E,0x09,0xC1,0x09,0xC1,0x09,0xC1,0x09,0xC1,0x09,0xC1,0x09,0xC1
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-	dc.l	sub_00A6A8
+	dc.l	Collision_WithGround
 	dc.b	0x01,0x48,0x01,0x50,0x01,0x58,0xA6,0x90,0x01,0x68,0x01,0x70,0x01,0x78,0x02,0x00
 	dc.b	0x02,0x08,0x02,0x10,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
@@ -45094,7 +45323,7 @@ dat_04DCDC:
 	dc.b	0x02,0x57,0x02,0x5F,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-	dc.l	sub_00A6A8
+	dc.l	Collision_WithGround
 	dc.b	0x01,0x48,0x01,0x50,0x01,0x58,0xA6,0x90,0x01,0x68,0x01,0x70,0x01,0x78,0x02,0x00
 	dc.b	0x02,0x08,0x02,0x10,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
@@ -48591,7 +48820,7 @@ dat_04DCDC:
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_000F88
+	dc.l	Player_StageClearMove
 	dc.b	0x0F,0x90,0x0F,0x98,0x0F,0xA0,0x0F,0xA8,0x0F,0xB0,0x0F,0xB8,0x0F,0xC0,0x0F,0xC8
 	dc.b	0x0F,0xD0,0x0F,0xD8,0x9E,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
@@ -48624,7 +48853,7 @@ dat_04DCDC:
 	dc.b	0x0F,0xD7,0x0F,0xDF,0x9E,0xF8,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_000F88
+	dc.l	Player_StageClearMove
 	dc.b	0x0F,0x90,0x0F,0x98,0x0F,0xA0,0x0F,0xA8,0x0F,0xB0,0x0F,0xB8,0x0F,0xC0,0x0F,0xC8
 	dc.b	0x0F,0xD0,0x0F,0xD8,0x9E,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
@@ -48657,7 +48886,7 @@ dat_04DCDC:
 	dc.b	0x0F,0xD7,0x0F,0xDF,0x9E,0xF8,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_000F88
+	dc.l	Player_StageClearMove
 	dc.b	0x0F,0x90,0x0F,0x98,0x0F,0xA0,0x0F,0xA8,0x0F,0xB0,0x0F,0xB8,0x0F,0xC0,0x0F,0xC8
 	dc.b	0x0F,0xD0,0x0F,0xD8,0x9E,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
@@ -48690,7 +48919,7 @@ dat_04DCDC:
 	dc.b	0x0F,0xD7,0x0F,0xDF,0x9E,0xF8,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_000F88
+	dc.l	Player_StageClearMove
 	dc.b	0x0F,0x90,0x0F,0x98,0x0F,0xA0,0x0F,0xA8,0x0F,0xB0,0x0F,0xB8,0x0F,0xC0,0x0F,0xC8
 	dc.b	0x0F,0xD0,0x0F,0xD8,0x9E,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
@@ -48723,7 +48952,7 @@ dat_04DCDC:
 	dc.b	0x0F,0xD7,0x0F,0xDF,0x9E,0xF8,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_000F88
+	dc.l	Player_StageClearMove
 	dc.b	0x0F,0x90,0x0F,0x98,0x0F,0xA0,0x0F,0xA8,0x0F,0xB0,0x0F,0xB8,0x0F,0xC0,0x0F,0xC8
 	dc.b	0x0F,0xD0,0x0F,0xD8,0x9E,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
@@ -48756,7 +48985,7 @@ dat_04DCDC:
 	dc.b	0x0F,0xD7,0x0F,0xDF,0x9E,0xF8,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_000F88
+	dc.l	Player_StageClearMove
 	dc.b	0x0F,0x90,0x0F,0x98,0x0F,0xA0,0x0F,0xA8,0x0F,0xB0,0x0F,0xB8,0x0F,0xC0,0x0F,0xC8
 	dc.b	0x0F,0xD0,0x0F,0xD8,0x9E,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
@@ -48789,7 +49018,7 @@ dat_04DCDC:
 	dc.b	0x0F,0xD7,0x0F,0xDF,0x9E,0xF8,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_000F88
+	dc.l	Player_StageClearMove
 	dc.b	0x0F,0x90,0x0F,0x98,0x0F,0xA0,0x0F,0xA8,0x0F,0xB0,0x0F,0xB8,0x0F,0xC0,0x0F,0xC8
 	dc.b	0x0F,0xD0,0x0F,0xD8,0x9E,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
@@ -48822,7 +49051,7 @@ dat_04DCDC:
 	dc.b	0x0F,0xD7,0x0F,0xDF,0x9E,0xF8,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_000F88
+	dc.l	Player_StageClearMove
 	dc.b	0x0F,0x90,0x0F,0x98,0x0F,0xA0,0x0F,0xA8,0x0F,0xB0,0x0F,0xB8,0x0F,0xC0,0x0F,0xC8
 	dc.b	0x0F,0xD0,0x0F,0xD8,0x9E,0xC0,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
@@ -49171,7 +49400,7 @@ dat_04DCDC:
 	dc.b	0x0F,0x4E,0x0F,0x47,0x0F,0x4F,0x0F,0x58,0x0F,0x58,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
-	dc.l	loc_000F44
+	dc.l	Player_Control
 	dc.b	0x0F,0x4C,0x0F,0x54,0x0F,0x5C,0x0F,0x4E,0x0F,0x4E,0x0F,0x4E,0x0F,0x4E,0x0F,0x4E
 	dc.b	0x0F,0x4E,0x0F,0x4E,0x0F,0x4E,0x0F,0x58,0x0F,0x58,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
@@ -51827,7 +52056,7 @@ dat_04DCDC:
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x0D,0xB9
 	dc.b	0x0D,0x15,0x0E,0x66,0x10,0x31,0x00,0x00
-	dc.l	loc_001048
+	dc.l	Player_StageClearWait
 	dc.b	0x10,0x50,0x10,0x58,0x10,0x60,0x0C,0xF1,0x0C,0x73,0x0C,0x7B,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 	dc.b	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
