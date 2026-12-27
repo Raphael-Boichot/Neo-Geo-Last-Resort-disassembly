@@ -15,8 +15,8 @@ its sound test (AES), the pause, the memory card. Everything on this page was so
 The flags `$108027` bit 5 (demo running), `$108029` bit 1 (player 2 in the game) and bit 5 (pause) are ordinary state, set by the game itself (C).
 
 The other lines of parts 1 and 1b of `build/hidden.md` are written through registers: scores (`$108018`, `$10801C`), places in the ranking
-(`$108038`, `$108039`) and the low byte of a counter (`$108026` bit 0) (I). `$108A08` and `$108A14` belong to the security code `$358`-`$3D0`, which
-the system ROM calls through the address at `$182` with its own a5: they are not RAM of the game (I).
+(`$108038`, `$108039`) and the low byte of a counter (`$108026` bit 0) (I). `$108A08` and `$108A14` belong to the security code `$358`-`$3D0` (address at `$182`),
+which the system ROM compares with its own copy and the game never runs: they are not RAM of the game (W, note of kit version 5).
 
 ## Hidden: development code left in the ROM, that nothing calls
 

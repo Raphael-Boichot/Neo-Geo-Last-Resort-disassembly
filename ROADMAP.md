@@ -14,9 +14,9 @@ Levels: see [SKILL.md](SKILL.md). `done` only when the test holds in full.
 
 Closed subjects and what remains in each, one line each (stop rule of SKILL.md).
 
-- Steps 1 to 5 of the kit are done, kit version 4 is in place and the features are sorted by the owner's hidden rule (2026-12-27). Step 6: the coordinator
-  compares the games from `last-resort-step6.zip`; no routine is named before.
-- Trace: 2,169 instructions never ran. 59 are new since kit version 4 and were not watched yet: the security code `$358`-`$3D0` and the object `$57C6`. 45 of their entries have no caller (library routines, the tools of docs/debug_switches.md,
+- Steps 1 to 5 of the kit are done, kit version 5 is in place and the features are sorted by the owner's hidden rule (2026-12-27). Step 6: the coordinator
+  compares the games from `last-resort-step6.zip`; kit version 5 brings the shared names it found. Step 7 (names, `tools/common_names.py` first) waits for the owner's order.
+- Trace: 2,169 instructions never ran. 59 are new since kit version 4 and were not watched yet: the security code `$358`-`$3D0`, which the game never runs, and the object `$57C6`. 45 of their entries have no caller (library routines, the tools of docs/debug_switches.md,
   `$C840` and `$C95C` of the unused stage, objects such as `$4C64`). The rest are rare branches. The empty routines (`rts`) at
   `$CE2E`-`$CE5A`, `$A93C`, `$D85A` have no reference and stay as data.
 - Until step 5, 15 number tables were read as code by the speculative pass (about 180 instructions): now `data` hints. The first count, 24,063, was too high.
