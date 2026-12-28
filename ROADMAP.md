@@ -14,7 +14,7 @@ Levels: see [SKILL.md](SKILL.md). `done` only when the test holds in full.
 
 Closed subjects and what remains in each, one line each (stop rule of SKILL.md).
 
-- Steps 1 to 5 of the kit are done, kit version 8 is in place and the features are sorted by the owner's hidden rule (2026-12-27). Step 6: the coordinator
+- Steps 1 to 5 of the kit are done, kit version 9 is in place and the features are sorted by the owner's hidden rule (2026-12-27). Step 6: the coordinator
   compares the games from `last-resort-step6.zip`; kit version 5 brings the shared names it found. Step 7, first part (2026-12-27): hidden features, main loop, game
   states, pads, player, unit, items and the most-called routines are named. The rest waits for the owner's order; small labels stay automatic.
 - Trace: 2,169 instructions never ran. 59 are new since kit version 4 and were not watched yet: the security code `$358`-`$3D0`, which the game never runs, and the object `$57C6`. 45 of their entries have no caller (library routines, the tools of docs/debug_switches.md,
@@ -36,7 +36,7 @@ Closed subjects and what remains in each, one line each (stop rule of SKILL.md).
   hidden sound test and the demo recorder were not run in the moved program. Only 410 bytes are free at the end of the ROM: a module after `$4B000` can grow by that much in all.
 - Sound (step 9, 2026-12-28): every request of the 68000 is in docs/sound_commands.csv, 189 of 218 seen in 26 MAME runs. The sounds were not listened to; what a code is for comes from the code that asks for it.
   76 effects of enemies and bosses are only described by the address that asks for them and the stage where they were heard.
-- No kit file changed in step 9. `VoiceSequenceTable` had to be named in `m1/names.csv`, or `sample_table.py` read the table of ADPCM-B records two records too far and put 60 samples inside a false one.
-  The kit calls command $02 "StopMusic": it plays the jingle of the NEO GEO logo (tune $5F), sent by the system ROM (`$C1802E`). Same driver in Robo Army and Mutation Nation.
+- Step 9 with kit version 8 needed no change of a kit file; its notes are in version 9 (2026-12-28), which was installed with no change to the results. `VoiceSequenceTable` had to be named in `m1/names.csv`, or `sample_table.py` read the table of ADPCM-B records two records too far and put 60 samples inside a false one.
+  Command $02 plays the jingle of the NEO GEO logo (tune $5F), sent by the system ROM (`$C1802E`). Same driver in Robo Army and Mutation Nation.
 - `make doubtful` (2026-12-28): the 30 immediates it asks to read are all addresses.
-- The relocated program was rebuilt with kit version 8 but not played again in MAME.
+- The relocated program was rebuilt with kit versions 8 and 9 but not played again in MAME.

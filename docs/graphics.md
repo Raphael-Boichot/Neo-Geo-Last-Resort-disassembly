@@ -42,7 +42,7 @@ The kinds were read on grey sheets: the palettes of these pictures are not known
 
 ### Pictures described in the program that nothing points to
 
-230 of the 2,971 picture records have their address nowhere in the program. None of the tiles that only they use was seen in the 26 runs (C). The larger groups:
+230 of the 2,971 picture records have their address nowhere in the program. None of the tiles that only they use was seen in those MAME runs (C). The larger groups:
 
 | Records | What it shows |
 |---|---|
@@ -59,7 +59,7 @@ A record without a pointer proves that nothing uses it by address; one of these 
 ## Letters of the S1 ROM
 
 Tiles `$000`-`$47F` hold the usual letters, colour bars and messages of the system ROM, in the S1 ROM of every cartridge. The game has its own sets from `$500` on.
-These were never written by the game or the system ROM in the 26 runs, and no text or drawing call that asks for them was found (I):
+These were never written by the game or the system ROM in those MAME runs, and no text or drawing call that asks for them was found (I):
 
 | Tiles | What it shows |
 |---|---|
