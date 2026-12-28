@@ -40,7 +40,8 @@ dat_003FEA:
 dat_003FFA:
 	dc.w	0x01FE,0x01FE,0x01FE,0x01FE,0x01FE,0x01FE,0x0252,0x0252
 	dc.w	0x0252,0x0252,0x0252,0x0252,0x0252,0x0252,0x0252,0x0252
-loc_00401A:
+| IronCraw_Start [C] object: IRON CRAW of stage 1 (name spelt as in the Japanese AES manual), body and two arms made of joints
+IronCraw_Start:
 	move.w	#0x69,d1	| 00401A
 	move.w	#0x6D,d2	| 00401E
 	jsr	(Palette_LoadSlot).l	| 004022
@@ -736,8 +737,8 @@ dat_004C24:
 	dc.l	dat_04BB40
 	dc.l	dat_04BB40
 	dc.l	dat_04BB40
-| Obj_Unused4C64 [I] complete object that nothing creates
-Obj_Unused4C64:
+| Lamella_UnusedGroup [I] object: a group of the enemy Lamella that nothing creates, an earlier version of Lamella_SpawnGroup
+Lamella_UnusedGroup:
 	move.b	#0x0,0x26(a4)	| 004C64
 	movea.l	#dat_004BF4,a0	| 004C6A
 	move.w	(wDifficultyRank-A5_BASE,a5),d0	| 004C70
@@ -1447,8 +1448,8 @@ dat_0058D6:
 | row [I]: bytes read at $5C1C
 dat_005916:
 	dc.b	0x01,0x01,0x01,0x01,0x01,0x01,0x02,0x02,0x02,0x03,0x03,0x03,0x03,0x03,0x03,0x03
-| Boss1_Start [C] object: boss of stage 1 (damaged metal skeleton robot, docs/game_terms.md), 7200 frames at most
-Boss1_Start:
+| Brucken_Start [C] object: BRUCKEN, boss of stage 1 (name in the Japanese AES manual), 7200 frames at most
+Brucken_Start:
 	move.w	#0x1C20,(wBossTimer-A5_BASE,a5)	| 005926
 	move.w	#0xA0,0x10(a4)	| 00592C
 	move.w	#0x140,0x14(a4)	| 005932

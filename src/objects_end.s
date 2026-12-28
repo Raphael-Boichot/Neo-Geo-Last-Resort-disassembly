@@ -48,7 +48,8 @@ dat_01CE30:
 dat_01CE50:
 	dc.b	0x10,0x10,0x10,0x10,0x10,0x10,0x14,0x14,0x14,0x14,0x14,0x14,0x14,0x14,0x14,0x14
 	dc.b	0x03,0x84,0x04,0x38,0x04,0x38,0x03,0x84
-loc_01CE68:
+| MetalBee_StartOtherStages [I] object: the same insect as MetalBee_Start with another movement, placed in all the stages
+MetalBee_StartOtherStages:
 	move.w	#0x7000,0xA(a4)	| 01CE68
 	move.w	#0xFFFF,0x18(a4)	| 01CE6E
 	move.w	#0xFB00,0x1A(a4)	| 01CE74
@@ -266,7 +267,8 @@ dat_01D308:
 | row [I]: words read at $1D332
 dat_01D318:
 	dc.w	0x0384,0x0438,0x0438,0x0384
-loc_01D320:
+| Lamella_SpawnSeries [I] object: creates several Lamella one after the other
+Lamella_SpawnSeries:
 	move.w	#0x0,0x40(a4)	| 01D320
 	move.l	#loc_01D32C,(a4)	| 01D326
 loc_01D32C:
@@ -278,14 +280,15 @@ loc_01D32C:
 loc_01D344:
 	subq.w	#0x1,0x50(a4)	| 01D344
 	bne.w	loc_01D366	| 01D348
-	movea.l	#loc_01D368,a0	| 01D34C
+	movea.l	#Lamella_Start,a0	| 01D34C
 	move.w	#0xF000,d0	| 01D352
 	jsr	(Obj_CreateAtSelf).l	| 01D356
 	addq.w	#0x1,0x40(a4)	| 01D35C
 	move.l	#loc_01D32C,(a4)	| 01D360
 loc_01D366:
 	rts	| 01D366
-loc_01D368:
+| Lamella_Start [C] object: one LAMELLA (name in the Japanese AES manual), created by Lamella_SpawnSeries
+Lamella_Start:
 	move.w	#0xFFFF,0xA(a4)	| 01D368
 	move.w	#0xFFFF,0x18(a4)	| 01D36E
 	move.w	#0x7F00,0x1A(a4)	| 01D374
@@ -438,13 +441,14 @@ dat_01D5BE:
 	dc.l	dat_04B740
 	dc.l	dat_04B740
 	dc.l	dat_04B740
-loc_01D5FE:
+| Lamella_SpawnGroup [C] object: creates a group of LAMELLA (name in the Japanese AES manual)
+Lamella_SpawnGroup:
 	move.w	0x40(a4),d0	| 01D5FE
 	lsl.w	#0x1,d0	| 01D602
 	movea.l	#dat_049C34,a0	| 01D604
 	move.w	(a0,d0.w),d6	| 01D60A
 loc_01D60E:
-	movea.l	#loc_01D6B4,a0	| 01D60E
+	movea.l	#Lamella_GroupMember,a0	| 01D60E
 	move.w	#0x9000,d0	| 01D614
 	jsr	(Obj_CreateAtSelf).l	| 01D618
 	bcs.w	loc_01D646	| 01D61E
@@ -478,7 +482,7 @@ loc_01D646:
 loc_01D68A:
 	subq.w	#0x1,0x50(a4)	| 01D68A
 	bne.w	loc_01D698	| 01D68E
-	move.l	#loc_01D5FE,(a4)	| 01D692
+	move.l	#Lamella_SpawnGroup,(a4)	| 01D692
 loc_01D698:
 	jsr	(sub_01D6A0,pc)	| 01D698
 	nop	| 01D69C
@@ -490,7 +494,8 @@ sub_01D6A0:
 	jsr	(Obj_Delete).l	| 01D6AC
 loc_01D6B2:
 	rts	| 01D6B2
-loc_01D6B4:
+| Lamella_GroupMember [C] object: one Lamella of the group of Lamella_SpawnGroup
+Lamella_GroupMember:
 	move.w	#0xC000,0xA(a4)	| 01D6B4
 	move.w	#0xFFFF,0x18(a4)	| 01D6BA
 	move.w	#0xF600,0x1A(a4)	| 01D6C0

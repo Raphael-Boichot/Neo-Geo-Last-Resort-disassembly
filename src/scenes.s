@@ -45,7 +45,7 @@ loc_00C046:
 	movea.l	#Boss3_Start,a0	| 00C06A
 	move.w	#0x8000,d0	| 00C070
 	jsr	(Obj_Create).l	| 00C074
-	movea.l	#loc_01D320,a0	| 00C07A
+	movea.l	#Lamella_SpawnSeries,a0	| 00C07A
 	move.w	#0x8000,d0	| 00C080
 	jsr	(Obj_Create).l	| 00C084
 	move.w	#0x140,0x10(a1)	| 00C08A
@@ -487,10 +487,10 @@ loc_00C772:
 	bne.w	loc_00C7B8	| 00C776
 	move.w	#0x148B,d0	| 00C77A
 	jsr	(Sound_Queue).l	| 00C77E
-	movea.l	#Boss1_Start,a0	| 00C784
+	movea.l	#Brucken_Start,a0	| 00C784
 	move.w	#0x2000,d0	| 00C78A
 	jsr	(Obj_Create).l	| 00C78E
-	movea.l	#loc_01D320,a0	| 00C794
+	movea.l	#Lamella_SpawnSeries,a0	| 00C794
 	move.w	#0x8000,d0	| 00C79A
 	jsr	(Obj_Create).l	| 00C79E
 	move.w	#0x140,0x10(a1)	| 00C7A4
@@ -707,7 +707,7 @@ loc_00CB16:
 	jsr	(Obj_Create).l	| 00CB5E
 	move.w	#0xA0,0x10(a4)	| 00CB64
 	move.w	#0x180,0x14(a4)	| 00CB6A
-	movea.l	#loc_01D320,a0	| 00CB70
+	movea.l	#Lamella_SpawnSeries,a0	| 00CB70
 	move.w	#0x8000,d0	| 00CB76
 	jsr	(Obj_Create).l	| 00CB7A
 	move.w	#0x140,0x10(a1)	| 00CB80

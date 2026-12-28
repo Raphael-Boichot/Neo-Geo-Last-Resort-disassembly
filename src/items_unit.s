@@ -238,7 +238,7 @@ loc_00928A:
 	jsr	(Obj_Delete).l	| 00928A
 loc_009290:
 	rts	| 009290
-| Item_SpeedDown [C] object: item Z, one less speed level
+| Item_SpeedDown [C] object: item with a reversed S, one less speed level
 Item_SpeedDown:
 	move.l	#dat_032A62,0xC(a4)	| 009292
 	move.l	#dat_0329AA,0x1C(a4)	| 00929A

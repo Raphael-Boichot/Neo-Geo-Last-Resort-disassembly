@@ -150,9 +150,9 @@ Codes of one byte first, then those sent with `$18`. "Stages" = stages where the
 | `$1877` | seen | `$92F2` | 3 | speed item Z (right) |
 | `$187A` | in the code | `$1A760` |  | ship launch sequence |
 | `$1884` | seen | `$419E` | 1 | POW gauge full |
-| `$1885` | in the code | `$4D38` `$4E62` `$4F70` |  | removed enemy $4C64 (left): the driver refuses this number |
-| `$1886` | in the code | `$4D38` `$4E62` `$4F70` |  | removed enemy $4C64 (middle): the driver refuses this number |
-| `$1887` | in the code | `$4D38` `$4E62` `$4F70` |  | removed enemy $4C64 (right): the driver refuses this number |
+| `$1885` | in the code | `$4D38` `$4E62` `$4F70` |  | unused Lamella group $4C64 (left): the driver refuses this number |
+| `$1886` | in the code | `$4D38` `$4E62` `$4F70` |  | unused Lamella group $4C64 (middle): the driver refuses this number |
+| `$1887` | in the code | `$4D38` `$4E62` `$4F70` |  | unused Lamella group $4C64 (right): the driver refuses this number |
 | `$1888` | seen | `$5656` | 2 | enemies, bosses or objects |
 | `$1889` | seen | `$1564A` | 1 | enemies, bosses or objects |
 | `$188A` | seen | `$62B0` | 1 | enemies, bosses or objects |
@@ -276,7 +276,7 @@ The left-over sound code test (`$2756`, see [debug_switches.md](debug_switches.m
 
 ### Effects refused by the driver
 
-- `$1885`, `$1886`, `$1887`: asked for by the removed enemy `$4C64` only, at `$4D38`, `$4E62`, `$4F70`. `EffectBank18Allowed` has these three numbers off, so the driver would ignore them. Their sample is `148A-14A8` (C).
+- `$1885`, `$1886`, `$1887`: asked for by the unused Lamella group `$4C64` only, at `$4D38`, `$4E62`, `$4F70`. `EffectBank18Allowed` has these three numbers off, so the driver would ignore them. Their sample is `148A-14A8` (C).
 
 ### Effects that no code, tune or sequence uses
 
@@ -301,7 +301,7 @@ The numbers are those of `EffectBank18`; the samples are units of 256 bytes in t
 
 Parts of the V ROMs that only these effects would play, so that the game never plays them (64,256 bytes, overlaps with played samples taken out) (C):
 
-- whole samples: `01DD-01ED`, `0584-05A5`, `0621-0641`, `0800-082E`, `085C-0886`, `146B-1489`, and `148A-14A8` of the removed enemy;
+- whole samples: `01DD-01ED`, `0584-05A5`, `0621-0641`, `0800-082E`, `085C-0886`, `146B-1489`, and `148A-14A8` of the unused Lamella group;
 - the ends of longer records whose beginning is played: `01FF`, `041E-042B`.
 
 One sample has no record at all: **`152A-153E`** (5,376 bytes, 0.58 s as ADPCM-A). It decodes cleanly: a low sound around 170 Hz that dies away, like a drum or a bass note (measured, not listened to) (C for the place, I for the kind).

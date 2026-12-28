@@ -27,7 +27,7 @@ Reachable in neither mode.
 | `$26C8`-`$2833` | **Sound code test**: "SOUND TEST" and a 4-digit hexadecimal code. Up/Down change the digit, Left/Right choose it, B sends the code to the sound routine `$BECA`, D loads a preset from `$282C`. The table of its 8 buttons is at `$280C`. | yes: address written in the main state `$104104`; the digits change | C, forced |
 | `$3046`-`$309D` | **Demo recorder**, the reverse of the player at `$309E`: writes the four pad bytes of each frame, 1200 frames, in recording `$108096` & 3 (`$2A8C8`, `$2BB88`, `$2CE48`, `$2E108`). These are ROM addresses: it needs the program in RAM. It also writes `MCT ` at `$2A0000`. | no | I |
 | `$C488`-`$C4FB` | **Program copier**: when RAM answers at `$280000` and `MCT ` is not at `$2A0000`, copies the cartridge program to `$280000`-`$2FFFFF` and replaces this routine by `nop` in the copy. A tool for a development board. | no | I |
-| `$4C64` | A complete object (enemy group) with no reference in the ROM. | no | ? |
+| `$4C64` | `Lamella_UnusedGroup`: a complete object with no reference in the ROM. It creates a group of the enemy Lamella, with its drawings; the game uses another routine for this (`Lamella_SpawnGroup`). | no | I |
 | `$57C6`-`$5820` | A complete object with its number table (`$57A6`) and no reference in the ROM: at regular intervals it creates the object `$1526E`. | no | ? |
 
 ## Hidden: removed development menu
@@ -56,6 +56,6 @@ Found in step 9, reachable in neither mode. The proofs and the full lists are in
 
 - Tunes `$4B` and `$53`: a second last stage clear and a second ending (C).
 - Sample `152A-153E`, that no record holds, and 7 samples whose effects nothing asks for (C).
-- Effects `$1885` to `$1887` of the removed enemy `$4C64`: the sound program has them turned off (C).
+- Effects `$1885` to `$1887` of the unused Lamella group `$4C64`: the sound program has them turned off (C).
 - 1,184 sprite tiles that nothing draws, among them a rolling ball, a two-legged robot, two swirling balls that part, a small creature with a curled tail, an armoured vehicle and a piece of a city (C).
 - 230 picture records without a pointer, among them three animations of dust or water (C, I for the use).

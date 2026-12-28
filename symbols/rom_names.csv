@@ -72,9 +72,10 @@ addr,name,tag,note
 003820,Game_UpdateDifficulty,C,"difficulty rank: soft DIP or 3 in the demo or 7 in the second loop, plus the weapon level of the best equipped player"
 003896,Player_DrawPanel,C,"score, lives, high score and messages of both players"
 003D8E,Player_DrawGauges,C,power gauges of the unit for both players
-004C64,Obj_Unused4C64,I,complete object that nothing creates
+00401A,IronCraw_Start,C,"object: IRON CRAW of stage 1 (name spelt as in the Japanese AES manual), body and two arms made of joints"
+004C64,Lamella_UnusedGroup,I,"object: a group of the enemy Lamella that nothing creates, an earlier version of Lamella_SpawnGroup"
 0057C6,Obj_Unused57C6,I,complete object that nothing creates: makes the object $1526E at regular intervals
-005926,Boss1_Start,C,"object: boss of stage 1 (damaged metal skeleton robot, docs/game_terms.md), 7200 frames at most"
+005926,Brucken_Start,C,"object: BRUCKEN, boss of stage 1 (name in the Japanese AES manual), 7200 frames at most"
 00837A,Game_CoinSound,W,COIN_SOUND entry of the header: a coin was inserted
 008384,Game_DemoEnd,W,DEMO_END entry of the header: the system ROM is about to end the demo
 008386,Game_PlayerStart,W,PLAYER_START entry of the header: a start button was accepted
@@ -99,7 +100,7 @@ addr,name,tag,note
 009146,Item_HMissile,C,"object: item H, sets bit 4 of the ship flags"
 0091A2,Item_GMissile,C,"object: item G, sets bit 6 of the ship flags"
 0091FE,Item_SpeedUp,C,"object: item S, one more speed level, 5 at most"
-009292,Item_SpeedDown,C,"object: item Z, one less speed level"
+009292,Item_SpeedDown,C,"object: item with a reversed S, one less speed level"
 009326,Item_TakeWeapon,C,"creates the unit if there is none, sets its way of turning, one more weapon level"
 009398,Item_SwapColour,C,"weapon item changes between red and blue: a red unit rolls along the walls when launched, a blue one rebounds"
 0093C0,Collision_ItemWithPlayers,C,the same for an item: the invulnerability is not tested
@@ -190,10 +191,14 @@ addr,name,tag,note
 00C488,Game_CopyToDevBoard,I,unused: copies the program to RAM at $280000 for a development board
 00C4FC,Intro_LogoEnd,C,"game state: end of the logo, goes to Demo_Setup"
 00C51C,Text_DrawCopyright,C,"SNK line of the country, on AES or MVS"
+00DFD6,RedBug_Start,C,"object: RED BUG of stage 4 (name in the Japanese AES manual), walks on the floor or on the ceiling"
+00E350,MetalBee_Start,C,"object: METAL BEE of stage 4 (name in the Japanese AES manual), drops the object MetalBee_Drop"
+00E726,MetalBee_Drop,C,object: drop left by a Metal Bee
 00F226,Boss4_Start,C,"object: boss of stage 4 (machine that extends, docs/game_terms.md), 7200 frames at most"
 00F5EA,Boss4_CheckTimeout,I,ends the stage after 7200 frames or when the parts are destroyed
 010F4A,Boss2_Start,C,"object: boss of stage 2 (floating heap of scrap, docs/game_terms.md), 7200 frames at most"
 013FE6,Boss5_Start,C,"object: boss of stage 5 (large alien, docs/game_terms.md), 7200 frames at most"
+014860,Gustav_Start,C,"object: GUSTAV of stage 2 (name in the Japanese AES manual), comes out of the water in several parts"
 0177F4,Boss3_Start,C,"object: boss of stage 3 (large yellow robot, docs/game_terms.md), 7200 frames at most"
 019496,Obj_FollowParent,C,place of the parent plus $50 and $54
 0194AE,Anim_DrawFlashAndStep,C,Anim_DrawAndStep with Sprite_QueueFlash
@@ -217,6 +222,11 @@ addr,name,tag,note
 01C9F8,Card_Save,C,game state: SAVE OK? after the game over
 01CC88,Card_ReadSave,C,reads the save of the memory card (system ROM CARD); carry when there is none
 01CD98,Text_DrawLarge,C,"large letters, four fix tiles each"
+01CE68,MetalBee_StartOtherStages,I,"object: the same insect as MetalBee_Start with another movement, placed in all the stages"
+01D320,Lamella_SpawnSeries,I,object: creates several Lamella one after the other
+01D368,Lamella_Start,C,"object: one LAMELLA (name in the Japanese AES manual), created by Lamella_SpawnSeries"
+01D5FE,Lamella_SpawnGroup,C,object: creates a group of LAMELLA (name in the Japanese AES manual)
+01D6B4,Lamella_GroupMember,C,object: one Lamella of the group of Lamella_SpawnGroup
 020000,Scroll_TileColours,C,colour of each tile of the scroll layers
 024000,Scroll_ScreenTileColours,C,"the same for the tiles of the screens (title, ranking, ending)"
 028000,Player_StickSigns,C,sign of the x and y movement for the 16 states of the stick

@@ -131,9 +131,9 @@ EE,effect,seen,$1D676,,large text of the attract mode and stages
 1877,effect,seen,$92F2,3,speed item Z (right)
 187A,effect,in the code,$1A760,,ship launch sequence
 1884,effect,seen,$419E,1,POW gauge full
-1885,effect,in the code,$4D38 $4E62 $4F70,,removed enemy $4C64 (left): the driver refuses this number
-1886,effect,in the code,$4D38 $4E62 $4F70,,removed enemy $4C64 (middle): the driver refuses this number
-1887,effect,in the code,$4D38 $4E62 $4F70,,removed enemy $4C64 (right): the driver refuses this number
+1885,effect,in the code,$4D38 $4E62 $4F70,,unused Lamella group $4C64 (left): the driver refuses this number
+1886,effect,in the code,$4D38 $4E62 $4F70,,unused Lamella group $4C64 (middle): the driver refuses this number
+1887,effect,in the code,$4D38 $4E62 $4F70,,unused Lamella group $4C64 (right): the driver refuses this number
 1888,effect,seen,$5656,2,"enemies, bosses or objects"
 1889,effect,seen,$1564A,1,"enemies, bosses or objects"
 188A,effect,seen,$62B0,1,"enemies, bosses or objects"

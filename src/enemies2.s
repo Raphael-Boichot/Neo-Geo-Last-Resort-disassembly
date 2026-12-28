@@ -927,7 +927,8 @@ dat_00DFA6:
 | row [I]: bytes read at $E22A
 dat_00DFC6:
 	dc.b	0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C,0x0C
-loc_00DFD6:
+| RedBug_Start [C] object: RED BUG of stage 4 (name in the Japanese AES manual), walks on the floor or on the ceiling
+RedBug_Start:
 	move.w	#0xC000,0xA(a4)	| 00DFD6
 	move.w	#0xFFFF,0x18(a4)	| 00DFDC
 	move.w	#0xB400,0x1A(a4)	| 00DFE2
@@ -1117,7 +1118,8 @@ dat_00E320:
 	dc.w	0x00D2,0x00D2,0x00D2,0x00D2,0x00D2,0x00D2,0x014A,0x014A
 	dc.w	0x014A,0x014A,0x014A,0x014A,0x01C2,0x01C2,0x01C2,0x01C2
 	dc.w	0x0404,0x0404,0x0404,0x0C0C,0x0C0C,0x0C0C,0x0C0C,0x0C0C
-loc_00E350:
+| MetalBee_Start [C] object: METAL BEE of stage 4 (name in the Japanese AES manual), drops the object MetalBee_Drop
+MetalBee_Start:
 	move.w	#0x7000,0xA(a4)	| 00E350
 	move.w	#0xFFFF,0x18(a4)	| 00E356
 	move.w	#0xB500,0x1A(a4)	| 00E35C
@@ -1186,7 +1188,7 @@ loc_00E46E:
 	tst.w	0x20(a4)	| 00E480
 	beq.w	loc_00E702	| 00E484
 	move.l	#loc_00E3DE,(a4)	| 00E488
-	movea.l	#loc_00E726,a0	| 00E48E
+	movea.l	#MetalBee_Drop,a0	| 00E48E
 	move.w	#0x9000,d0	| 00E494
 	jsr	(Obj_CreateAtSelf).l	| 00E498
 	move.b	0x26(a4),0x26(a1)	| 00E49E
@@ -1353,7 +1355,8 @@ loc_00E702:
 	jsr	(Obj_CreateAtSelf).l	| 00E718
 	move.l	#Explosion_Start,(a4)	| 00E71E
 	rts	| 00E724
-loc_00E726:
+| MetalBee_Drop [C] object: drop left by a Metal Bee
+MetalBee_Drop:
 	move.w	#0xFF00,0xA(a4)	| 00E726
 	move.w	#0xFFFF,0x18(a4)	| 00E72C
 	move.w	#0xB600,0x1A(a4)	| 00E732

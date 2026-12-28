@@ -75,3 +75,34 @@ address ADFE ; table added to an index: pictures of the explosion
 address 14DEA ; table added to an index: pictures
 address 163E8 ; table added to an index: pictures
 address 1314 ; table added to an index: x and y sign of the ship by pad state
+; the immediates that make doubtful lists (step 10): each one was read in the code
+address 8740 ; address, not a number: Option_Setup, the next game state
+address 87EA ; address, not a number: Option_Setup, the next game state
+address 54FA ; address, not a number: the next state routine $5500 of the object
+address 705A ; address, not a number: the next state routine $7062 of the object
+address 70CA ; address, not a number: the next state routine $714C of the object
+address 7102 ; address, not a number: routine $71B6 of the object to create
+address 711C ; address, not a number: routine $7248 of the object to create
+address 7166 ; address, not a number: the next state routine $7062 of the object
+address 71D2 ; address, not a number: data $32100 kept at 0xC(a4) for the object
+address 721E ; address, not a number: the next state routine $7224 of the object
+address 7294 ; address, not a number: the next state routine $729A of the object
+address 7342 ; address, not a number: table $72E6 read right after
+address 7350 ; address, not a number: table $72C6 read right after
+address 7362 ; address, not a number: the next state routine $736A of the object
+address 739A ; address, not a number: routine $73C4 of the object to create
+address 741A ; address, not a number: table $7306 read right after
+address 7438 ; address, not a number: table $7316 read right after
+address 7456 ; address, not a number: the next state routine $745C of the object
+address 747E ; address, not a number: the next state routine $7486 of the object
+address 74C8 ; address, not a number: the next state routine $7512 of the object
+address 7504 ; address, not a number: the next state routine $758A of the object
+address 7546 ; address, not a number: table $72F6 read right after
+address 7562 ; address, not a number: the next state routine $7568 of the object
+address 7570 ; address, not a number: the next state routine $7486 of the object
+address 75C4 ; address, not a number: the next state routine $7486 of the object
+address 103B4 ; address, not a number: the next state routine $10400 of the object
+address 109AE ; address, not a number: data $3A000 kept at 0x40(a4) for the object
+address 13194 ; address, not a number: table $13100 read right after
+address 17FF8 ; address, not a number: the next state routine $18000 of the object
+address 268E ; address, not a number: table $2800 read right after

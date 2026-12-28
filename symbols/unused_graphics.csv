@@ -1,0 +1,32 @@
+name,tag,tiles,width,height,frames,order,map,map_format,palette,palette_tag,note
+smoke or small explosion,C,10-13 18-1B 20-23,1,1,12,rows,,,04DEDC,?,chosen from the used tiles beside it
+"cones, 3 widths",C,830-831 838-839 840-841 848-849 832-833 83A-83B 842-843 84A-84B 834-835 83C-83D 844-845 84C-84D,2,4,3,rows,,,04DFBC,?,chosen from the used tiles beside it
+winged shape breaking up,C,907-908 90F-910 917-918 909-90A 911-912 919-91A 90B-90C 913-914 91B-91C 90D-90E 915-916 91D-91E,2,3,4,rows,,,0502FC,?,chosen from the used tiles beside it
+banded ball turning,C,972-973 97A-97B 974-975 97C-97D 976-977 97E-97F 980-981 988-989 982-983 98A-98B 984-985 98C-98D 986-987 98E-98F 990-991 998-999 992-993 99A-99B 994-995 99C-99D,2,2,10,rows,,,04E97C,?,chosen from the used tiles beside it
+rocket shots,C,9C3-9C8,2,1,3,rows,,,051C5C,?,chosen from the used tiles beside it
+burst and ring,C,B02-B03 B0A-B0B B04-B05 B0C-B0D B06-B07 B0E-B0F B11-B12 B19-B1A B15-B16 B1D-B1E,2,2,5,rows,,,0502FC,?,chosen from the used tiles beside it
+creature with curled tail,C,B23-B24 B2B-B2C B25-B26 B2D-B2E B34-B35 B3C-B3D B36-B37 B3E-B3F,2,2,4,rows,,,0502FC,I,used drawings of the same creature beside it ($B22) have this palette in stage 5
+disc breaking up,C,DE1-DE8,1,1,8,rows,,,04E33C,?,chosen from the used tiles beside it
+rubble wall,C,E32-E37 E3A-E3B,8,1,1,rows,,,05139C,?,chosen from the used tiles beside it
+armoured vehicle,C,FA0-FA3 FA8-FAB FA5-FA7 - FAD-FAF -,4,2,2,rows,,,04E37C,?,chosen from the used tiles beside it
+strip of rubble,C,FE0-FE7,8,1,1,rows,,,04E5BC,?,chosen from the used tiles beside it
+machine parts,C,1230-124F,8,4,1,rows,,,04E4FC,?,chosen from the used tiles beside it
+balls on a thread,C,14E2-14E7,2,1,3,rows,,,050C1C,?,chosen from the used tiles beside it
+flame rows,C,1988-1989 1968-1969,2,2,1,rows,,,04E8DC,?,chosen from the used tiles beside it
+two-legged robot,C,1BD4-1BD5 1BDC-1BDD 1BE4-1BE5,2,3,1,rows,,,05167C,?,chosen from the used tiles beside it
+lit cockpit,C,1BD6-1BD7 1BDE-1BDF,2,2,1,rows,,,05167C,?,chosen from the used tiles beside it
+swirled balls parting,C,29AA-29AD 29B2-29B5 29BA-29BD 29AE-29B1 29B6-29B9 29BE-29C1 29C2-29C5 29CA-29CD 29D2-29D5 29C6-29C9 29CE-29D1 - - - -,4,3,4,rows,,,04E3FC,?,chosen from the used tiles beside it
+curved arms and droplets,C,29D6-29D7 - - - - - - 29D8-29FC - - 29FF-2A0A - - - - -,8,8,1,rows,,,04E3FC,?,chosen from the used tiles beside it
+swirled ball,C,2F40-2F42 2F48-2F4A 2F50-2F52 2F43-2F45 2F4B-2F4D 2F53-2F55,3,3,2,rows,,,04E45C,?,chosen from the used tiles beside it
+swirled balls joining,C,2F58-2F5B 2F60-2F63 2F68-2F6B 2F5C-2F5F 2F64-2F67 2F6C-2F6F,4,3,2,rows,,,04E45C,?,chosen from the used tiles beside it
+swirled balls flattened,C,2F70-2F73 2F78-2F7B 2F74-2F77 2F7C-2F7F,4,2,2,rows,,,04E45C,?,chosen from the used tiles beside it
+curved plates,C,2DB0-2DC2 - - - - -,8,3,1,rows,,,04EA3C,?,chosen from the used tiles beside it
+machinery wall,C,3820-3887,8,13,1,rows,,,04F19C,I,the colour table of the scroll layers ($20000) gives this palette number; the set of palettes is chosen
+"animated wall, row 1",C,30B0-30B7,8,1,1,rows,,,04EE7C,I,the colour table of the scroll layers ($20000) gives this palette number; the set of palettes is chosen
+"animated wall, row 2",C,3438-343F,8,1,1,rows,,,04EEFC,I,the colour table of the scroll layers ($20000) gives this palette number; the set of palettes is chosen
+"animated wall, row 3",C,3688-368F,8,1,1,rows,,,04ED7C,I,the colour table of the scroll layers ($20000) gives this palette number; the set of palettes is chosen
+machine panel,C,4278-427B,4,1,1,rows,,,04EE3C,?,chosen from the used tiles beside it
+ruins on the horizon,C,42C8-42CF 42E0-42E7 4350-4357 43A0-43A7 43E7-43EE 4478-447F 4568-456F 4608-460F 4660-4667,8,9,1,rows,,,04F73C,I,the colour table of the scroll layers ($20000) gives this palette number; the set of palettes is chosen
+"hull, parts of a row",C,4CE8-4CEF 4D50-4D5F 4D88-4D97,8,5,1,rows,,,04F97C,I,the colour table of the scroll layers ($20000) gives this palette number; the set of palettes is chosen
+rain or sparks,C,4BA8-4BB7 4C80-4C97,8,5,1,rows,,,04FA1C,?,chosen from the used tiles beside it
+piece of a city,C,5418-543F,8,5,1,rows,,,04F27C,I,"same buildings as the city of stage 1, which has this palette ($5444)"
