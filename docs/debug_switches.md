@@ -49,3 +49,13 @@ The table of stages (`$37C3E`) has 5 entries, but a sixth record stands at `$37D
 It uses the ground of stage 3 (`$695E6`) for its three layers, has three areas with the routines `$C840`, `$C95C` and `$CA0C`, and only two objects in its
 spawn lists (`$33892`, `$338A2`). It starts and scrolls when the entry of stage 2 is changed to `$37DFA`: the ground of stage 3 going up and down
 on a black background, almost empty (C, forced: `ROMPOKES=37C44=7D,37C45=FA`, stage 2 chosen). An abandoned stage or a scrolling test (?).
+
+## Hidden: sounds and pictures that the game never uses
+
+Found in step 9, reachable in neither mode. The proofs and the full lists are in [sound.md](sound.md) and [graphics.md](graphics.md).
+
+- Tunes `$4B` and `$53`: a second last stage clear and a second ending (C).
+- Sample `152A-153E`, that no record holds, and 7 samples whose effects nothing asks for (C).
+- Effects `$1885` to `$1887` of the removed enemy `$4C64`: the sound program has them turned off (C).
+- 1,184 sprite tiles that nothing draws, among them a rolling ball, a two-legged robot, two swirling balls that part, a small creature with a curled tail, an armoured vehicle and a piece of a city (C).
+- 230 picture records without a pointer, among them three animations of dust or water (C, I for the use).

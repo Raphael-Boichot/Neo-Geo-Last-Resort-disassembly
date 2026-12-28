@@ -39,8 +39,27 @@
  ],
  "ngh": "0024",
  "immediates": "fields",
- "pointer_fields": ["", "$c", "$10", "$1c", "$40", "$44", "$48", "$4c", "$50", "$54", "$58", "$5c", "$60", "$64", "$78", "$7c"],
- "data_register_pointers": ["4BF40"],
+ "pointer_fields": [
+  "",
+  "$c",
+  "$10",
+  "$1c",
+  "$40",
+  "$44",
+  "$48",
+  "$4c",
+  "$50",
+  "$54",
+  "$58",
+  "$5c",
+  "$60",
+  "$64",
+  "$78",
+  "$7c"
+ ],
+ "data_register_pointers": [
+  "4BF40"
+ ],
  "cover_runs": {
   "forced_stage1": {
    "BOT": "1",
@@ -197,5 +216,41 @@
    "POKES": "108019=99@2500,10801D=88@2500"
   }
  },
- "comment": "cover_runs: $107DF6 stage, $107DFA loop, $104228/$1042A8 time without hits of players 1 and 2, $108030 lives; the ROM bytes at $A588 make each hit remove 127 points"
+ "comment": "cover_runs: $107DF6 stage, $107DFA loop, $104228/$1042A8 time without hits of players 1 and 2, $108030 lives; the ROM bytes at $A588 make each hit remove 127 points",
+ "sound": {
+  "rom": "024-m1.m1",
+  "system_commands": [
+   "0B54",
+   26
+  ],
+  "music_opcodes": [
+   "23ED",
+   48
+  ],
+  "checksum_return": "0E9D",
+  "dead": [
+   "0172",
+   "0460",
+   "07BA",
+   "08B1",
+   "0E13",
+   "0E42",
+   "166C",
+   "19B0",
+   "1BE4"
+  ],
+  "data": [
+   [
+    "3494",
+    "445D"
+   ],
+   [
+    "5533",
+    "20000"
+   ]
+  ],
+  "music_table": "33D4",
+  "effect_bank": "447D",
+  "music_banks": "2B40"
+ }
 }
